@@ -331,6 +331,16 @@ select.form-control { cursor: pointer; }
 .photo-card .ph-tools button.on { background: var(--gold, #c9a227); color: #fff; }
 .photo-card .ph-tools button.del:hover { background: #e05b5b; color: #fff; }
 
+/* ── Простой визуальный редактор (описание для сайта) ──────────────────── */
+.rte { border: 1px solid var(--gray-border); border-radius: 8px; overflow: hidden; background: #fff; }
+.rte-tb { display: flex; gap: 2px; padding: 4px 6px; border-bottom: 1px solid var(--gray-border); background: var(--gray-bg); flex-wrap: wrap; }
+.rte-tb button { appearance: none; border: none; background: none; cursor: pointer; width: 28px; height: 26px;
+  border-radius: 5px; font-size: 13px; color: var(--navy); }
+.rte-tb button:hover { background: #fff; }
+.rte-body { min-height: 72px; padding: 8px 10px; font-size: 13px; line-height: 1.5; outline: none; }
+.rte-body:empty::before { content: attr(data-ph); color: var(--text-muted); }
+.rte-body p { margin: 0 0 6px; } .rte-body ul, .rte-body ol { margin: 0 0 6px; padding-inline-start: 20px; }
+
 .checkbox-group {
   display: flex; flex-wrap: wrap; gap: 8px;
   grid-column: span 2;
@@ -1452,15 +1462,48 @@ select.form-control { cursor: pointer; }
               </div>
               <div>
                 <label style="font-size:11px;color:var(--text-muted)" id="lbl-site-desc-ru">Описание для сайта (RU)</label>
-                <textarea class="form-control" id="site-desc-ru" rows="3"></textarea>
+                <div class="rte">
+                  <div class="rte-tb">
+                    <button type="button" title="Жирный" onmousedown="rteCmd(event,'bold')"><b>B</b></button>
+                    <button type="button" title="Курсив" onmousedown="rteCmd(event,'italic')"><i>I</i></button>
+                    <button type="button" title="Абзац" onmousedown="rteCmd(event,'formatBlock','p')">¶</button>
+                    <button type="button" title="Список" onmousedown="rteCmd(event,'insertUnorderedList')">•</button>
+                    <button type="button" title="Нумерованный" onmousedown="rteCmd(event,'insertOrderedList')">1.</button>
+                    <button type="button" title="Ссылка" onmousedown="rteLink(event)">🔗</button>
+                    <button type="button" title="Очистить формат" onmousedown="rteCmd(event,'removeFormat')">⌫</button>
+                  </div>
+                  <div class="rte-body" id="site-desc-ru" contenteditable="true" data-ph="Текст описания…"></div>
+                </div>
               </div>
               <div>
                 <label style="font-size:11px;color:var(--text-muted)" id="lbl-site-desc-he">Описание для сайта (HE)</label>
-                <textarea class="form-control" id="site-desc-he" rows="3" dir="rtl"></textarea>
+                <div class="rte">
+                  <div class="rte-tb">
+                    <button type="button" title="Жирный" onmousedown="rteCmd(event,'bold')"><b>B</b></button>
+                    <button type="button" title="Курсив" onmousedown="rteCmd(event,'italic')"><i>I</i></button>
+                    <button type="button" title="Абзац" onmousedown="rteCmd(event,'formatBlock','p')">¶</button>
+                    <button type="button" title="Список" onmousedown="rteCmd(event,'insertUnorderedList')">•</button>
+                    <button type="button" title="Нумерованный" onmousedown="rteCmd(event,'insertOrderedList')">1.</button>
+                    <button type="button" title="Ссылка" onmousedown="rteLink(event)">🔗</button>
+                    <button type="button" title="Очистить формат" onmousedown="rteCmd(event,'removeFormat')">⌫</button>
+                  </div>
+                  <div class="rte-body" id="site-desc-he" contenteditable="true" dir="rtl" data-ph="טקסט תיאור…"></div>
+                </div>
               </div>
               <div>
                 <label style="font-size:11px;color:var(--text-muted)" id="lbl-site-desc-en">Описание для сайта (EN)</label>
-                <textarea class="form-control" id="site-desc-en" rows="3"></textarea>
+                <div class="rte">
+                  <div class="rte-tb">
+                    <button type="button" title="Bold" onmousedown="rteCmd(event,'bold')"><b>B</b></button>
+                    <button type="button" title="Italic" onmousedown="rteCmd(event,'italic')"><i>I</i></button>
+                    <button type="button" title="Paragraph" onmousedown="rteCmd(event,'formatBlock','p')">¶</button>
+                    <button type="button" title="List" onmousedown="rteCmd(event,'insertUnorderedList')">•</button>
+                    <button type="button" title="Numbered" onmousedown="rteCmd(event,'insertOrderedList')">1.</button>
+                    <button type="button" title="Link" onmousedown="rteLink(event)">🔗</button>
+                    <button type="button" title="Clear format" onmousedown="rteCmd(event,'removeFormat')">⌫</button>
+                  </div>
+                  <div class="rte-body" id="site-desc-en" contenteditable="true" data-ph="Description text…"></div>
+                </div>
               </div>
             </div>
             <div style="margin-top:10px;font-size:11px;color:var(--text-muted)" id="lbl-site-photos-note">Выбор фото для сайта и главного — на вкладке «Описание и фото» (значки 🌐 и ★ у каждого фото).</div>
@@ -1785,7 +1828,7 @@ const ADMIN_TRANSLATIONS = {
     site_desc_ru: 'Описание для сайта (RU)', site_desc_he: 'Описание для сайта (HE)', site_desc_en: 'Описание для сайта (EN)',
     site_photos: 'Фото на сайт (☑ — публиковать, ★ — главная/обложка)',
     site_photos_empty: 'Сначала добавьте фото объекта в разделе выше.',
-    site_main: 'Сделать главным фото на сайте',
+    site_main: 'Сделать главным фото на сайте', rte_link_prompt: 'Введите ссылку (URL):',
     lbl_p_photos: 'Фото объекта', lbl_photo_upload: 'Добавить фото', lbl_photo_byurl: '+ По ссылке',
     lbl_photo_loading: 'Загрузка…', lbl_photo_hint: '★ — главное фото (обложка). 🌐 — публиковать на сайте. Большие фото сжимаются автоматически.',
     photo_need_save: 'Сначала сохраните объект — затем можно добавлять фото.',
@@ -2064,7 +2107,7 @@ const ADMIN_TRANSLATIONS = {
     site_desc_ru: 'Website description (RU)', site_desc_he: 'Website description (HE)', site_desc_en: 'Website description (EN)',
     site_photos: 'Photos for the website (☑ — publish, ★ — cover)',
     site_photos_empty: 'Add object photos in the section above first.',
-    site_main: 'Set as website cover photo',
+    site_main: 'Set as website cover photo', rte_link_prompt: 'Enter link (URL):',
     lbl_p_photos: 'Property photos', lbl_photo_upload: 'Add photos', lbl_photo_byurl: '+ By URL',
     lbl_photo_loading: 'Uploading…', lbl_photo_hint: '★ — cover photo. 🌐 — publish on website. Large photos are compressed automatically.',
     photo_need_save: 'Save the property first — then you can add photos.',
@@ -2343,7 +2386,7 @@ const ADMIN_TRANSLATIONS = {
     site_desc_ru: 'תיאור לאתר (RU)', site_desc_he: 'תיאור לאתר (HE)', site_desc_en: 'תיאור לאתר (EN)',
     site_photos: 'תמונות לאתר (☑ — לפרסם, ★ — תמונה ראשית)',
     site_photos_empty: 'הוסיפו קודם תמונות נכס בחלק שלמעלה.',
-    site_main: 'הגדר כתמונה ראשית באתר',
+    site_main: 'הגדר כתמונה ראשית באתר', rte_link_prompt: 'הזן קישור (URL):',
     lbl_p_photos: 'תמונות הנכס', lbl_photo_upload: 'הוספת תמונות', lbl_photo_byurl: '+ לפי קישור',
     lbl_photo_loading: 'מעלה…', lbl_photo_hint: '★ — תמונה ראשית. 🌐 — לפרסם באתר. תמונות גדולות נדחסות אוטומטית.',
     photo_need_save: 'קודם שמרו את הנכס — אחר כך אפשר להוסיף תמונות.',
@@ -2740,6 +2783,40 @@ const API = ['3000','5500'].includes(location.port)
   : '';
 let TOKEN = localStorage.getItem('bf_token') || '';
 const SITE_PUBLIC_BASE = 'https://www.beitfamily.co.il';
+
+// ── Простой визуальный редактор (RTE) для описаний сайта ──────────────────────
+function rteCmd(e, cmd, val) {
+  e.preventDefault();
+  const body = e.currentTarget.closest('.rte').querySelector('.rte-body');
+  if (body) body.focus();
+  document.execCommand(cmd, false, val || null);
+}
+function rteLink(e) {
+  e.preventDefault();
+  const body = e.currentTarget.closest('.rte').querySelector('.rte-body');
+  if (body) body.focus();
+  const url = prompt(at('rte_link_prompt') || 'URL:');
+  if (url && url.trim()) document.execCommand('createLink', false, url.trim());
+}
+function setDesc(id, html) {
+  const el = document.getElementById(id);
+  if (el) el.innerHTML = html || '';
+}
+function getDesc(id) {
+  const el = document.getElementById(id);
+  if (!el) return '';
+  let h = (el.innerHTML || '').trim();
+  if (['<br>', '<p><br></p>', '<div><br></div>', '<p></p>'].includes(h)) h = '';
+  return h;
+}
+// Вставка в редактор — как обычный текст (чтобы не тянуть мусорный HTML из Word и т.п.)
+document.addEventListener('paste', function (e) {
+  const b = e.target.closest && e.target.closest('.rte-body');
+  if (!b) return;
+  e.preventDefault();
+  const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+  document.execCommand('insertText', false, text);
+});
 
 // ── STATE ───────────────────────────────────────────────────────────────────
 let agents     = [];
@@ -3868,9 +3945,9 @@ function openPropertyModal(id = null) {
     setVal('site-name-ru',    p.site_name_ru || '');
     setVal('site-name-he',    p.site_name_he || '');
     setVal('site-name-en',    p.site_name_en || '');
-    setVal('site-desc-ru',    p.site_desc_ru || '');
-    setVal('site-desc-he',    p.site_desc_he || '');
-    setVal('site-desc-en',    p.site_desc_en || '');
+    setDesc('site-desc-ru',   p.site_desc_ru || '');
+    setDesc('site-desc-he',   p.site_desc_he || '');
+    setDesc('site-desc-en',   p.site_desc_en || '');
     loadPhotos(p.photos || []);
     setupPublishBox(p);
     setVal('p-guid',          p.guid_1c || '');
@@ -3896,8 +3973,8 @@ function openPropertyModal(id = null) {
      'p-arnona','p-vaad','p-rooms','p-bathrooms','p-area','p-garden',
      'p-floor','p-floors','p-year','p-desc','p-guid',
      'p-address-ru','p-address-he','p-city-ru','p-city-he',
-     'site-name-ru','site-name-he','site-name-en',
-     'site-desc-ru','site-desc-he','site-desc-en'].forEach(i => setVal(i, ''));
+     'site-name-ru','site-name-he','site-name-en'].forEach(i => setVal(i, ''));
+    setDesc('site-desc-ru', ''); setDesc('site-desc-he', ''); setDesc('site-desc-en', '');
     loadPhotos([]);
     setupPublishBox(null);
     setVal('p-deal-type', 'sale');
@@ -3953,9 +4030,9 @@ async function saveProperty() {
     site_name_ru:  getVal('site-name-ru')   || null,
     site_name_he:  getVal('site-name-he')   || null,
     site_name_en:  getVal('site-name-en')   || null,
-    site_desc_ru:  getVal('site-desc-ru')   || null,
-    site_desc_he:  getVal('site-desc-he')   || null,
-    site_desc_en:  getVal('site-desc-en')   || null,
+    site_desc_ru:  getDesc('site-desc-ru')  || null,
+    site_desc_he:  getDesc('site-desc-he')  || null,
+    site_desc_en:  getDesc('site-desc-en')  || null,
     has_elevator:  getCb('elevator'),
     has_parking:   getCb('parking'),
     has_storage:   getCb('storage'),
