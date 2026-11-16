@@ -239,7 +239,7 @@ class SiteClient:
                 f"DELETE /realty/{external_id}/ ({r.status_code}): {r.text[:400]}"
             )
 
-    def upload_image(self, external_id: str, url: str) -> bool:
+    def upload_image(self, external_id: str, url: str, watermark: bool = True) -> bool:
         if not url.lower().startswith(("http://", "https://")):
             return False
         try:
@@ -248,8 +248,15 @@ class SiteClient:
                 return False
         except requests.RequestException:
             return False
-        fname = url.rsplit("/", 1)[-1].split("?")[0] or "photo.jpg"
-        files = {"image": (fname, img.content)}
+        content = img.content
+        if watermark:
+            try:
+                import images
+                content = images.watermark_image(content)
+            except Exception:
+                content = img.content   # при сбое — без знака, лишь бы фото ушло
+        fname = (url.rsplit("/", 1)[-1].split("?")[0] or "photo") + ".jpg"
+        files = {"image": (fname, content, "image/jpeg")}
         r = self._req("POST", "/realty-images/", data={"realty": external_id}, files=files)
         return r.status_code in (200, 201)
 
@@ -383,6 +390,21 @@ def push_one(db: Session, client: SiteClient, p: Property, with_images: bool) ->
     p.site_synced_at = datetime.utcnow()
     db.commit()
     return action
+
+
+def site_link(external_id: str) -> str:
+    base = (settings.site_public_base or "https://www.beitfamily.co.il").rstrip("/")
+    return f"{base}/realty/{external_id}/"
+
+
+def publish_one_property(db: Session, prop: Property, upload_images: bool = True) -> tuple[str, str]:
+    """Опубликовать один объект на сайт (для кнопки в админке). Вернёт (действие, external_id).
+
+    Бросает SiteError при проблемах (нет учётки, ошибка API, валюта и т.п.)."""
+    client = SiteClient(settings.site_api_base, settings.site_api_user, settings.site_api_pass)
+    client.login()
+    action = push_one(db, client, prop, with_images=upload_images)
+    return action, prop.site_external_id
 
 
 def main():

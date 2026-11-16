@@ -71,3 +71,8 @@ def root():
 
 # Serve frontend (agent UI + admin.html)
 app.mount("/app", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+
+# Serve uploaded property photos (/media/...)
+import storage  # noqa: E402
+os.makedirs(storage.MEDIA_DIR, exist_ok=True)
+app.mount("/media", StaticFiles(directory=storage.MEDIA_DIR), name="media")

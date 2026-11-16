@@ -25,3 +25,6 @@ requests==2.32.3
 
 # Импорт объектов с сайта beitfamily.co.il (скрипт import_site.py)
 beautifulsoup4==4.13.4
+
+# Обработка фото: сжатие при загрузке + водяной знак при выгрузке (images.py)
+Pillow==11.0.0

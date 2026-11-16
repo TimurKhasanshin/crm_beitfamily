@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 
 
 # ─── Token ───────────────────────────────────────────────────────────────────
@@ -226,8 +226,29 @@ class PropertyOut(PropertyCreate):
     # Владелец объекта (клиент) — заполняется в админских эндпоинтах
     owner_name: Optional[str] = None
     owner_phone: Optional[str] = None
+    # Фото объекта — заполняется ЯВНО в _prop_out. validation_alias на несуществующий
+    # атрибут не даёт pydantic тянуть сырые ORM-строки PropertyPhoto (там url=None).
+    photos: list["PhotoOut"] = Field(default_factory=list, validation_alias="__photos__")
 
     model_config = {"from_attributes": True}
+
+
+class PhotoOut(BaseModel):
+    id: str
+    url: str                 # публичный URL (наш файл в /media или внешняя ссылка)
+    is_site: bool = False    # публикуется на сайт
+    is_main: bool = False    # главная/обложка
+    sort_order: int = 0
+    source: str = "admin"    # admin | agent | import
+
+
+class PhotoPatch(BaseModel):
+    is_site: Optional[bool] = None
+    is_main: Optional[bool] = None
+    sort_order: Optional[int] = None
+
+
+PropertyOut.model_rebuild()   # резолв forward-ref "PhotoOut"
 
 
 # ─── Client ──────────────────────────────────────────────────────────────────

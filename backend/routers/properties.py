@@ -1,14 +1,16 @@
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
+import photos as photos_mod
 from app_settings import get_settings
 from auth import get_current_agent
 from database import get_db
-from models import Agent, Client, Interest, Lease, Property, Showing
-from schemas import PropertyCreate, PropertyOut, PropertyUpdate
+from models import Agent, Client, Interest, Lease, Property, PropertyPhoto, Showing
+from photos import photos_out
+from schemas import PhotoOut, PropertyCreate, PropertyOut, PropertyUpdate
 
 router = APIRouter(prefix="/properties", tags=["properties"])
 
@@ -174,12 +176,76 @@ def get_property(
             and agent.role not in ("admin", "manager")
             and prop.agent_id != agent.id):
         raise HTTPException(status_code=404, detail="Property not found")
+    return _agent_prop_out(prop)
+
+
+def _agent_prop_out(prop: Property) -> PropertyOut:
     out = PropertyOut.model_validate(prop)
     if prop.agent:
         out.agent_name = prop.agent.name
         out.agent_phone = prop.agent.phone
         out.agent_company = prop.agent.company
+    out.photos = [PhotoOut(**d) for d in photos_out(prop)]
     return out
+
+
+def _agent_can_edit(prop: Property, agent: Agent, db: Session) -> bool:
+    return (
+        agent.role in ("admin", "manager")
+        or prop.agent_id == agent.id
+        or get_settings(db).shared_properties
+    )
+
+
+@router.post("/{property_id}/photos", response_model=PropertyOut)
+async def upload_agent_photos(
+    property_id: str,
+    files: list[UploadFile] = File(...),
+    db: Session = Depends(get_db),
+    agent: Agent = Depends(get_current_agent),
+):
+    """Агент добавляет фото (в т.ч. с камеры телефона). Без флага выгрузки на сайт."""
+    prop = db.get(Property, property_id)
+    if not prop:
+        raise HTTPException(status_code=404, detail="Property not found")
+    if not _agent_can_edit(prop, agent, db):
+        raise HTTPException(status_code=403, detail="Not allowed")
+    for f in files:
+        data = await f.read()
+        if not data:
+            continue
+        photos_mod.add_uploaded_photo(db, prop, data, source="agent", is_site=False)
+    photos_mod.recompute_property_photos(prop)
+    db.commit()
+    db.refresh(prop)
+    return _agent_prop_out(prop)
+
+
+@router.delete("/{property_id}/photos/{photo_id}", response_model=PropertyOut)
+def delete_agent_photo(
+    property_id: str,
+    photo_id: str,
+    db: Session = Depends(get_db),
+    agent: Agent = Depends(get_current_agent),
+):
+    prop = db.get(Property, property_id)
+    if not prop:
+        raise HTTPException(status_code=404, detail="Property not found")
+    if not _agent_can_edit(prop, agent, db):
+        raise HTTPException(status_code=403, detail="Not allowed")
+    photo = db.get(PropertyPhoto, photo_id)
+    if not photo or photo.property_id != property_id:
+        raise HTTPException(status_code=404, detail="Photo not found")
+    was_main = photo.is_main
+    photos_mod.delete_photo(db, photo)
+    db.flush()
+    remaining = sorted(prop.photos, key=lambda p: p.sort_order or 0)
+    if was_main and remaining and not any(p.is_main for p in remaining):
+        remaining[0].is_main = True
+    photos_mod.recompute_property_photos(prop)
+    db.commit()
+    db.refresh(prop)
+    return _agent_prop_out(prop)
 
 
 @router.patch("/{property_id}", response_model=PropertyOut)

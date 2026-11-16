@@ -4,28 +4,33 @@ Admin endpoints — управление агентами и объектами 
 """
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel
 from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
+import photos as photos_mod
 from auth import get_current_agent, hash_password
 from database import get_db
-from models import Agent, Client, Interest, Lead, Lease, Property, Showing, Task
+from models import Agent, Client, Interest, Lead, Lease, Property, PropertyPhoto, Showing, Task
 from schemas import (
     AgentAdminUpdate, AgentCreate, AgentOut,
     ClientAdminCreate, ClientAdminUpdate, ClientOut,
+    PhotoOut, PhotoPatch,
     PropertyCreate, PropertyOut, PropertyUpdate,
 )
+from photos import photos_out
+from push_to_site import SiteError, publish_one_property, site_link
 from yad2_import import Yad2Error, parse_yad2, parse_yad2_html
 
 
 def _prop_out(prop: Property) -> PropertyOut:
-    """PropertyOut + имя/телефон владельца (клиента)."""
+    """PropertyOut + имя/телефон владельца (клиента) + фото."""
     out = PropertyOut.model_validate(prop)
     if prop.owner:
         out.owner_name = prop.owner.name
         out.owner_phone = prop.owner.phone
+    out.photos = [PhotoOut(**d) for d in photos_out(prop)]
     return out
 
 
@@ -312,6 +317,121 @@ def delete_property_admin(
         raise HTTPException(status_code=404, detail="Property not found")
     db.delete(prop)
     db.commit()
+
+
+# ── Фото объекта (файлы у нас) ────────────────────────────────────────────────
+
+class PhotoUrlIn(BaseModel):
+    url: str
+    is_site: bool = True
+
+
+@router.post("/properties-admin/{property_id}/photos", response_model=PropertyOut)
+async def upload_property_photos(
+    property_id: str,
+    files: list[UploadFile] = File(...),
+    db: Session = Depends(get_db),
+    _: Agent = Depends(require_admin),
+):
+    """Загрузить фото файлами (сжимаются на сервере). Из админки — по умолчанию на сайт."""
+    prop = db.get(Property, property_id)
+    if not prop:
+        raise HTTPException(status_code=404, detail="Property not found")
+    for f in files:
+        data = await f.read()
+        if not data:
+            continue
+        photos_mod.add_uploaded_photo(db, prop, data, source="admin", is_site=True)
+    photos_mod.recompute_property_photos(prop)
+    db.commit()
+    db.refresh(prop)
+    return _prop_out(prop)
+
+
+@router.post("/properties-admin/{property_id}/photos/url", response_model=PropertyOut)
+def add_property_photo_url(
+    property_id: str,
+    payload: PhotoUrlIn,
+    db: Session = Depends(get_db),
+    _: Agent = Depends(require_admin),
+):
+    """Добавить фото по внешней ссылке (без загрузки файла)."""
+    prop = db.get(Property, property_id)
+    if not prop:
+        raise HTTPException(status_code=404, detail="Property not found")
+    if payload.url.strip():
+        photos_mod.add_url_photo(db, prop, payload.url, source="admin", is_site=payload.is_site)
+    photos_mod.recompute_property_photos(prop)
+    db.commit()
+    db.refresh(prop)
+    return _prop_out(prop)
+
+
+@router.patch("/properties-admin/photos/{photo_id}", response_model=PropertyOut)
+def patch_property_photo(
+    photo_id: str,
+    data: PhotoPatch,
+    db: Session = Depends(get_db),
+    _: Agent = Depends(require_admin),
+):
+    """Изменить флаги фото: на сайт / главная / порядок."""
+    photo = db.get(PropertyPhoto, photo_id)
+    if not photo:
+        raise HTTPException(status_code=404, detail="Photo not found")
+    prop = photo.property
+    if data.is_main is True:
+        for p in prop.photos:
+            p.is_main = (p.id == photo_id)
+    if data.is_site is not None:
+        photo.is_site = data.is_site
+    if data.sort_order is not None:
+        photo.sort_order = data.sort_order
+    photos_mod.recompute_property_photos(prop)
+    db.commit()
+    db.refresh(prop)
+    return _prop_out(prop)
+
+
+@router.delete("/properties-admin/photos/{photo_id}", response_model=PropertyOut)
+def delete_property_photo(
+    photo_id: str,
+    db: Session = Depends(get_db),
+    _: Agent = Depends(require_admin),
+):
+    photo = db.get(PropertyPhoto, photo_id)
+    if not photo:
+        raise HTTPException(status_code=404, detail="Photo not found")
+    prop = photo.property
+    was_main = photo.is_main
+    photos_mod.delete_photo(db, photo)
+    db.flush()
+    remaining = sorted(prop.photos, key=lambda p: p.sort_order or 0)
+    if was_main and remaining and not any(p.is_main for p in remaining):
+        remaining[0].is_main = True
+    photos_mod.recompute_property_photos(prop)
+    db.commit()
+    db.refresh(prop)
+    return _prop_out(prop)
+
+
+# ── Публикация объекта на сайт beitfamily.co.il ───────────────────────────────
+
+@router.post("/properties-admin/{property_id}/publish-to-site")
+def publish_property_to_site(
+    property_id: str,
+    db: Session = Depends(get_db),
+    _: Agent = Depends(require_admin),
+):
+    """Опубликовать/обновить объект на сайте через API и вернуть ссылку."""
+    prop = db.get(Property, property_id)
+    if not prop:
+        raise HTTPException(status_code=404, detail="Property not found")
+    prop.publish_site = True
+    try:
+        action, ext = publish_one_property(db, prop)
+    except SiteError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return {"ok": True, "action": action, "external_id": ext, "link": site_link(ext)}
 
 
 # ── Клиенты (admin — все, без фильтра по агенту) ──────────────────────────────

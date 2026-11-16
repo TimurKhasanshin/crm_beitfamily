@@ -151,6 +151,28 @@ class Property(Base):
     agent: Mapped["Agent"] = relationship(back_populates="properties")
     owner: Mapped["Client"] = relationship("Client", foreign_keys=[owner_id])
     showings: Mapped[list["Showing"]] = relationship(back_populates="property")
+    photos: Mapped[list["PropertyPhoto"]] = relationship(
+        back_populates="property", cascade="all, delete-orphan",
+        order_by="PropertyPhoto.sort_order",
+    )
+
+
+# ─── PropertyPhoto (фото объекта: файл у нас или внешняя ссылка) ───────────────
+
+class PropertyPhoto(Base):
+    __tablename__ = "property_photos"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=gen_uuid)
+    property_id: Mapped[str] = mapped_column(ForeignKey("properties.id"), nullable=False, index=True)
+    path: Mapped[str] = mapped_column(String, nullable=True)   # относительный путь в media (наш файл)
+    url: Mapped[str] = mapped_column(String, nullable=True)    # внешняя ссылка (старые объекты с сайта)
+    is_site: Mapped[bool] = mapped_column(Boolean, default=False)   # публиковать на сайт
+    is_main: Mapped[bool] = mapped_column(Boolean, default=False)   # главная/обложка
+    sort_order: Mapped[int] = mapped_column(Integer, default=0)
+    source: Mapped[str] = mapped_column(String, default="admin")    # admin | agent | import
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+    property: Mapped["Property"] = relationship(back_populates="photos")
 
 
 # ─── Client ──────────────────────────────────────────────────────────────────

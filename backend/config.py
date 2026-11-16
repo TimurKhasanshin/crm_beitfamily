@@ -50,8 +50,15 @@ class Settings(BaseSettings):
     site_api_base: str = "https://www.beitfamily.co.il/api"
     site_api_user: str = ""   # логин администратора сайта — задать в .env
     site_api_pass: str = ""   # пароль — только в .env
+    # Публичный адрес сайта (для ссылки на карточку объекта): /realty/<uuid>/
+    site_public_base: str = "https://www.beitfamily.co.il"
     # Валюта по умолчанию для поля currency на сайте, если не удалось сопоставить.
     site_default_currency_code: str = "ILS"
+
+    # ── Хранение фото объектов (файлы у нас) ─────────────────────────────────
+    # Абсолютный базовый URL CRM — чтобы фидам/сайту отдавать абсолютные ссылки
+    # на наши файлы (/media/...). Если пусто — берётся это значение.
+    media_base_url: str = "https://crm.beitfamily.co.il"
 
     class Config:
         env_file = ".env"
