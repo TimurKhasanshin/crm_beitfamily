@@ -315,6 +315,22 @@ select.form-control { cursor: pointer; }
 .prop-tab.active { color: var(--navy); border-bottom-color: var(--gold, #c9a227); }
 .prop-tab-panel[hidden] { display: none; }
 
+/* ── Фотоменеджер объекта ──────────────────────────────────────────────── */
+.photo-card { position: relative; width: 120px; height: 90px; border-radius: 8px;
+  overflow: hidden; border: 2px solid var(--gray-border); background: #f4f4f4; }
+.photo-card.is-main { border-color: var(--gold, #c9a227); }
+.photo-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-card .ph-tag { position: absolute; top: 3px; font-size: 11px;
+  background: rgba(0,0,0,.55); color: #fff; border-radius: 4px; padding: 0 4px; line-height: 16px; }
+.ph-tag-main { left: 3px; } .ph-tag-site { left: 26px; }
+.ph-tag-src { right: 3px; background: rgba(40,90,160,.85); }
+.photo-card .ph-tools { position: absolute; bottom: 0; left: 0; right: 0; display: flex;
+  gap: 3px; justify-content: center; background: rgba(0,0,0,.4); padding: 3px; }
+.photo-card .ph-tools button { appearance: none; border: none; background: rgba(255,255,255,.9);
+  border-radius: 4px; width: 26px; height: 22px; cursor: pointer; font-size: 12px; line-height: 1; }
+.photo-card .ph-tools button.on { background: var(--gold, #c9a227); color: #fff; }
+.photo-card .ph-tools button.del:hover { background: #e05b5b; color: #fff; }
+
 .checkbox-group {
   display: flex; flex-wrap: wrap; gap: 8px;
   grid-column: span 2;
@@ -1372,16 +1388,16 @@ select.form-control { cursor: pointer; }
           <textarea class="form-control" id="p-desc" rows="4" placeholder="Описание объекта..."></textarea>
         </div>
         <div class="form-group span2">
-          <label id="lbl-p-photos">Фото (до 10, первая — главная)</label>
-          <div class="photo-preview" id="photo-preview">
-            <img id="photo-preview-img" alt="">
-            <button type="button" class="pv-nav pv-prev" onclick="photoPreviewNav(-1)">‹</button>
-            <button type="button" class="pv-nav pv-next" onclick="photoPreviewNav(1)">›</button>
-            <span class="pv-ctr" id="photo-preview-ctr"></span>
-            <span class="pv-main" id="photo-preview-main">★</span>
+          <label id="lbl-p-photos">Фото объекта</label>
+          <div id="photo-need-save" style="display:none;font-size:12px;color:var(--text-muted);padding:8px 0">Сначала сохраните объект — затем можно добавлять фото.</div>
+          <div id="photo-grid" style="display:flex;flex-wrap:wrap;gap:10px"></div>
+          <div id="photo-actions" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <input type="file" id="photo-file-input" accept="image/*" multiple capture="environment" style="display:none" onchange="uploadPhotos(this)">
+            <button type="button" class="btn btn-outline btn-sm" id="photo-upload-btn" onclick="document.getElementById('photo-file-input').click()">📷 <span id="lbl-photo-upload">Добавить фото</span></button>
+            <button type="button" class="btn btn-outline btn-sm" id="photo-url-btn" onclick="addPhotoByUrl()"><span id="lbl-photo-byurl">+ По ссылке</span></button>
+            <span id="photo-uploading" style="display:none;font-size:12px;color:var(--text-muted)">⏳ <span id="lbl-photo-loading">Загрузка…</span></span>
           </div>
-          <div id="photo-rows"></div>
-          <button type="button" class="btn btn-outline btn-sm" id="photo-add-btn" onclick="addPhotoRow()" style="margin-top:8px">+ Фото</button>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:6px" id="lbl-photo-hint">★ — главное фото (обложка). 🌐 — публиковать на сайте. Большие фото сжимаются автоматически.</div>
         </div>
 
       </div><!-- /form-grid media -->
@@ -1404,6 +1420,18 @@ select.form-control { cursor: pointer; }
             <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
               <input type="checkbox" id="mk-whatsapp" style="width:16px;height:16px"> <span id="lbl-mk-wa">Каталог WhatsApp</span>
             </label>
+          </div>
+
+          <div id="site-publish-box" style="margin-top:14px;padding:12px;background:var(--gray-bg);border-radius:8px">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <button type="button" class="btn btn-gold btn-sm" id="btn-publish-site" onclick="publishToSite()">🚀 <span id="lbl-publish-btn">Опубликовать на сайте</span></button>
+              <span id="publish-status" style="font-size:12px;color:var(--text-muted)"></span>
+            </div>
+            <div id="site-link-row" style="display:none;margin-top:8px;font-size:12px">
+              <span id="lbl-site-link">Ссылка на сайте:</span>
+              <a id="site-link-a" href="#" target="_blank" rel="noopener" style="color:var(--navy);word-break:break-all"></a>
+            </div>
+            <div id="publish-need-save" style="display:none;margin-top:6px;font-size:12px;color:var(--text-muted)">Сначала сохраните объект.</div>
           </div>
 
           <details id="site-pub-block" open style="margin-top:14px;background:var(--gray-bg);border-radius:8px;padding:10px 12px">
@@ -1435,11 +1463,7 @@ select.form-control { cursor: pointer; }
                 <textarea class="form-control" id="site-desc-en" rows="3"></textarea>
               </div>
             </div>
-            <div style="margin-top:12px">
-              <div style="font-size:11px;font-weight:600;color:var(--navy);margin-bottom:6px" id="lbl-site-photos">Фото на сайт (☑ — публиковать, ★ — главная/обложка)</div>
-              <div id="site-photos-box" style="display:flex;flex-direction:column;gap:6px"></div>
-              <div style="font-size:11px;color:var(--text-muted);margin-top:4px" id="lbl-site-photos-empty">Сначала добавьте фото объекта в разделе выше.</div>
-            </div>
+            <div style="margin-top:10px;font-size:11px;color:var(--text-muted)" id="lbl-site-photos-note">Выбор фото для сайта и главного — на вкладке «Описание и фото» (значки 🌐 и ★ у каждого фото).</div>
           </details>
 
           <div style="margin-top:14px;background:var(--gray-bg);border-radius:8px;padding:10px 12px">
@@ -1762,6 +1786,16 @@ const ADMIN_TRANSLATIONS = {
     site_photos: 'Фото на сайт (☑ — публиковать, ★ — главная/обложка)',
     site_photos_empty: 'Сначала добавьте фото объекта в разделе выше.',
     site_main: 'Сделать главным фото на сайте',
+    lbl_p_photos: 'Фото объекта', lbl_photo_upload: 'Добавить фото', lbl_photo_byurl: '+ По ссылке',
+    lbl_photo_loading: 'Загрузка…', lbl_photo_hint: '★ — главное фото (обложка). 🌐 — публиковать на сайте. Большие фото сжимаются автоматически.',
+    photo_need_save: 'Сначала сохраните объект — затем можно добавлять фото.',
+    ph_empty: 'Фото пока нет.', ph_src_agent: 'агент', ph_main: 'Сделать главным', ph_site: 'Публиковать на сайте',
+    ph_upload_err: 'Не удалось загрузить фото', ph_url_prompt: 'Ссылка на изображение (http/https):',
+    ph_del_confirm: 'Удалить это фото?',
+    lbl_publish_btn: 'Опубликовать на сайте', lbl_site_link: 'Ссылка на сайте:',
+    publish_need_save: 'Сначала сохраните объект.',
+    site_photos_note: 'Выбор фото для сайта и главного — на вкладке «Описание и фото» (значки 🌐 и ★ у каждого фото).',
+    pub_running: 'Публикуем…', pub_created: '✅ Создано на сайте', pub_updated: '✅ Обновлено на сайте', pub_error: 'Ошибка публикации',
     feed_step_1: 'Откройте business.facebook.com/commerce и создайте каталог типа «Properties / Home Listings» (для недвижимости).',
     feed_step_2: 'В каталоге: Data sources → Add items → Data feed → Use a URL (Scheduled feed).',
     feed_step_3: 'Нажмите «Копировать» у Facebook-ссылки выше и вставьте её в поле URL фида.',
@@ -2031,6 +2065,16 @@ const ADMIN_TRANSLATIONS = {
     site_photos: 'Photos for the website (☑ — publish, ★ — cover)',
     site_photos_empty: 'Add object photos in the section above first.',
     site_main: 'Set as website cover photo',
+    lbl_p_photos: 'Property photos', lbl_photo_upload: 'Add photos', lbl_photo_byurl: '+ By URL',
+    lbl_photo_loading: 'Uploading…', lbl_photo_hint: '★ — cover photo. 🌐 — publish on website. Large photos are compressed automatically.',
+    photo_need_save: 'Save the property first — then you can add photos.',
+    ph_empty: 'No photos yet.', ph_src_agent: 'agent', ph_main: 'Set as cover', ph_site: 'Publish on website',
+    ph_upload_err: 'Failed to upload photo', ph_url_prompt: 'Image URL (http/https):',
+    ph_del_confirm: 'Delete this photo?',
+    lbl_publish_btn: 'Publish to website', lbl_site_link: 'Website link:',
+    publish_need_save: 'Save the property first.',
+    site_photos_note: 'Choose website photos and the cover on the “Description & photos” tab (🌐 and ★ on each photo).',
+    pub_running: 'Publishing…', pub_created: '✅ Created on website', pub_updated: '✅ Updated on website', pub_error: 'Publish error',
     feed_step_1: 'Open business.facebook.com/commerce and create a catalog of type “Properties / Home Listings”.',
     feed_step_2: 'In the catalog: Data sources → Add items → Data feed → Use a URL (Scheduled feed).',
     feed_step_3: 'Click “Copy” on the Facebook link above and paste it into the feed URL field.',
@@ -2300,6 +2344,16 @@ const ADMIN_TRANSLATIONS = {
     site_photos: 'תמונות לאתר (☑ — לפרסם, ★ — תמונה ראשית)',
     site_photos_empty: 'הוסיפו קודם תמונות נכס בחלק שלמעלה.',
     site_main: 'הגדר כתמונה ראשית באתר',
+    lbl_p_photos: 'תמונות הנכס', lbl_photo_upload: 'הוספת תמונות', lbl_photo_byurl: '+ לפי קישור',
+    lbl_photo_loading: 'מעלה…', lbl_photo_hint: '★ — תמונה ראשית. 🌐 — לפרסם באתר. תמונות גדולות נדחסות אוטומטית.',
+    photo_need_save: 'קודם שמרו את הנכס — אחר כך אפשר להוסיף תמונות.',
+    ph_empty: 'אין עדיין תמונות.', ph_src_agent: 'סוכן', ph_main: 'הגדר כראשית', ph_site: 'פרסם באתר',
+    ph_upload_err: 'העלאת התמונה נכשלה', ph_url_prompt: 'קישור לתמונה (http/https):',
+    ph_del_confirm: 'למחוק את התמונה?',
+    lbl_publish_btn: 'פרסם באתר', lbl_site_link: 'קישור באתר:',
+    publish_need_save: 'קודם שמרו את הנכס.',
+    site_photos_note: 'בחירת תמונות לאתר והראשית — בלשונית «תיאור ותמונות» (סמלי 🌐 ו-★ ליד כל תמונה).',
+    pub_running: 'מפרסם…', pub_created: '✅ נוצר באתר', pub_updated: '✅ עודכן באתר', pub_error: 'שגיאת פרסום',
     feed_step_1: 'פתחו את business.facebook.com/commerce וצרו קטלוג מסוג “Properties / Home Listings”.',
     feed_step_2: 'בקטלוג: Data sources → Add items → Data feed → Use a URL (Scheduled feed).',
     feed_step_3: 'לחצו “העתק” על קישור הפייסבוק למעלה והדביקו בשדה כתובת הפיד.',
@@ -2634,8 +2688,16 @@ function applyAdminLang() {
   _at('lbl-site-desc-ru',   'site_desc_ru');
   _at('lbl-site-desc-he',   'site_desc_he');
   _at('lbl-site-desc-en',   'site_desc_en');
-  _at('lbl-site-photos',    'site_photos');
-  _at('lbl-site-photos-empty', 'site_photos_empty');
+  _at('lbl-site-photos-note', 'site_photos_note');
+  _at('lbl-p-photos',       'lbl_p_photos');
+  _at('lbl-photo-upload',   'lbl_photo_upload');
+  _at('lbl-photo-byurl',    'lbl_photo_byurl');
+  _at('lbl-photo-loading',  'lbl_photo_loading');
+  _at('lbl-photo-hint',     'lbl_photo_hint');
+  _at('photo-need-save',    'photo_need_save');
+  _at('lbl-publish-btn',    'lbl_publish_btn');
+  _at('lbl-site-link',      'lbl_site_link');
+  _at('publish-need-save',  'publish_need_save');
   _at('feed-wa-note',   'feed_wa_note');
   for (let i = 1; i <= 6; i++) _at('feed-step-' + i, 'feed_step_' + i);
   _atp('p-owner-input', at('owner_search_ph'));
@@ -2677,6 +2739,7 @@ const API = ['3000','5500'].includes(location.port)
   ? location.protocol + '//' + location.hostname + ':8000'
   : '';
 let TOKEN = localStorage.getItem('bf_token') || '';
+const SITE_PUBLIC_BASE = 'https://www.beitfamily.co.il';
 
 // ── STATE ───────────────────────────────────────────────────────────────────
 let agents     = [];
@@ -2691,155 +2754,131 @@ let leases       = [];
 let leaseFilter  = '';
 let settings     = null;
 
-// ── PHOTO MANAGER STATE ───────────────────────────────────────────────────────
-let photoList = [];       // list of URL strings (order as entered)
-let photoMainIdx = 0;     // index in photoList marked as the main photo
-let photoPreviewIdx = 0;  // index within the ordered (main-first) preview list
-// ── SITE PUBLICATION PHOTOS ──────────────────────────────────────────────────
-let siteSel = {};         // url -> bool: публиковать фото на сайте
-let siteMainUrl = '';     // url выбранного главного фото (обложка) для сайта
+// ── PHOTO MANAGER (файлы на сервере, таблица PropertyPhoto) ───────────────────
+let editingPhotos = [];   // [{id,url,is_site,is_main,sort_order,source}]
 
-function setPhotos(csv) {
-  photoList = (csv || '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 10);
-  photoMainIdx = 0;
-  photoPreviewIdx = 0;
-  renderPhotoRows();
-  refreshPhotoPreview();
-}
-function renderPhotoRows() {
-  const box = document.getElementById('photo-rows');
-  if (!box) return;
-  if (!photoList.length) photoList = [''];
-  if (photoMainIdx >= photoList.length) photoMainIdx = 0;
-  box.innerHTML = photoList.map((url, i) => `
-    <div class="photo-row">
-      <button type="button" class="pr-main ${i === photoMainIdx ? 'active' : ''}" title="${at('photo_main')}" onclick="setPhotoMain(${i})">★</button>
-      <input class="form-control" type="url" placeholder="https://...jpg" value="${esc(url)}" oninput="onPhotoInput(${i}, this.value)">
-      <button type="button" class="pr-del" title="${at('btn_delete')}" onclick="removePhoto(${i})">✕</button>
-    </div>`).join('');
-  const addBtn = document.getElementById('photo-add-btn');
-  if (addBtn) addBtn.style.display = photoList.filter(Boolean).length >= 10 ? 'none' : '';
-}
-function onPhotoInput(i, val) { photoList[i] = val; refreshPhotoPreview(); }
-function addPhotoRow() {
-  if (photoList.filter(Boolean).length >= 10) return;
-  photoList.push('');
-  renderPhotoRows();
-}
-function removePhoto(i) {
-  photoList.splice(i, 1);
-  if (!photoList.length) photoList = [''];
-  if (photoMainIdx >= photoList.length) photoMainIdx = 0;
-  else if (i < photoMainIdx) photoMainIdx--;
-  else if (i === photoMainIdx) photoMainIdx = 0;
-  renderPhotoRows();
-  refreshPhotoPreview();
-}
-function setPhotoMain(i) {
-  if (!photoList[i] || !photoList[i].trim()) return;   // can't mark an empty slot as main
-  photoMainIdx = i;
-  photoPreviewIdx = 0;
-  renderPhotoRows();
-  refreshPhotoPreview();
-}
-function orderedPhotos() {
-  const main = (photoList[photoMainIdx] || '').trim();
-  const arr = [];
-  if (main) arr.push(main);
-  photoList.forEach((u, i) => { if (i !== photoMainIdx && u && u.trim()) arr.push(u.trim()); });
-  return arr.slice(0, 10);
-}
-function refreshPhotoPreview() {
-  const box = document.getElementById('photo-preview');
-  if (!box) return;
-  const ordered = orderedPhotos();
-  const img = document.getElementById('photo-preview-img');
-  const ctr = document.getElementById('photo-preview-ctr');
-  if (!ordered.length) {
-    box.classList.remove('has-img', 'has-multi', 'on-main');
+function renderPhotoGrid() {
+  const grid = document.getElementById('photo-grid');
+  if (!grid) return;
+  const isNew = !editingPropertyId;
+  const need = document.getElementById('photo-need-save');
+  const actions = document.getElementById('photo-actions');
+  if (need) need.style.display = isNew ? '' : 'none';
+  if (actions) actions.style.display = isNew ? 'none' : 'flex';
+  if (isNew) { grid.innerHTML = ''; return; }
+  if (!editingPhotos.length) {
+    grid.innerHTML = `<div style="font-size:12px;color:var(--text-muted)">${at('ph_empty')}</div>`;
     return;
   }
-  if (photoPreviewIdx >= ordered.length) photoPreviewIdx = 0;
-  box.classList.add('has-img');
-  box.classList.toggle('has-multi', ordered.length > 1);
-  box.classList.toggle('on-main', photoPreviewIdx === 0);
-  img.src = ordered[photoPreviewIdx];
-  ctr.textContent = (photoPreviewIdx + 1) + ' / ' + ordered.length;
-  renderSitePhotos();
+  grid.innerHTML = editingPhotos.map(ph => `
+    <div class="photo-card ${ph.is_main ? 'is-main' : ''} ${ph.is_site ? 'on-site' : ''}">
+      <img src="${esc(ph.url)}" loading="lazy" onerror="this.style.opacity=.25">
+      ${ph.is_main ? '<span class="ph-tag ph-tag-main">★</span>' : ''}
+      ${ph.is_site ? '<span class="ph-tag ph-tag-site">🌐</span>' : ''}
+      ${ph.source === 'agent' ? `<span class="ph-tag ph-tag-src">${at('ph_src_agent')}</span>` : ''}
+      <div class="ph-tools">
+        <button type="button" title="${at('ph_main')}" class="${ph.is_main ? 'on' : ''}" onclick="photoSetMain('${ph.id}')">★</button>
+        <button type="button" title="${at('ph_site')}" class="${ph.is_site ? 'on' : ''}" onclick="photoToggleSite('${ph.id}', ${!ph.is_site})">🌐</button>
+        <button type="button" title="${at('btn_delete')}" class="del" onclick="photoDelete('${ph.id}')">✕</button>
+      </div>
+    </div>`).join('');
 }
-function photoPreviewNav(dir) {
-  const ordered = orderedPhotos();
-  if (!ordered.length) return;
-  photoPreviewIdx = (photoPreviewIdx + dir + ordered.length) % ordered.length;
-  refreshPhotoPreview();
-}
-function getPhotosCsv() { return orderedPhotos().join(', '); }
 
-// ── SITE PHOTO PICKER ─────────────────────────────────────────────────────────
-function sitePhotoUrls() {
-  const seen = new Set(), out = [];
-  photoList.forEach(u => {
-    const t = (u || '').trim();
-    if (t && !seen.has(t)) { seen.add(t); out.push(t); }
-  });
-  return out;
+function _photoUploading(on) {
+  const s = document.getElementById('photo-uploading');
+  if (s) s.style.display = on ? '' : 'none';
+  const b = document.getElementById('photo-upload-btn');
+  if (b) b.disabled = on;
 }
-function renderSitePhotos() {
-  const box = document.getElementById('site-photos-box');
-  if (!box) return;
-  const urls = sitePhotoUrls();
-  urls.forEach(u => { if (!(u in siteSel)) siteSel[u] = true; });       // новые фото — по умолчанию на сайт
-  Object.keys(siteSel).forEach(u => { if (!urls.includes(u)) delete siteSel[u]; });
-  const selected = urls.filter(u => siteSel[u]);
-  if (!selected.includes(siteMainUrl)) siteMainUrl = selected[0] || '';
-  const empty = document.getElementById('lbl-site-photos-empty');
-  if (empty) empty.style.display = urls.length ? 'none' : '';
-  box.innerHTML = urls.map(u => {
-    const e = encodeURIComponent(u);
-    return `<div style="display:flex;align-items:center;gap:8px;font-size:12px">
-      <input type="checkbox" ${siteSel[u] ? 'checked' : ''} style="width:15px;height:15px;flex-shrink:0"
-             onchange="toggleSitePhoto('${e}', this.checked)">
-      <button type="button" class="pr-main ${u === siteMainUrl ? 'active' : ''}" title="${at('site_main')}"
-              onclick="setSiteMainPhoto('${e}')" ${siteSel[u] ? '' : 'disabled'}
-              style="flex-shrink:0;opacity:${siteSel[u] ? 1 : 0.3}">★</button>
-      <img src="${esc(u)}" style="width:34px;height:34px;object-fit:cover;border-radius:4px;flex-shrink:0"
-           onerror="this.style.visibility='hidden'">
-      <span style="color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${esc(u)}</span>
-    </div>`;
-  }).join('');
+
+async function uploadPhotos(input) {
+  if (!editingPropertyId || !input.files.length) return;
+  const fd = new FormData();
+  [...input.files].forEach(f => fd.append('files', f));
+  input.value = '';
+  _photoUploading(true);
+  try {
+    const res = await fetch(API + `/properties-admin/${editingPropertyId}/photos`, {
+      method: 'POST', headers: TOKEN ? { Authorization: 'Bearer ' + TOKEN } : {}, body: fd,
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    editingPhotos = data.photos || [];
+    renderPhotoGrid();
+  } catch (e) { toast(at('ph_upload_err'), true); }
+  finally { _photoUploading(false); }
 }
-function toggleSitePhoto(enc, checked) {
-  const u = decodeURIComponent(enc);
-  siteSel[u] = checked;
-  if (!checked && u === siteMainUrl) siteMainUrl = '';
-  renderSitePhotos();
+
+async function addPhotoByUrl() {
+  if (!editingPropertyId) return;
+  const url = prompt(at('ph_url_prompt'));
+  if (!url || !url.trim()) return;
+  try {
+    const data = await apiFetch(`/properties-admin/${editingPropertyId}/photos/url`,
+      { method: 'POST', body: JSON.stringify({ url: url.trim(), is_site: true }) });
+    editingPhotos = data.photos || []; renderPhotoGrid();
+  } catch (e) { toast(e.message || at('ph_upload_err'), true); }
 }
-function setSiteMainPhoto(enc) {
-  const u = decodeURIComponent(enc);
-  if (!siteSel[u]) return;
-  siteMainUrl = u;
-  renderSitePhotos();
+
+async function _photoPatch(id, body) {
+  try {
+    const data = await apiFetch(`/properties-admin/photos/${id}`,
+      { method: 'PATCH', body: JSON.stringify(body) });
+    editingPhotos = data.photos || []; renderPhotoGrid();
+  } catch (e) { toast(e.message || at('ph_upload_err'), true); }
 }
-function getSitePhotosCsv() {
-  const urls = sitePhotoUrls().filter(u => siteSel[u]);
-  if (!urls.length) return '';
-  const ordered = [];
-  if (siteMainUrl && siteSel[siteMainUrl]) ordered.push(siteMainUrl);
-  urls.forEach(u => { if (u !== siteMainUrl) ordered.push(u); });
-  return ordered.join(', ');
+function photoSetMain(id) { _photoPatch(id, { is_main: true }); }
+function photoToggleSite(id, val) { _photoPatch(id, { is_site: val }); }
+
+async function photoDelete(id) {
+  if (!confirm(at('ph_del_confirm'))) return;
+  try {
+    const data = await apiFetch(`/properties-admin/photos/${id}`, { method: 'DELETE' });
+    editingPhotos = data.photos || []; renderPhotoGrid();
+  } catch (e) { toast(e.message || at('ph_upload_err'), true); }
 }
-function loadSitePhotos(csv) {
-  const list = (csv || '').split(',').map(s => s.trim()).filter(Boolean);
-  siteSel = {};
-  if (list.length) {
-    sitePhotoUrls().forEach(u => { siteSel[u] = list.includes(u); });
-    list.forEach(u => { siteSel[u] = true; });
-    siteMainUrl = list[0] || '';
-  } else {
-    sitePhotoUrls().forEach(u => { siteSel[u] = true; });   // пусто → по умолчанию все фото на сайт
-    siteMainUrl = sitePhotoUrls()[0] || '';
+
+function loadPhotos(list) {
+  editingPhotos = Array.isArray(list) ? list.slice() : [];
+  renderPhotoGrid();
+}
+
+// ── Публикация объекта на сайт ────────────────────────────────────────────────
+function showSiteLink(link) {
+  const row = document.getElementById('site-link-row');
+  const a = document.getElementById('site-link-a');
+  if (link && row && a) { a.href = link; a.textContent = link; row.style.display = ''; }
+}
+
+function setupPublishBox(p) {
+  const isNew = !editingPropertyId;
+  const box = document.getElementById('btn-publish-site');
+  const need = document.getElementById('publish-need-save');
+  const st = document.getElementById('publish-status');
+  if (st) st.textContent = '';
+  const row = document.getElementById('site-link-row');
+  if (row) row.style.display = 'none';
+  if (box) box.style.display = isNew ? 'none' : '';
+  if (need) need.style.display = isNew ? '' : 'none';
+  if (!isNew && p && p.site_external_id) {
+    showSiteLink(SITE_PUBLIC_BASE + '/realty/' + p.site_external_id + '/');
   }
-  renderSitePhotos();
+}
+
+async function publishToSite() {
+  if (!editingPropertyId) return;
+  const btn = document.getElementById('btn-publish-site');
+  const st = document.getElementById('publish-status');
+  if (btn) btn.disabled = true;
+  if (st) st.textContent = at('pub_running');
+  try {
+    const data = await apiFetch(`/properties-admin/${editingPropertyId}/publish-to-site`, { method: 'POST' });
+    if (st) st.textContent = (data.action === 'создан' ? at('pub_created') : at('pub_updated'));
+    showSiteLink(data.link);
+    const mk = document.getElementById('mk-site'); if (mk) mk.checked = true;
+  } catch (e) {
+    if (st) st.textContent = '⚠️ ' + (e.message || at('pub_error'));
+  } finally { if (btn) btn.disabled = false; }
 }
 
 // ── API HELPERS ─────────────────────────────────────────────────────────────
@@ -3826,14 +3865,14 @@ function openPropertyModal(id = null) {
     setVal('p-condition',     p.condition || '');
     setVal('p-furniture',     p.furniture || '');
     setVal('p-desc',          p.description || '');
-    setPhotos(p.photo_urls || '');
     setVal('site-name-ru',    p.site_name_ru || '');
     setVal('site-name-he',    p.site_name_he || '');
     setVal('site-name-en',    p.site_name_en || '');
     setVal('site-desc-ru',    p.site_desc_ru || '');
     setVal('site-desc-he',    p.site_desc_he || '');
     setVal('site-desc-en',    p.site_desc_en || '');
-    loadSitePhotos(p.site_photos || '');
+    loadPhotos(p.photos || []);
+    setupPublishBox(p);
     setVal('p-guid',          p.guid_1c || '');
     ownerSet('p-owner', p.owner_id || '', p.owner_name ? (p.owner_name + (p.owner_phone ? ' · ' + p.owner_phone : '')) : '');
     document.getElementById('mk-active').checked   = p.marketing_active !== false;
@@ -3859,8 +3898,8 @@ function openPropertyModal(id = null) {
      'p-address-ru','p-address-he','p-city-ru','p-city-he',
      'site-name-ru','site-name-he','site-name-en',
      'site-desc-ru','site-desc-he','site-desc-en'].forEach(i => setVal(i, ''));
-    setPhotos('');
-    siteSel = {}; siteMainUrl = ''; loadSitePhotos('');
+    loadPhotos([]);
+    setupPublishBox(null);
     setVal('p-deal-type', 'sale');
     setVal('p-property-type', 'apartment');
     setVal('p-status', 'active');
@@ -3911,14 +3950,12 @@ async function saveProperty() {
     condition:     getVal('p-condition')    || null,
     furniture:     getVal('p-furniture')    || null,
     description:   getVal('p-desc')         || null,
-    photo_urls:    getPhotosCsv()            || null,
     site_name_ru:  getVal('site-name-ru')   || null,
     site_name_he:  getVal('site-name-he')   || null,
     site_name_en:  getVal('site-name-en')   || null,
     site_desc_ru:  getVal('site-desc-ru')   || null,
     site_desc_he:  getVal('site-desc-he')   || null,
     site_desc_en:  getVal('site-desc-en')   || null,
-    site_photos:   getSitePhotosCsv()        || null,
     has_elevator:  getCb('elevator'),
     has_parking:   getCb('parking'),
     has_storage:   getCb('storage'),

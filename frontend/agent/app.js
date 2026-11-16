@@ -745,6 +745,9 @@ function renderDetailPanel(p) {
   // store photos + reset index; show arrows only when there is more than one photo
   App._currentPhotos = photos;
   App._currentPhotoIdx = 0;
+  App._currentPropId = p.id;
+  const addBar = document.getElementById('dp-photo-add');
+  if (addBar) addBar.style.display = 'flex';
   const navDisplay = photos.length > 1 ? 'flex' : 'none';
   if (dpPrev) dpPrev.style.display = navDisplay;
   if (dpNext) dpNext.style.display = navDisplay;
@@ -2395,6 +2398,29 @@ const App = {
   switchPhoto(idx) { App._showPhoto(idx); },
   prevPhoto() { App._showPhoto(App._currentPhotoIdx - 1); },
   nextPhoto() { App._showPhoto(App._currentPhotoIdx + 1); },
+  async uploadPhotos(input) {
+    const id = App._currentPropId;
+    if (!id || !input.files.length) return;
+    const fd = new FormData();
+    [...input.files].forEach(f => fd.append('files', f));
+    input.value = '';
+    const upl = document.getElementById('dp-photo-upl');
+    if (upl) upl.style.display = '';
+    try {
+      const res = await fetch(API + `/properties/${id}/photos`, {
+        method: 'POST',
+        headers: state.token ? { Authorization: 'Bearer ' + state.token } : {},
+        body: fd,
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const p = await res.json();
+      renderDetailPanel(p);   // перерисовать галерею с новыми фото
+    } catch (e) {
+      alert(t('photo_upload_err') || 'Не удалось загрузить фото');
+    } finally {
+      if (upl) upl.style.display = 'none';
+    }
+  },
   setPropDealFilter,
   onPropSearch,
   togglePropFilters,
