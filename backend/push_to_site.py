@@ -1,0 +1,414 @@
+#!/usr/bin/env python3
+"""
+push_to_site.py — выгрузка объектов из Beit CRM НА САЙТ beitfamily.co.il через API.
+
+Направление: CRM → сайт (обратное к import_site.py, который тянет сайт → CRM).
+
+Сайт — Django REST Framework + JWT. Схема: beitfamily.co.il/api/docs/.
+Используемые эндпоинты:
+  POST   {base}/token/                 — получить JWT (username/password админа сайта)
+  GET    {base}/currencies/            — справочник валют  (id + коды/названия)
+  GET    {base}/regions/               — справочник регионов (id + name_en/ru/he)
+  GET    {base}/amenities/             — справочник удобств  (id + name_en/ru/he)
+  POST   {base}/realty/                — создать объект   → вернёт external_id (uuid)
+  PATCH  {base}/realty/{external_id}/  — обновить объект по external_id
+  DELETE {base}/realty/{external_id}/  — снять объект с публикации (удалить)
+  POST   {base}/realty-images/         — загрузить фото (multipart: image + realty=uuid)
+
+Ключевой момент: external_id объекта ВЫДАЁТ САЙТ при создании (readOnly uuid).
+Поэтому первый пуш нового объекта — POST (создание), полученный external_id
+сохраняется в CRM (properties.site_external_id). Последующие выгрузки — PATCH
+по этому external_id. Объекты, ранее импортированные С САЙТА (guid_1c='site:<uuid>'),
+подхватывают свой uuid автоматически.
+
+Какие объекты выгружаются (bulk-режим):
+  status == 'active'  И  marketing_active  И  publish_site.
+
+Запуск (из backend, venv активен, учётка в .env — SITE_API_USER/SITE_API_PASS):
+  python push_to_site.py --dry-run           # ничего не шлём, показываем payload'ы
+  python push_to_site.py                      # выгрузить все подходящие объекты
+  python push_to_site.py --id <property_id>   # выгрузить один объект
+  python push_to_site.py --limit 5            # первые 5 (для проверки)
+  python push_to_site.py --with-images        # грузить и фотографии
+  python push_to_site.py --delete <property_id>   # снять объект с сайта
+
+Учётные данные НИКОГДА не хранить в коде — только в .env.
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+from datetime import datetime
+
+import requests
+from sqlalchemy.orm import Session
+
+from config import settings
+from database import engine
+from models import Property
+from routers.feed import _photos, _safe_desc
+
+TIMEOUT = 30
+
+
+# ── Справочники: сопоставление наших значений с id на сайте ───────────────────
+
+# Код валюты → в какое поле RealtyRequest кладём цену.
+CURRENCY_PRICE_FIELD = {"USD": "price_en", "RUB": "price_ru", "ILS": "price_he"}
+
+# Булевы признаки объекта → ключевые слова для поиска удобства в справочнике сайта
+# (ищем по name_ru / name_he / name_en, регистронезависимо, по вхождению).
+AMENITY_KEYWORDS = {
+    "has_elevator":   ["лифт", "elevator", "מעלית"],
+    "has_parking":    ["парков", "parking", "חניה"],
+    "has_storage":    ["махсан", "кладов", "storage", "מחסן"],
+    "has_mamad":      ["мамад", "убежищ", "safe room", "ממ"],
+    "has_balcony":    ["балкон", "balcony", "מרפסת"],
+    "has_garden":     ["сад", "двор", "garden", "גינה"],
+    "has_ac":         ["кондицион", "air condition", "מיזוג"],
+    "has_solar_water":["бойлер", "солнеч", "solar", "דוד"],
+    "has_pool":       ["бассейн", "pool", "בריכה"],
+    "accessible":     ["инвалид", "доступ", "accessible", "נגיש"],
+}
+
+
+class SiteError(RuntimeError):
+    pass
+
+
+class SiteClient:
+    """Тонкий клиент к API сайта: авторизация + справочники + CRUD объектов."""
+
+    def __init__(self, base: str, user: str, password: str):
+        self.base = base.rstrip("/")
+        self.user = user
+        self.password = password
+        self.session = requests.Session()
+        self._access: str | None = None
+        self._refresh: str | None = None
+        self._cur_map: dict[str, int] | None = None     # код валюты → id
+        self._region_map: dict[str, int] | None = None   # name.lower() → id
+        self._amenity_rows: list[dict] | None = None
+
+    # ── авторизация ──────────────────────────────────────────────────────────
+    def login(self):
+        if not self.user or not self.password:
+            raise SiteError(
+                "Нет учётных данных сайта. Задайте SITE_API_USER и SITE_API_PASS в .env"
+            )
+        r = self.session.post(
+            f"{self.base}/token/",
+            json={"username": self.user, "password": self.password},
+            timeout=TIMEOUT,
+        )
+        if r.status_code != 200:
+            raise SiteError(f"Авторизация не удалась ({r.status_code}): {r.text[:300]}")
+        data = r.json()
+        self._access = data.get("access")
+        self._refresh = data.get("refresh")
+        if not self._access:
+            raise SiteError(f"В ответе /token/ нет access-токена: {data}")
+
+    def _headers(self) -> dict:
+        return {"Authorization": f"Bearer {self._access}"}
+
+    def _refresh_token(self):
+        if not self._refresh:
+            return self.login()
+        r = self.session.post(
+            f"{self.base}/token/refresh/",
+            json={"refresh": self._refresh}, timeout=TIMEOUT,
+        )
+        if r.status_code == 200:
+            self._access = r.json().get("access", self._access)
+        else:
+            self.login()
+
+    def _req(self, method: str, path: str, **kw):
+        """HTTP с одной повторной попыткой после обновления токена на 401."""
+        url = f"{self.base}{path}"
+        kw.setdefault("timeout", TIMEOUT)
+        h = kw.pop("headers", {})
+        h.update(self._headers())
+        r = self.session.request(method, url, headers=h, **kw)
+        if r.status_code == 401:
+            self._refresh_token()
+            h.update(self._headers())
+            r = self.session.request(method, url, headers=h, **kw)
+        return r
+
+    # ── справочники (ленивая загрузка + кэш) ─────────────────────────────────
+    @staticmethod
+    def _rows(resp) -> list[dict]:
+        data = resp.json()
+        if isinstance(data, dict) and "results" in data:   # пагинация DRF
+            return data["results"]
+        return data if isinstance(data, list) else []
+
+    def currency_id(self, code: str) -> int | None:
+        if self._cur_map is None:
+            self._cur_map = {}
+            rows = self._rows(self._req("GET", "/currencies/"))
+            for row in rows:
+                rid = row.get("id")
+                # сопоставляем id по любому строковому полю, где встречается код валюты
+                for v in row.values():
+                    if isinstance(v, str):
+                        for c in ("USD", "RUB", "ILS", "EUR"):
+                            if c.lower() in v.lower():
+                                self._cur_map.setdefault(c, rid)
+        return self._cur_map.get(code.upper())
+
+    def region_id(self, *names: str) -> int | None:
+        if self._region_map is None:
+            self._region_map = {}
+            rows = self._rows(self._req("GET", "/regions/"))
+            for row in rows:
+                rid = row.get("id")
+                for key in ("name_ru", "name_he", "name_en"):
+                    val = (row.get(key) or "").strip().lower()
+                    if val:
+                        self._region_map.setdefault(val, rid)
+        for n in names:
+            if n and n.strip().lower() in self._region_map:
+                return self._region_map[n.strip().lower()]
+        return None
+
+    def amenity_ids(self, prop: Property) -> list[int]:
+        if self._amenity_rows is None:
+            self._amenity_rows = self._rows(self._req("GET", "/amenities/"))
+        ids: list[int] = []
+        for field, keywords in AMENITY_KEYWORDS.items():
+            if not getattr(prop, field, False):
+                continue
+            for row in self._amenity_rows:
+                hay = " ".join(
+                    str(row.get(k) or "") for k in ("name_ru", "name_he", "name_en")
+                ).lower()
+                if any(kw.lower() in hay for kw in keywords):
+                    rid = row.get("id")
+                    if rid is not None and rid not in ids:
+                        ids.append(rid)
+                    break
+        return ids
+
+    # ── CRUD объектов ────────────────────────────────────────────────────────
+    def create(self, payload: dict) -> str:
+        r = self._req("POST", "/realty/", json=payload)
+        if r.status_code not in (200, 201):
+            raise SiteError(f"POST /realty/ ({r.status_code}): {r.text[:400]}")
+        return r.json().get("external_id")
+
+    def update(self, external_id: str, payload: dict):
+        r = self._req("PATCH", f"/realty/{external_id}/", json=payload)
+        if r.status_code not in (200, 202):
+            raise SiteError(
+                f"PATCH /realty/{external_id}/ ({r.status_code}): {r.text[:400]}"
+            )
+
+    def delete(self, external_id: str):
+        r = self._req("DELETE", f"/realty/{external_id}/")
+        if r.status_code not in (200, 202, 204):
+            raise SiteError(
+                f"DELETE /realty/{external_id}/ ({r.status_code}): {r.text[:400]}"
+            )
+
+    def upload_image(self, external_id: str, url: str) -> bool:
+        if not url.lower().startswith(("http://", "https://")):
+            return False
+        try:
+            img = self.session.get(url, timeout=TIMEOUT)
+            if img.status_code != 200 or not img.content:
+                return False
+        except requests.RequestException:
+            return False
+        fname = url.rsplit("/", 1)[-1].split("?")[0] or "photo.jpg"
+        files = {"image": (fname, img.content)}
+        r = self._req("POST", "/realty-images/", data={"realty": external_id}, files=files)
+        return r.status_code in (200, 201)
+
+
+# ── Маппинг Property → RealtyRequest ──────────────────────────────────────────
+
+def _site_uuid(p: Property) -> str | None:
+    """external_id объекта на сайте: из нового поля или из старой схемы guid_1c."""
+    if p.site_external_id:
+        return p.site_external_id
+    if p.guid_1c and p.guid_1c.startswith("site:"):
+        return p.guid_1c.split("site:", 1)[1] or None
+    return None
+
+
+def _name(p: Property, lang: str) -> str:
+    """Заголовок объекта для сайта (имя у нас одно — title; дополняем городом)."""
+    city = {
+        "ru": p.city_ru or p.city,
+        "he": p.city_he or p.city,
+        "en": p.city,
+    }.get(lang) or p.city or ""
+    base = (p.title or "").strip()
+    name = base or city or "Объект"
+    return name[:100]
+
+
+def build_payload(p: Property, client: SiteClient | None) -> dict:
+    """Собрать тело RealtyRequest. Если client=None (dry-run) — id справочников
+    не резолвятся (currency/region/amenities оставляем как есть для показа)."""
+    desc = (_safe_desc(p) or "").strip() or None
+
+    payload: dict = {
+        "name_en": _name(p, "en"),
+        "name_ru": _name(p, "ru"),
+        "name_he": _name(p, "he"),
+        "description_en": desc,
+        "description_ru": desc,
+        "description_he": desc,
+        "type": p.deal_type if p.deal_type in ("sale", "rent") else "sale",
+        "is_available": (p.status == "active"),
+    }
+
+    # цена кладётся в поле валюты (price_en=USD, price_ru=RUB, price_he=ILS)
+    for f in ("price_en", "price_ru", "price_he"):
+        payload[f] = 0
+    cur = (p.price_currency or settings.site_default_currency_code or "ILS").upper()
+    field = CURRENCY_PRICE_FIELD.get(cur, "price_he")
+    payload[field] = int(p.price or 0)
+
+    if p.area_sqm is not None:
+        payload["area"] = int(round(p.area_sqm))
+    if p.rooms is not None:
+        payload["number_of_rooms"] = int(round(p.rooms))  # сайт принимает только целое
+    baths = p.bathrooms if p.bathrooms is not None else p.toilets
+    if baths is not None:
+        payload["number_of_bathrooms"] = int(baths)
+    if p.floor is not None:
+        payload["floor"] = int(p.floor)
+    if p.total_floors is not None:
+        payload["total_floors"] = int(p.total_floors)
+    payload["has_elevator"] = bool(p.has_elevator)
+
+    # обязательные справочные поля
+    if client is not None:
+        cur_id = client.currency_id(cur) or client.currency_id(
+            settings.site_default_currency_code
+        )
+        payload["currency"] = cur_id
+        payload["region"] = client.region_id(p.city_ru, p.city_he, p.city, p.neighborhood)
+        payload["amenities"] = client.amenity_ids(p)
+    else:
+        payload["currency"] = f"<{cur}>"        # dry-run: показываем код, не id
+        payload["region"] = f"<{p.city or ''}>"
+        payload["amenities"] = "<по признакам объекта>"
+    return payload
+
+
+# ── Логика выгрузки ───────────────────────────────────────────────────────────
+
+def _select(db: Session, args) -> list[Property]:
+    if args.id:
+        p = db.get(Property, args.id)
+        return [p] if p else []
+    if args.delete:
+        p = db.get(Property, args.delete)
+        return [p] if p else []
+    q = db.query(Property).filter(
+        Property.status == "active",
+        Property.marketing_active == True,   # noqa: E712
+        Property.publish_site == True,       # noqa: E712
+    )
+    rows = q.all()
+    return rows[: args.limit] if args.limit else rows
+
+
+def push_one(db: Session, client: SiteClient, p: Property, with_images: bool) -> str:
+    payload = build_payload(p, client)
+    if payload.get("currency") is None:
+        raise SiteError(
+            f"не удалось сопоставить валюту '{p.price_currency}' со справочником сайта"
+        )
+    ext = _site_uuid(p)
+    if ext:
+        client.update(ext, payload)
+        action = "обновлён"
+    else:
+        ext = client.create(payload)
+        action = "создан"
+        if with_images:
+            for url in _photos(p):
+                client.upload_image(ext, url)
+    # сохраняем связь и отметку времени
+    p.site_external_id = ext
+    p.site_synced_at = datetime.utcnow()
+    db.commit()
+    return action
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Выгрузка объектов CRM → сайт beitfamily.co.il")
+    ap.add_argument("--dry-run", action="store_true", help="не слать запросы, показать payload'ы")
+    ap.add_argument("--id", help="выгрузить один объект по его id в CRM")
+    ap.add_argument("--delete", help="снять объект с сайта по его id в CRM")
+    ap.add_argument("--limit", type=int, default=0, help="ограничить число объектов")
+    ap.add_argument("--with-images", action="store_true", help="грузить фото при создании")
+    args = ap.parse_args()
+
+    with Session(engine) as db:
+        props = _select(db, args)
+        if not props:
+            print("Нет объектов под условия выгрузки.")
+            return
+
+        # ── dry-run: просто печатаем, сеть не трогаем ───────────────────────
+        if args.dry_run:
+            import json
+            print(f"🔎 DRY-RUN: {len(props)} объект(ов). Запросы НЕ отправляются.\n")
+            for p in props:
+                ext = _site_uuid(p)
+                tag = f"PATCH /realty/{ext}/" if ext else "POST /realty/ (новый)"
+                print(f"── {p.id}  [{tag}]")
+                print(json.dumps(build_payload(p, None), ensure_ascii=False, indent=2))
+                print()
+            print("Справочные id (currency/region/amenities) резолвятся на сайте "
+                  "в боевом запуске. Укажите SITE_API_USER/SITE_API_PASS в .env и "
+                  "запустите без --dry-run.")
+            return
+
+        # ── боевой режим ────────────────────────────────────────────────────
+        client = SiteClient(settings.site_api_base, settings.site_api_user,
+                            settings.site_api_pass)
+        try:
+            client.login()
+        except SiteError as e:
+            print(f"❌ {e}")
+            sys.exit(1)
+
+        if args.delete:
+            p = props[0]
+            ext = _site_uuid(p)
+            if not ext:
+                print(f"У объекта {p.id} нет external_id на сайте — нечего снимать.")
+                return
+            client.delete(ext)
+            p.site_external_id = None
+            p.site_synced_at = datetime.utcnow()
+            db.commit()
+            print(f"🗑️  Объект {p.id} снят с сайта.")
+            return
+
+        ok = created = updated = failed = 0
+        for p in props:
+            try:
+                action = push_one(db, client, p, args.with_images)
+                ok += 1
+                created += action == "создан"
+                updated += action == "обновлён"
+                print(f"✅ {p.id} — {action} ({p.site_external_id})")
+            except SiteError as e:
+                failed += 1
+                print(f"⚠️  {p.id} — пропущен: {e}")
+        print(f"\nИтого: выгружено {ok} (создано {created}, обновлено {updated}), "
+              f"ошибок {failed}.")
+
+
+if __name__ == "__main__":
+    main()

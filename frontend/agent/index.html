@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Beit CRM · Агент</title>
+<!-- PWA -->
+<link rel="manifest" href="manifest.json?v=1">
+<meta name="theme-color" content="#1A2E4A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Beit CRM">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<link rel="stylesheet" href="app.css?v=9">
+<style>
+.lang-btn.active { background: var(--navy-pale) !important; border-color: var(--navy) !important; color: var(--navy) !important; }
+[dir="rtl"] .sidebar { left: auto; right: 0; }
+[dir="rtl"] .main { margin-left: 0; margin-right: var(--sidebar-w); }
+[dir="rtl"] .nav-item { border-left: none; border-right: 2px solid transparent; }
+[dir="rtl"] .nav-item.active { border-right-color: var(--gold); }
+[dir="rtl"] .detail-overlay { justify-content: flex-start; }
+[dir="rtl"] .detail-panel { box-shadow: 8px 0 40px rgba(0,0,0,0.15); }
+
+/* ── COMBOBOX ─────────────────────────────────────────────────────────────── */
+.combo-wrap { position: relative; }
+.combo-input {
+  border: 1px solid var(--border); border-radius: 8px;
+  padding: 8px 36px 8px 12px; font-size: 13px;
+  font-family: inherit; color: var(--text); outline: none;
+  width: 100%; background: #fff; transition: border-color 0.15s;
+}
+.combo-input:focus { border-color: var(--navy-light); }
+.combo-clear {
+  position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--border); border: none; cursor: pointer;
+  display: none; align-items: center; justify-content: center;
+  font-size: 11px; color: var(--muted); line-height: 1;
+}
+.combo-clear.visible { display: flex; }
+.combo-dropdown {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+  background: #fff; border: 1px solid var(--border);
+  border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+  max-height: 220px; overflow-y: auto; z-index: 400; display: none;
+}
+.combo-dropdown.open { display: block; }
+.combo-dropdown::-webkit-scrollbar { width: 4px; }
+.combo-dropdown::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+.combo-option {
+  padding: 9px 14px; font-size: 13px; cursor: pointer;
+  border-bottom: 1px solid var(--gray-bg); transition: background 0.1s;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.combo-option:last-child { border-bottom: none; }
+.combo-option:hover, .combo-option.focused { background: var(--navy-pale); }
+.combo-option.selected { background: var(--gold-pale); }
+.combo-option-main { font-weight: 500; color: var(--text); }
+.combo-option-sub  { font-size: 11px; color: var(--muted); }
+.combo-option-mark { background: var(--gold-light); border-radius: 2px; padding: 0 2px; }
+.combo-empty { padding: 14px; text-align: center; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+
+<!-- ── LOGIN SCREEN ────────────────────────────────────────────────────────── -->
+<div id="login-screen" style="
+  display:none; position:fixed; inset:0; z-index:500;
+  background:linear-gradient(135deg,#0F1E32 0%,#1A2E4A 100%);
+  align-items:center; justify-content:center; padding:20px;
+">
+  <div class="login-split">
+    <!-- Brand hero -->
+    <div class="login-hero">
+      <div>
+        <div class="login-wordmark">BEIT <span class="brand-accent">CRM</span></div>
+        <div class="login-rule"></div>
+        <div class="login-tag" id="login-tag">Профессиональная платформа для агентов недвижимости. Объекты, клиенты и показы — в одном месте.</div>
+      </div>
+      <div class="login-hero-foot">Real Estate CRM</div>
+    </div>
+    <!-- Form -->
+    <div class="login-form-side">
+      <div class="login-form-title" id="login-title">С возвращением</div>
+      <div class="login-form-sub" id="login-subtitle">Войдите в личный кабинет агента</div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="form-group">
+          <label id="login-email-lbl">Email</label>
+          <input class="form-control" id="login-email" type="email" placeholder="agent@digitalev.cloud"
+            onkeydown="if(event.key==='Enter') App.handleLogin()">
+        </div>
+        <div class="form-group">
+          <label id="login-pass-lbl">Пароль</label>
+          <input class="form-control" id="login-pass" type="password" placeholder="••••••••"
+            onkeydown="if(event.key==='Enter') App.handleLogin()">
+        </div>
+        <button class="btn btn-primary" id="login-btn" onclick="App.handleLogin()"
+          style="width:100%;justify-content:center;margin-top:6px;padding:12px">
+          <span data-i18n="login_btn">Войти</span>
+        </button>
+        <div style="text-align:center;margin-top:4px">
+          <a href="#" id="login-forgot-link" onclick="App.openForgotModal();return false;"
+            style="color:var(--navy,#1a2233);font-size:13px;text-decoration:none;cursor:pointer">
+            Забыли пароль?
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── FORGOT PASSWORD MODAL ──────────────────────────────────────────────── -->
+<div class="overlay" id="modal-forgot" style="z-index:600">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-head">
+      <span class="modal-title" id="forgot-modal-title">Восстановление пароля</span>
+      <button class="modal-close" onclick="App.closeModal('modal-forgot')">✕</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:14px">
+      <p id="forgot-hint" style="margin:0;color:var(--hint,#667);font-size:14px">
+        Введите email — мы отправим ссылку для сброса пароля.
+      </p>
+      <div class="form-group">
+        <label id="lbl-forgot-email">Email</label>
+        <input class="form-control" id="forgot-email" type="email" placeholder="agent@digitalev.cloud"
+          onkeydown="if(event.key==='Enter') App.sendForgotPassword()">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="forgot-btn-cancel" onclick="App.closeModal('modal-forgot')">Отмена</button>
+      <button class="btn btn-gold" id="forgot-btn-save" onclick="App.sendForgotPassword()">Отправить</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── RESET PASSWORD MODAL (по ссылке из письма) ─────────────────────────── -->
+<div class="overlay" id="modal-reset" style="z-index:600">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-head">
+      <span class="modal-title" id="reset-modal-title">Новый пароль</span>
+      <button class="modal-close" onclick="App.closeModal('modal-reset')">✕</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:14px">
+      <div class="form-group">
+        <label id="lbl-reset-new">Новый пароль</label>
+        <input class="form-control" id="reset-new" type="password" placeholder="Минимум 8 символов"
+          onkeydown="if(event.key==='Enter') App.saveResetPassword()">
+      </div>
+      <div class="form-group">
+        <label id="lbl-reset-confirm">Повторите новый пароль</label>
+        <input class="form-control" id="reset-confirm" type="password" placeholder="••••••••"
+          onkeydown="if(event.key==='Enter') App.saveResetPassword()">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="reset-btn-cancel" onclick="App.closeModal('modal-reset')">Отмена</button>
+      <button class="btn btn-gold" id="reset-btn-save" onclick="App.saveResetPassword()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ── APP ──────────────────────────────────────────────────────────────────── -->
+<div id="app-wrap" style="display:none; width:100%; min-height:100vh;">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-name">BEIT <span>CRM</span></div>
+    <div class="brand-sub">Real Estate</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-item active" data-section="home"     onclick="App.navTo('home')">
+      <i class="ti ti-home"></i><span data-i18n="nav_home">Главная</span>
+    </div>
+    <div class="nav-item" data-section="objects"  onclick="App.navTo('objects')">
+      <i class="ti ti-building"></i><span data-i18n="nav_objects">Объекты</span>
+    </div>
+    <div class="nav-item" data-section="crm"      onclick="App.navTo('crm')">
+      <i class="ti ti-users"></i><span data-i18n="nav_clients">Клиенты</span>
+    </div>
+    <div class="nav-item" data-section="leads"    onclick="App.navTo('leads')">
+      <i class="ti ti-flame"></i><span data-i18n="nav_leads">Лиды</span>
+    </div>
+    <div class="nav-item" data-section="calendar" onclick="App.navTo('calendar')">
+      <i class="ti ti-calendar"></i><span data-i18n="nav_calendar">Показы</span>
+    </div>
+    <div class="nav-item" data-section="leases"   onclick="App.navTo('leases')">
+      <i class="ti ti-file-description"></i><span data-i18n="nav_leases">Договоры</span>
+    </div>
+    <div class="nav-item" data-section="profile"  onclick="App.navTo('profile')">
+      <i class="ti ti-user"></i><span data-i18n="nav_profile">Профиль</span>
+    </div>
+  </nav>
+  <div class="sidebar-agent">
+    <div class="s-agent-av" id="s-agent-av">—</div>
+    <div>
+      <div class="s-agent-name" id="s-agent-name">Загрузка...</div>
+      <div class="s-agent-role" id="s-agent-role">Агент</div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-title" id="topbar-title">Главная</span>
+      <span class="topbar-date"  id="topbar-date"></span>
+    </div>
+    <div class="topbar-right">
+      <button class="notif-btn"><i class="ti ti-bell"></i><div class="notif-dot"></div></button>
+      <div class="topbar-av" id="topbar-av">—</div>
+    </div>
+  </header>
+
+  <!-- ── HOME ── -->
+  <div class="page active" id="page-home">
+    <div class="page-body">
+
+      <div class="hero-strip">
+        <div>
+          <div class="hero-greeting" id="hero-greeting">Шалом 👋</div>
+          <div class="hero-sub"     id="hero-date"></div>
+        </div>
+        <div class="stats-pills">
+          <div class="pill"><div class="pill-num" id="pill-properties">—</div><div class="pill-lbl" id="pill-properties-lbl">Объектов</div></div>
+          <div class="pill"><div class="pill-num" id="pill-showings">—</div><div class="pill-lbl" id="pill-showings-lbl">Показов</div></div>
+          <div class="pill"><div class="pill-num" id="pill-deals">—</div><div class="pill-lbl" id="pill-deals-lbl">Сделок</div></div>
+          <div class="pill"><div class="pill-num" id="pill-clients">—</div><div class="pill-lbl" id="pill-clients-lbl">Клиентов</div></div>
+        </div>
+      </div>
+
+      <div class="home-grid">
+        <!-- Tasks -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title" id="tasks-today-title">Задачи на сегодня</span>
+            <button class="btn btn-outline btn-sm" id="btn-add-task" data-i18n="btn_add_task" onclick="App.openTaskModal()">+ Задача</button>
+          </div>
+          <div class="card-body" id="tasks-list">
+            <div class="loading-row"><div class="spinner"></div> Загрузка...</div>
+          </div>
+        </div>
+
+        <!-- Today showings -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title" id="shows-today-title">Показы сегодня</span>
+            <span style="font-size:12px;color:var(--muted)" id="home-shows-count"></span>
+          </div>
+          <div class="card-body" id="home-shows-list">
+            <div class="loading-row"><div class="spinner"></div> Загрузка...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Latest property -->
+      <div>
+        <div class="sec-label" id="latest-prop-label">Свежий объект</div>
+        <div id="latest-prop" style="max-width:380px">
+          <div class="loading-row"><div class="spinner"></div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── OBJECTS ── -->
+  <div class="page" id="page-objects">
+    <div class="page-body">
+
+      <div class="filter-bar">
+        <div id="prop-chips" style="display:flex;gap:8px">
+          <button class="chip active" onclick="App.setPropDealFilter('',this)" data-i18n="filter_all">Все</button>
+          <button class="chip"        onclick="App.setPropDealFilter('sale',this)" data-i18n="filter_sale">Продажа</button>
+          <button class="chip"        onclick="App.setPropDealFilter('rent',this)" data-i18n="filter_rent">Аренда</button>
+        </div>
+        <button class="chip" id="prop-filters-toggle" onclick="App.togglePropFilters()">
+          <i class="ti ti-adjustments-horizontal"></i> <span data-i18n="filters_btn">Фильтры</span>
+        </button>
+        <div class="search-wrap">
+          <i class="ti ti-search" style="color:var(--hint);font-size:15px"></i>
+          <input type="text" id="search-prop-input" placeholder="Город, улица, район..."
+            oninput="App.onPropSearch(this.value)">
+        </div>
+      </div>
+
+      <div id="prop-filters-panel" style="display:none;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px;padding:16px;background:var(--surface);border:1px solid var(--border);border-radius:12px">
+        <div>
+          <label class="filter-lbl" data-i18n="filter_city_lbl">Город</label>
+          <select id="prop-f-city" class="form-control" onchange="App.onPropCity(this.value)">
+            <option value="" data-i18n="filter_city_all">Все города</option>
+          </select>
+        </div>
+        <div>
+          <label class="filter-lbl" data-i18n="filter_type_lbl">Тип</label>
+          <select id="prop-f-type" class="form-control" onchange="App.onPropType(this.value)">
+            <option value="" data-i18n="filter_type_all">Все типы</option>
+          </select>
+        </div>
+        <div>
+          <label class="filter-lbl" data-i18n="filter_rooms_lbl">Комнат от</label>
+          <input id="prop-f-rooms" class="form-control" type="number" min="0" step="0.5" placeholder="0"
+            oninput="App.onPropNum('propRoomsMin', this.value)">
+        </div>
+        <div>
+          <label class="filter-lbl" data-i18n="filter_price_min_lbl">Цена от, ₪</label>
+          <input id="prop-f-price-min" class="form-control" type="number" min="0" step="1000" placeholder="0"
+            oninput="App.onPropNum('propPriceMin', this.value)">
+        </div>
+        <div>
+          <label class="filter-lbl" data-i18n="filter_price_max_lbl">Цена до, ₪</label>
+          <input id="prop-f-price-max" class="form-control" type="number" min="0" step="1000" placeholder="∞"
+            oninput="App.onPropNum('propPriceMax', this.value)">
+        </div>
+        <div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+          <div id="prop-feature-chips" style="display:flex;flex-wrap:wrap;gap:8px">
+            <button class="chip" onclick="App.togglePropFeature('is_exclusive',this)" data-i18n="feat_exclusive">Эксклюзив</button>
+            <button class="chip" onclick="App.togglePropFeature('has_mamad',this)" data-i18n="feat_mamad">Мамад</button>
+            <button class="chip" onclick="App.togglePropFeature('has_parking',this)" data-i18n="feat_parking">Парковка</button>
+            <button class="chip" onclick="App.togglePropFeature('has_elevator',this)" data-i18n="feat_elevator">Лифт</button>
+          </div>
+          <button class="chip" style="margin-inline-start:auto" onclick="App.resetPropFilters()" data-i18n="filter_reset">Сбросить</button>
+        </div>
+      </div>
+
+      <div class="props-grid" id="props-grid">
+        <div class="loading-row" style="grid-column:1/-1"><div class="spinner"></div> Загрузка...</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── CRM ── -->
+  <div class="page" id="page-crm">
+    <div class="page-body">
+
+      <div class="filter-bar">
+        <div id="client-chips" style="display:flex;gap:8px">
+          <button class="chip active" onclick="App.setClientTypeFilter('',this)" data-i18n="filter_all">Все</button>
+          <button class="chip"        onclick="App.setClientTypeFilter('buyer',this)" data-i18n="filter_buyers">Покупатели</button>
+          <button class="chip"        onclick="App.setClientTypeFilter('renter',this)" data-i18n="filter_renters">Арендаторы</button>
+          <button class="chip"        onclick="App.setClientTypeFilter('seller',this)" data-i18n="filter_sellers">Продавцы</button>
+        </div>
+        <div class="search-wrap">
+          <i class="ti ti-search" style="color:var(--hint);font-size:15px"></i>
+          <input type="text" placeholder="Имя, телефон..."
+            oninput="App.onClientSearch(this.value)">
+        </div>
+        <button class="btn btn-gold btn-sm" id="btn-add-client" data-i18n="btn_add_client" onclick="App.openClientModal()">+ Клиент</button>
+      </div>
+
+      <div class="card">
+        <div id="clients-list" class="clients-list">
+          <div class="loading-row"><div class="spinner"></div> Загрузка...</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── CALENDAR ── -->
+  <div class="page" id="page-calendar">
+    <div class="page-body">
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title" id="cal-month-title">Июнь 2026</span>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-outline btn-sm" onclick="App.prevWeek()">◀</button>
+            <button class="btn btn-outline btn-sm" data-i18n="cal_today_title" onclick="App.goToday()">Сегодня</button>
+            <button class="btn btn-outline btn-sm" onclick="App.nextWeek()">▶</button>
+            <button class="btn btn-gold btn-sm" data-i18n="btn_add_show" onclick="App.openNewShowingModal()">+ Показ</button>
+          </div>
+        </div>
+        <div class="week-strip">
+          <div class="week-day" data-offset="0" onclick="App.selectDay(this.dataset.date)" style="cursor:pointer">
+            <div class="wd-name">ПН</div><div class="wd-num">—</div>
+          </div>
+          <div class="week-day" data-offset="1" onclick="App.selectDay(this.dataset.date)" style="cursor:pointer">
+            <div class="wd-name">ВТ</div><div class="wd-num">—</div>
+          </div>
+          <div class="week-day" data-offset="2" onclick="App.selectDay(this.dataset.date)" style="cursor:pointer">
+            <div class="wd-name">СР</div><div class="wd-num">—</div>
+          </div>
+          <div class="week-day" data-offset="3" onclick="App.selectDay(this.dataset.date)" style="cursor:pointer">
+            <div class="wd-name">ЧТ</div><div class="wd-num">—</div>
+          </div>
+          <div class="week-day" data-offset="4" onclick="App.selectDay(this.dataset.date)" style="cursor:pointer">
+            <div class="wd-name">ПТ</div><div class="wd-num">—</div>
+          </div>
+          <div class="week-day" data-offset="5" onclick="App.selectDay(this.dataset.date)" style="cursor:pointer">
+            <div class="wd-name">СБ</div><div class="wd-num">—</div>
+          </div>
+          <div class="week-day" data-offset="6" onclick="App.selectDay(this.dataset.date)" style="cursor:pointer">
+            <div class="wd-name">ВС</div><div class="wd-num">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cal-layout">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title" id="cal-today-title">Сегодня</span>
+            <span id="showings-count" style="font-size:12px;color:var(--muted)">—</span>
+          </div>
+          <div class="card-body" id="showings-list">
+            <div class="loading-row"><div class="spinner"></div> Загрузка...</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><span class="card-title" id="cal-week-title">Сводка недели</span></div>
+          <div class="card-body" style="display:flex;flex-direction:column;gap:0">
+            <div style="display:flex;justify-content:space-between;font-size:13px;padding:10px 0;border-bottom:1px solid var(--border)">
+              <span style="color:var(--muted)" id="week-total-lbl">Всего показов</span>
+              <strong id="week-total">—</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:13px;padding:10px 0;border-bottom:1px solid var(--border)">
+              <span style="color:var(--muted)" id="week-confirmed-lbl">Подтверждено</span>
+              <strong id="week-confirmed" style="color:var(--green)">—</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:13px;padding:10px 0">
+              <span style="color:var(--muted)" id="week-pending-lbl">Ожидают ответа</span>
+              <strong id="week-pending" style="color:#996600">—</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── LEASES ── -->
+  <div class="page" id="page-leases">
+    <div class="page-body">
+      <div class="filter-bar">
+        <div id="lease-chips" style="display:flex;gap:8px">
+          <button class="chip active" onclick="App.setLeaseStatusFilter('',this)" data-i18n="filter_all">Все</button>
+          <button class="chip"        onclick="App.setLeaseStatusFilter('active',this)" data-i18n="lease_filter_active">Активные</button>
+          <button class="chip"        onclick="App.setLeaseStatusFilter('archived',this)" data-i18n="lease_filter_archived">Архив</button>
+        </div>
+        <div class="search-wrap">
+          <i class="ti ti-search" style="color:var(--hint);font-size:15px"></i>
+          <input type="text" id="lease-search-input" placeholder="Адрес, имя, телефон..."
+            oninput="App.onLeaseSearch(this.value)">
+        </div>
+        <button class="btn btn-gold btn-sm" id="btn-add-lease" data-i18n="btn_add_lease" onclick="App.openLeaseModal()">+ Договор</button>
+      </div>
+
+      <div id="leases-list" style="display:flex;flex-direction:column;gap:12px">
+        <div class="loading-row"><div class="spinner"></div> Загрузка...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── LEADS ── -->
+  <div class="page" id="page-leads">
+    <div class="page-body">
+      <div class="filter-bar">
+        <div id="lead-chips" style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="chip active" onclick="App.setLeadStatusFilter('',this)" data-i18n="filter_all">Все</button>
+          <button class="chip" onclick="App.setLeadStatusFilter('new',this)" data-i18n="lead_st_new">Новые</button>
+          <button class="chip" onclick="App.setLeadStatusFilter('accepted',this)" data-i18n="lead_st_accepted">Принятые</button>
+          <button class="chip" onclick="App.setLeadStatusFilter('in_progress',this)" data-i18n="lead_st_in_progress">В работе</button>
+          <button class="chip" onclick="App.setLeadStatusFilter('waiting',this)" data-i18n="lead_st_waiting">Ожидание</button>
+          <button class="chip" onclick="App.setLeadStatusFilter('closed',this)" data-i18n="lead_st_closed">Закрытые</button>
+        </div>
+        <div class="search-wrap">
+          <i class="ti ti-search" style="color:var(--hint);font-size:15px"></i>
+          <input type="text" id="lead-search-input" placeholder="Имя, телефон, email..."
+            oninput="App.onLeadSearch(this.value)">
+        </div>
+        <button class="btn btn-gold btn-sm" data-i18n="lead_add" onclick="App.openLeadCard()">+ Лид</button>
+      </div>
+
+      <div id="leads-list" style="display:flex;flex-direction:column;gap:12px">
+        <div class="loading-row"><div class="spinner"></div> Загрузка...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── PROFILE ── -->
+  <div class="page" id="page-profile">
+    <div class="page-body">
+      <div class="profile-layout">
+
+        <div class="card">
+          <div class="profile-header">
+            <div class="profile-av" id="profile-av">—</div>
+            <div class="profile-name"   id="profile-name">Загрузка...</div>
+            <div class="profile-role-t" id="profile-role-t"></div>
+            <div class="profile-badges">
+              <span class="pbadge pbadge-navy" id="profile-deals">—</span>
+              <span class="pbadge pbadge-gold"  id="profile-exp">—</span>
+            </div>
+          </div>
+          <div class="info-list">
+            <div class="info-row" style="cursor:pointer" onclick="App.openPhoneModal()">
+              <span class="info-row-lbl"><i class="ti ti-phone" style="color:var(--navy)"></i> Телефон</span>
+              <span style="display:flex;align-items:center;gap:8px">
+                <span class="info-row-val" id="profile-phone">—</span>
+                <i class="ti ti-pencil" style="color:var(--hint);font-size:15px"></i>
+              </span>
+            </div>
+            <div class="info-row" style="cursor:pointer" onclick="App.openEmailModal()">
+              <span class="info-row-lbl"><i class="ti ti-mail" style="color:var(--navy)"></i> Email</span>
+              <span style="display:flex;align-items:center;gap:8px">
+                <span class="info-row-val" id="profile-email">—</span>
+                <i class="ti ti-pencil" style="color:var(--hint);font-size:15px"></i>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <div class="card">
+            <div class="card-head"><span class="card-title" id="prof-stats-title">Статистика за месяц</span></div>
+            <div class="stat-grid2">
+              <div class="stat-box"><div class="stat-box-n" id="stat-showings">—</div><div class="stat-box-l" id="prof-showings-lbl">Показов</div></div>
+              <div class="stat-box"><div class="stat-box-n" id="stat-deals">—</div><div class="stat-box-l" id="prof-deals-lbl">Сделок</div></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><span class="card-title" id="prof-settings-title">Настройки</span></div>
+            <div class="info-list">
+              <div class="info-row" style="cursor:pointer" onclick="App.openNotifModal()">
+                <span class="info-row-lbl"><i class="ti ti-bell"></i> <span id="prof-notif-lbl">Уведомления</span></span>
+                <i class="ti ti-chevron-right" style="color:var(--hint)"></i>
+              </div>
+              <div class="info-row" style="cursor:pointer" onclick="App.openSecurityModal()">
+                <span class="info-row-lbl"><i class="ti ti-lock"></i> <span id="prof-security-lbl">Безопасность</span></span>
+                <i class="ti ti-chevron-right" style="color:var(--hint)"></i>
+              </div>
+              <div class="info-row" style="cursor:default;align-items:center">
+                <span class="info-row-lbl"><i class="ti ti-language"></i> <span id="prof-lang-title">Язык интерфейса</span></span>
+                <div style="display:flex;gap:6px">
+                  <button class="lang-btn" data-lang="ru" onclick="setLang('ru')" style="
+                    border:1px solid var(--border);background:transparent;border-radius:6px;
+                    padding:4px 10px;font-size:12px;cursor:pointer;font-family:inherit;
+                    color:var(--text);transition:all 0.12s;font-weight:500
+                  ">РУ</button>
+                  <button class="lang-btn" data-lang="en" onclick="setLang('en')" style="
+                    border:1px solid var(--border);background:transparent;border-radius:6px;
+                    padding:4px 10px;font-size:12px;cursor:pointer;font-family:inherit;
+                    color:var(--text);transition:all 0.12s;font-weight:500
+                  ">EN</button>
+                  <button class="lang-btn" data-lang="he" onclick="setLang('he')" style="
+                    border:1px solid var(--border);background:transparent;border-radius:6px;
+                    padding:4px 10px;font-size:12px;cursor:pointer;font-family:inherit;
+                    color:var(--text);transition:all 0.12s;font-weight:500
+                  ">עב</button>
+                </div>
+              </div>
+
+              <div class="info-row" style="cursor:default;align-items:center">
+                <span class="info-row-lbl"><i class="ti ti-map-pin"></i> <span id="prof-addr-lang-title">Язык адресов</span></span>
+                <div style="display:flex;gap:6px">
+                  <button class="addr-lang-btn" data-addr-lang="en" onclick="App.setAddrLang('en')" style="
+                    border:1px solid var(--border);background:transparent;border-radius:6px;
+                    padding:4px 10px;font-size:12px;cursor:pointer;font-family:inherit;
+                    color:var(--text);transition:all 0.12s;font-weight:500
+                  ">EN</button>
+                  <button class="addr-lang-btn" data-addr-lang="ru" onclick="App.setAddrLang('ru')" style="
+                    border:1px solid var(--border);background:transparent;border-radius:6px;
+                    padding:4px 10px;font-size:12px;cursor:pointer;font-family:inherit;
+                    color:var(--text);transition:all 0.12s;font-weight:500
+                  ">РУ</button>
+                  <button class="addr-lang-btn" data-addr-lang="he" onclick="App.setAddrLang('he')" style="
+                    border:1px solid var(--border);background:transparent;border-radius:6px;
+                    padding:4px 10px;font-size:12px;cursor:pointer;font-family:inherit;
+                    color:var(--text);transition:all 0.12s;font-weight:500
+                  ">עב</button>
+                </div>
+              </div>
+
+              <div class="info-row" style="cursor:pointer" onclick="App.logout()">
+                <span class="info-row-lbl" style="color:var(--red)"><i class="ti ti-logout" style="color:var(--red)"></i> <span id="prof-logout-lbl">Выйти</span></span>
+                <i class="ti ti-chevron-right" style="color:var(--hint)"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div><!-- /.main -->
+</div><!-- /#app-wrap -->
+
+
+<!-- ── DETAIL PANEL ──────────────────────────────────────────────────────────── -->
+<div class="detail-overlay" id="detail-overlay" onclick="App.closeDetailPanel(event)">
+  <div class="detail-panel">
+    <div class="dp-head">
+      <span class="dp-head-title" id="dp-panel-title">Карточка объекта</span>
+      <button class="dp-close" onclick="App.closeDetailPanelBtn()">✕</button>
+    </div>
+
+    <div class="dp-gallery">
+      <img id="dp-main-img" src="" alt="" style="display:none">
+      <div id="dp-img-ph" class="dp-img-ph"><i class="ti ti-building"></i></div>
+      <button class="gal-nav gal-prev" id="dp-prev" onclick="App.prevPhoto()" aria-label="Previous" style="display:none"><i class="ti ti-chevron-left"></i></button>
+      <button class="gal-nav gal-next" id="dp-next" onclick="App.nextPhoto()" aria-label="Next" style="display:none"><i class="ti ti-chevron-right"></i></button>
+      <div class="gallery-ctr" id="dp-ctr"></div>
+    </div>
+    <div class="dp-thumbs" id="dp-thumbs"></div>
+
+    <div class="dp-body">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:2px">
+        <div class="dp-price" id="dp-price">—</div>
+        <span id="dp-deal-badge" style="font-size:11px;background:var(--navy-pale);color:var(--navy);padding:3px 9px;border-radius:20px;font-weight:500"></span>
+      </div>
+      <div class="dp-price-sub" id="dp-price-sub"></div>
+      <div class="dp-addr"      id="dp-addr"></div>
+
+      <div class="dp-feats">
+        <div class="dp-feat"><div class="dp-feat-n" id="dp-feat-rooms">—</div><div class="dp-feat-l" id="dp-lbl-rooms">Комнаты</div></div>
+        <div class="dp-feat"><div class="dp-feat-n" id="dp-feat-area">—</div><div class="dp-feat-l" id="dp-lbl-area">м²</div></div>
+        <div class="dp-feat"><div class="dp-feat-n" id="dp-feat-baths">—</div><div class="dp-feat-l" id="dp-lbl-baths">Ванных</div></div>
+        <div class="dp-feat"><div class="dp-feat-n" id="dp-feat-floor">—</div><div class="dp-feat-l" id="dp-lbl-floor">Этаж</div></div>
+      </div>
+
+      <div class="dp-tags" id="dp-tags"></div>
+      <div class="dp-desc" id="dp-desc"></div>
+
+      <div class="dp-info-grid">
+        <div class="dp-info-cell"><div class="dp-info-lbl" id="dp-lbl-arnona">Арнона</div><div class="dp-info-val" id="dp-info-arnona">—</div></div>
+        <div class="dp-info-cell"><div class="dp-info-lbl" id="dp-lbl-vaad">Ваад Байт</div><div class="dp-info-val" id="dp-info-vaad">—</div></div>
+        <div class="dp-info-cell"><div class="dp-info-lbl" id="dp-lbl-year">Год постройки</div><div class="dp-info-val" id="dp-info-year">—</div></div>
+        <div class="dp-info-cell"><div class="dp-info-lbl" id="dp-lbl-cond">Состояние</div><div class="dp-info-val" id="dp-info-condition">—</div></div>
+        <div class="dp-info-cell"><div class="dp-info-lbl" id="dp-lbl-entry">Въезд</div><div class="dp-info-val" id="dp-info-entry">—</div></div>
+        <div class="dp-info-cell"><div class="dp-info-lbl" id="dp-lbl-furn">Мебель</div><div class="dp-info-val" id="dp-info-furniture">—</div></div>
+      </div>
+
+      <div class="dp-actions">
+        <button class="btn btn-primary" id="dp-showing-btn"
+          onclick="App.openShowingModal()">
+          <i class="ti ti-calendar-plus"></i> <span id="dp-btn-show">Назначить показ</span>
+        </button>
+        <button class="btn btn-gold"   id="dp-call-btn" title="Позвонить"><i class="ti ti-phone"></i></button>
+        <button class="btn btn-outline" title="WhatsApp"><i class="ti ti-brand-whatsapp"></i></button>
+      </div>
+
+      <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:4px">
+        <div style="font-size:12px;font-weight:600;color:var(--navy);margin-bottom:6px" id="dp-int-title" data-i18n="prop_interested">Заинтересованные</div>
+        <div id="dp-int-list" style="display:flex;flex-direction:column;gap:7px;margin-bottom:8px"></div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <div class="combo-wrap" id="combo-pint-cli" style="flex:1;min-width:150px">
+            <input class="combo-input" id="combo-pint-cli-input" placeholder="Найти клиента..." autocomplete="off">
+            <button class="combo-clear" id="combo-pint-cli-clear" onclick="App.clearCombo('pint-cli')">✕</button>
+            <div class="combo-dropdown" id="combo-pint-cli-dropdown"></div>
+          </div>
+          <select class="form-control" id="pint-status" style="width:auto">
+            <option value="interested" data-i18n="int_st_interested">Заинтересован</option>
+            <option value="shown" data-i18n="int_st_shown">Показан</option>
+            <option value="refused" data-i18n="int_st_refused">Отказ</option>
+            <option value="deal" data-i18n="int_st_deal">Сделка</option>
+          </select>
+          <button class="btn btn-outline btn-sm" data-i18n="int_add" onclick="App.addPropInterest()">+ Интерес</button>
+        </div>
+      </div>
+
+      <div class="dp-agent-row">
+        <div class="dp-agent-av" id="dp-agent-av">—</div>
+        <div style="flex:1">
+          <div style="font-size:13px;font-weight:500" id="dp-agent-name">—</div>
+          <div style="font-size:11px;color:var(--muted)" id="dp-agent-company">Beit CRM</div>
+        </div>
+        <button class="btn-icon" id="dp-agent-call"><i class="ti ti-phone"></i></button>
+        <button class="btn-icon" id="dp-agent-wa"><i class="ti ti-brand-whatsapp"></i></button>
+      </div>
+
+      <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:4px">
+        <div style="font-size:12px;font-weight:600;color:var(--navy);margin-bottom:6px" id="dp-history-title" data-i18n="prop_history">История объекта</div>
+        <div id="dp-history-list" style="display:flex;flex-direction:column;gap:7px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL: ДЕТАЛИ ЗАДАЧИ -->
+<div class="overlay" id="modal-task-detail">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-head">
+      <span class="modal-title" id="td-title">—</span>
+      <button class="modal-close" onclick="App.closeModal('modal-task-detail')">✕</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:12px">
+      <input type="hidden" id="td-task-id">
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div>
+          <div style="font-size:11px;color:var(--hint);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:3px">Время</div>
+          <div style="font-size:13px;font-weight:500" id="td-time">—</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--hint);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:3px">Приоритет</div>
+          <div id="td-priority">—</div>
+        </div>
+      </div>
+
+      <div id="td-client-row" style="display:none">
+        <div style="font-size:11px;color:var(--hint);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:3px">Клиент</div>
+        <div style="font-size:13px;font-weight:500" id="td-client">—</div>
+      </div>
+
+      <div id="td-notes-row" style="display:none">
+        <div style="font-size:11px;color:var(--hint);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:3px">Заметки</div>
+        <div style="font-size:13px;color:var(--muted)" id="td-notes">—</div>
+      </div>
+
+      <!-- Mark done / delete -->
+      <div style="display:flex;gap:8px;margin-top:4px">
+        <button class="btn btn-primary" id="td-done-btn"
+          onclick="App.toggleTaskDone()" style="justify-content:center">
+          ✓ Выполнено
+        </button>
+        <button class="btn btn-danger" onclick="App.deleteTask()" style="padding:9px 14px">
+          <i class="ti ti-trash"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL: ЛИД -->
+<div class="overlay" id="modal-lead-a">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-head">
+      <span class="modal-title" id="lead-a-title">Лид</span>
+      <button class="modal-close" onclick="App.closeModal('modal-lead-a')">✕</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:12px">
+      <input type="hidden" id="lead-a-id">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-group">
+          <label id="lbl-lead-a-name" data-i18n="lead_f_name">Имя</label>
+          <input class="form-control" id="lead-a-name" type="text">
+        </div>
+        <div class="form-group">
+          <label id="lbl-lead-a-phone" data-i18n="lead_f_phone">Телефон</label>
+          <input class="form-control" id="lead-a-phone" type="text">
+        </div>
+        <div class="form-group">
+          <label id="lbl-lead-a-email" data-i18n="lead_f_email">Email</label>
+          <input class="form-control" id="lead-a-email" type="email">
+        </div>
+        <div class="form-group">
+          <label id="lbl-lead-a-source" data-i18n="lead_f_source">Источник</label>
+          <select class="form-control" id="lead-a-source"></select>
+        </div>
+        <div class="form-group">
+          <label id="lbl-lead-a-status" data-i18n="lead_f_status">Статус</label>
+          <select class="form-control" id="lead-a-status">
+            <option value="new" data-i18n="lead_st_new">Новый</option>
+            <option value="accepted" data-i18n="lead_st_accepted">Принят</option>
+            <option value="in_progress" data-i18n="lead_st_in_progress">В работе</option>
+            <option value="waiting" data-i18n="lead_st_waiting">Ожидание</option>
+            <option value="closed" data-i18n="lead_st_closed">Закрыт</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label id="lbl-lead-a-qual" data-i18n="lead_f_qual">Квалификация</label>
+          <select class="form-control" id="lead-a-qual">
+            <option value="">—</option>
+            <option value="actual" data-i18n="lead_q_actual">Актуальный</option>
+            <option value="perspective" data-i18n="lead_q_perspective">Перспективный</option>
+            <option value="unqualified" data-i18n="lead_q_unqualified">Неквалифиц.</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label id="lbl-lead-a-outcome" data-i18n="lead_f_outcome">Итог</label>
+          <select class="form-control" id="lead-a-outcome">
+            <option value="">—</option>
+            <option value="deal" data-i18n="lead_o_deal">Сделка</option>
+            <option value="client_refused" data-i18n="lead_o_refused">Клиент отказался</option>
+            <option value="not_suitable" data-i18n="lead_o_notsuit">Не подошло</option>
+            <option value="duplicate" data-i18n="lead_o_dup">Дубль</option>
+            <option value="no_answer" data-i18n="lead_o_noans">Нет ответа</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label id="lbl-lead-a-campaign" data-i18n="lead_f_campaign">Рекл. кампания</label>
+          <input class="form-control" id="lead-a-campaign" type="text">
+        </div>
+      </div>
+      <div class="form-group">
+        <label id="lbl-lead-a-notes" data-i18n="lead_f_notes">Заметки</label>
+        <textarea class="form-control" id="lead-a-notes" rows="2"></textarea>
+      </div>
+
+      <div id="lead-a-comments-wrap" style="border-top:1px solid var(--border);padding-top:12px">
+        <div style="font-weight:600;color:var(--navy);margin-bottom:8px" id="lead-a-comments-title" data-i18n="lead_history">История общения</div>
+        <div id="lead-a-comments" style="display:flex;flex-direction:column;gap:8px;max-height:200px;overflow:auto"></div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <input class="form-control" id="lead-a-comment-input" style="flex:1" data-i18n-ph="lead_comment_ph" placeholder="Добавить комментарий..."
+            onkeydown="if(event.key==='Enter')App.addLeadComment()">
+          <button class="btn btn-outline btn-sm" data-i18n="lead_comment_add" onclick="App.addLeadComment()">Добавить</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer" style="justify-content:space-between">
+      <button class="btn btn-outline btn-sm" id="lead-a-delete" onclick="App.deleteLead()" style="color:var(--danger,#c0392b)" data-i18n="btn_delete">Удалить</button>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-outline" onclick="App.closeModal('modal-lead-a')" data-i18n="btn_cancel">Отмена</button>
+        <button class="btn btn-gold" onclick="App.saveLeadCard()" data-i18n="sec_save">Сохранить</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ЗАДАЧА -->
+<div class="overlay" id="modal-task">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-head">
+      <span class="modal-title" id="task-modal-title">Новая задача</span>
+      <button class="modal-close" onclick="App.closeModal('modal-task')">✕</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:14px">
+
+      <div class="form-group">
+        <label id="lbl-task-title" data-i18n="task_title_lbl">Название *</label>
+        <input class="form-control" id="task-title" id="task-title-input" placeholder="Описание задачи...">
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="form-group">
+          <label id="lbl-task-date" data-i18n="task_date_lbl">Дата и время</label>
+          <input class="form-control" id="task-date" type="date">
+        </div>
+        <div class="form-group">
+          <label id="lbl-task-time" data-i18n="task_time_lbl">Время</label>
+          <input class="form-control" id="task-time" type="time" value="10:00">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label id="lbl-task-prio" data-i18n="task_priority_lbl">Приоритет</label>
+        <div style="display:flex;gap:8px">
+          <button class="task-prio-btn active" data-prio="normal" onclick="App.setTaskPrio('normal',this)"
+            style="flex:1;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--navy-pale);color:var(--navy);font-size:12px;font-weight:500;cursor:pointer;font-family:inherit">
+            <span id="lbl-prio-normal" data-i18n="prio_normal">● Обычный</span>
+          </button>
+          <button class="task-prio-btn" data-prio="high" onclick="App.setTaskPrio('high',this)"
+            style="flex:1;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;font-weight:500;cursor:pointer;font-family:inherit">
+            <span id="lbl-prio-high" data-i18n="prio_high">● Высокий</span>
+          </button>
+          <button class="task-prio-btn" data-prio="low" onclick="App.setTaskPrio('low',this)"
+            style="flex:1;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;font-weight:500;cursor:pointer;font-family:inherit">
+            <span id="lbl-prio-low" data-i18n="prio_low">● Низкий</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label id="lbl-task-client" data-i18n="task_client_lbl">Клиент (опционально)</label>
+        <div class="combo-wrap" id="combo-task-client">
+          <input class="combo-input" id="combo-task-client-input" id="combo-task-client-ph" placeholder="Введите имя клиента..." autocomplete="off">
+          <button class="combo-clear" id="combo-task-client-clear" onclick="clearCombo('task-client')">✕</button>
+          <div class="combo-dropdown" id="combo-task-client-dropdown"></div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label id="lbl-task-notes" data-i18n="task_notes_lbl">Заметки</label>
+        <textarea class="form-control" id="task-notes" rows="2" id="task-notes-ph" placeholder="Дополнительная информация..."></textarea>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="task-btn-cancel" onclick="App.closeModal('modal-task')">Отмена</button>
+      <button class="btn btn-gold" id="task-btn-create" onclick="App.saveTask()">Создать задачу</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL: НАЗНАЧИТЬ ПОКАЗ -->
+<div class="overlay" id="modal-showing">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-head">
+      <span class="modal-title" id="ms-modal-title">Назначить показ</span>
+      <button class="modal-close" onclick="App.closeModal('modal-showing')">✕</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:14px">
+
+      <!-- Property summary (from detail panel) -->
+      <div id="ms-prop-summary" style="
+        background:var(--bg);border-radius:10px;padding:12px 14px;
+        display:none;align-items:center;gap:10px;border:1px solid var(--border)
+      ">
+        <i class="ti ti-building" style="font-size:20px;color:var(--navy);flex-shrink:0"></i>
+        <div>
+          <div style="font-size:13px;font-weight:500" id="ms-prop-title">—</div>
+          <div style="font-size:11px;color:var(--muted)" id="ms-prop-addr">—</div>
+        </div>
+      </div>
+
+      <!-- Property combobox (from calendar) -->
+      <div id="ms-prop-combo-wrap" style="display:none">
+        <label style="font-size:12px;font-weight:500;color:var(--muted);display:block;margin-bottom:5px" id="ms-prop-lbl" data-i18n="ms_prop_lbl">Объект *</label>
+        <div class="combo-wrap" id="combo-prop">
+          <input class="combo-input" id="combo-prop-input" placeholder="Введите адрес или город..." autocomplete="off">
+          <button class="combo-clear" id="combo-prop-clear" onclick="clearCombo('prop')">✕</button>
+          <div class="combo-dropdown" id="combo-prop-dropdown"></div>
+        </div>
+      </div>
+
+      <!-- Client combobox -->
+      <div>
+        <label style="font-size:12px;font-weight:500;color:var(--muted);display:block;margin-bottom:5px" id="ms-client-lbl">Клиент *</label>
+        <div class="combo-wrap" id="combo-client">
+          <input class="combo-input" id="combo-client-input" placeholder="Введите имя или телефон..." autocomplete="off">
+          <button class="combo-clear" id="combo-client-clear" onclick="clearCombo('client')">✕</button>
+          <div class="combo-dropdown" id="combo-client-dropdown"></div>
+        </div>
+      </div>
+
+      <!-- Date + Time -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="form-group">
+          <label id="ms-date-lbl">Дата *</label>
+          <input class="form-control" id="ms-date" type="date">
+        </div>
+        <div class="form-group">
+          <label id="ms-time-lbl">Время *</label>
+          <input class="form-control" id="ms-time" type="time" value="11:00">
+        </div>
+      </div>
+
+      <!-- Notes -->
+      <div class="form-group">
+        <label id="ms-notes-lbl">Заметки</label>
+        <textarea class="form-control" id="ms-notes" rows="2"
+          placeholder="Пожелания клиента, особенности показа..."></textarea>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="ms-btn-cancel" onclick="App.closeModal('modal-showing')">Отмена</button>
+      <button class="btn btn-gold" id="ms-btn-create" onclick="App.saveShowing()">
+        <i class="ti ti-check"></i> <span>Создать показ</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL: ДЕТАЛИ ПОКАЗА -->
+<div class="overlay" id="modal-showing-detail">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-head">
+      <span class="modal-title" id="sd-modal-title">Показ</span>
+      <button class="modal-close" onclick="App.closeModal('modal-showing-detail')">✕</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:14px">
+      <input type="hidden" id="sd-showing-id">
+
+      <!-- Summary card -->
+      <div style="background:var(--bg);border-radius:10px;padding:14px 16px;border:1px solid var(--border)">
+        <div style="font-size:14px;font-weight:600;color:var(--navy-dark);margin-bottom:6px" id="sd-address">—</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:4px" id="sd-meta">—</div>
+        <div style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px">
+          <i class="ti ti-clock" style="color:var(--gold)"></i>
+          <span id="sd-time">—</span>
+        </div>
+      </div>
+
+      <!-- Client -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div>
+          <div style="font-size:11px;color:var(--hint);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:3px">Клиент</div>
+          <div style="font-size:13px;font-weight:500" id="sd-client">—</div>
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--hint);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:3px">Телефон</div>
+          <div style="font-size:13px" id="sd-phone">—</div>
+        </div>
+      </div>
+
+      <!-- Notes -->
+      <div>
+        <div style="font-size:11px;color:var(--hint);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px">Заметки</div>
+        <div style="font-size:13px;color:var(--text-muted)" id="sd-notes">—</div>
+      </div>
+
+      <!-- Current status -->
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div style="font-size:11px;color:var(--hint);text-transform:uppercase;letter-spacing:0.5px">Статус</div>
+        <div id="sd-status-badge"></div>
+      </div>
+
+      <!-- Status change buttons -->
+      <div>
+        <div style="font-size:11px;color:var(--hint);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">Изменить статус</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <button class="btn sd-status-btn" data-status="confirmed"
+            onclick="App.changeShowingStatus('confirmed')"
+            style="background:var(--green-bg);color:var(--green);border:1px solid #b8e0c0;justify-content:center">
+            ✓ Подтверждён
+          </button>
+          <button class="btn sd-status-btn" data-status="pending"
+            onclick="App.changeShowingStatus('pending')"
+            style="background:#FFF3E0;color:#996600;border:1px solid #ffd580;justify-content:center">
+            ⏳ Ожидание
+          </button>
+          <button class="btn sd-status-btn" data-status="done"
+            onclick="App.changeShowingStatus('done')"
+            style="background:#F0F0F0;color:#555;border:1px solid #ddd;justify-content:center">
+            ✔ Завершён
+          </button>
+          <button class="btn sd-status-btn" data-status="cancelled"
+            onclick="App.changeShowingStatus('cancelled')"
+            style="background:var(--red-bg);color:var(--red);border:1px solid #f5c6c6;justify-content:center">
+            ✕ Отменён
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="App.closeModal('modal-showing-detail')">Закрыть</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL: УВЕДОМЛЕНИЯ -->
+<div class="overlay" id="modal-notif">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-head">
+      <span class="modal-title" id="notif-modal-title">Уведомления</span>
+      <button class="modal-close" onclick="App.closeModal('modal-notif')">✕</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:2px">
+
+      <div class="notif-row">
+        <div>
+          <div class="notif-name" id="notif-showings-lbl">Показы</div>
+          <div class="notif-desc" id="notif-showings-desc">Напоминания о ближайших показах</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="notif-showings"><span class="slider"></span></label>
+      </div>
+
+      <div class="notif-row">
+        <div>
+          <div class="notif-name" id="notif-tasks-lbl">Задачи</div>
+          <div class="notif-desc" id="notif-tasks-desc">Напоминания о задачах на сегодня</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="notif-tasks"><span class="slider"></span></label>
+      </div>
+
+      <div class="notif-row">
+        <div>
+          <div class="notif-name" id="notif-leases-lbl">Договоры</div>
+          <div class="notif-desc" id="notif-leases-desc">Напоминание о конце договора аренды</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="notif-leases"><span class="slider"></span></label>
+      </div>
+
+      <div class="notif-row" style="border-bottom:none">
+        <div>
+          <div class="notif-name" id="notif-email-lbl">Email-уведомления</div>
+          <div class="notif-desc" id="notif-email-desc">Дублировать уведомления на почту</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="notif-email"><span class="slider"></span></label>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="notif-btn-cancel" onclick="App.closeModal('modal-notif')">Отмена</button>
+      <button class="btn btn-gold" id="notif-btn-save" onclick="App.saveNotif()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL: БЕЗОПАСНОСТЬ (смена пароля) -->
+<!-- ── CHANGE PHONE MODAL ─────────────────────────────────────────────────── -->
+<div class="overlay" id="modal-phone">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-head">
+      <span class="modal-title" id="phone-modal-title">Смена телефона</span>
+      <button class="modal-close" onclick="App.closeModal('modal-phone')">✕</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:14px">
+      <div class="form-group">
+        <label id="lbl-phone-new">Телефон</label>
+        <input class="form-control" id="phone-new" type="tel" placeholder="073-000-0000"
+          onkeydown="if(event.key==='Enter') App.savePhone()">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="phone-btn-cancel" onclick="App.closeModal('modal-phone')">Отмена</button>
+      <button class="btn btn-gold" id="phone-btn-save" onclick="App.savePhone()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── CHANGE EMAIL MODAL ─────────────────────────────────────────────────── -->
+<div class="overlay" id="modal-email">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-head">
+      <span class="modal-title" id="email-modal-title">Смена email</span>
+      <button class="modal-close" onclick="App.closeModal('modal-email')">✕</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:14px">
+      <div class="form-group">
+        <label id="lbl-email-new">Новый email</label>
+        <input class="form-control" id="email-new" type="email" placeholder="agent@digitalev.cloud"
+          onkeydown="if(event.key==='Enter') App.saveEmail()">
+      </div>
+      <div class="form-group">
+        <label id="lbl-email-pass">Текущий пароль</label>
+        <input class="form-control" id="email-pass" type="password" placeholder="••••••••"
+          onkeydown="if(event.key==='Enter') App.saveEmail()">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="email-btn-cancel" onclick="App.closeModal('modal-email')">Отмена</button>
+      <button class="btn btn-gold" id="email-btn-save" onclick="App.saveEmail()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="modal-security">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-head">
+      <span class="modal-title" id="sec-modal-title">Смена пароля</span>
+      <button class="modal-close" onclick="App.closeModal('modal-security')">✕</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:14px">
+      <div class="form-group">
+        <label id="lbl-sec-current">Текущий пароль</label>
+        <input class="form-control" id="sec-current" type="password" placeholder="••••••••"
+          onkeydown="if(event.key==='Enter') App.saveNewPassword()">
+      </div>
+      <div class="form-group">
+        <label id="lbl-sec-new">Новый пароль</label>
+        <input class="form-control" id="sec-new" type="password" placeholder="Минимум 8 символов"
+          onkeydown="if(event.key==='Enter') App.saveNewPassword()">
+      </div>
+      <div class="form-group">
+        <label id="lbl-sec-confirm">Повторите новый пароль</label>
+        <input class="form-control" id="sec-confirm" type="password" placeholder="••••••••"
+          onkeydown="if(event.key==='Enter') App.saveNewPassword()">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="sec-btn-cancel" onclick="App.closeModal('modal-security')">Отмена</button>
+      <button class="btn btn-gold" id="sec-btn-save" onclick="App.saveNewPassword()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL: ДОГОВОР -->
+<div class="overlay" id="modal-lease">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-head">
+      <span class="modal-title" id="lease-modal-title">Новый договор</span>
+      <button class="modal-close" onclick="App.closeModal('modal-lease')">✕</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:14px">
+
+      <div>
+        <label style="font-size:12px;font-weight:500;color:var(--muted);display:block;margin-bottom:5px" id="lbl-lease-prop">Объект *</label>
+        <div class="combo-wrap" id="combo-lease-prop">
+          <input class="combo-input" id="combo-lease-prop-input" placeholder="Адрес или город..." autocomplete="off">
+          <button class="combo-clear" id="combo-lease-prop-clear" onclick="clearCombo('lease-prop')">✕</button>
+          <div class="combo-dropdown" id="combo-lease-prop-dropdown"></div>
+        </div>
+      </div>
+
+      <div>
+        <label style="font-size:12px;font-weight:500;color:var(--muted);display:block;margin-bottom:5px" id="lbl-lease-tenant">Арендатор *</label>
+        <div class="combo-wrap" id="combo-lease-tenant">
+          <input class="combo-input" id="combo-lease-tenant-input" placeholder="Имя или телефон..." autocomplete="off">
+          <button class="combo-clear" id="combo-lease-tenant-clear" onclick="clearCombo('lease-tenant')">✕</button>
+          <div class="combo-dropdown" id="combo-lease-tenant-dropdown"></div>
+        </div>
+      </div>
+
+      <div>
+        <label style="font-size:12px;font-weight:500;color:var(--muted);display:block;margin-bottom:5px" id="lbl-lease-landlord">Арендодатель</label>
+        <div class="combo-wrap" id="combo-lease-landlord">
+          <input class="combo-input" id="combo-lease-landlord-input" placeholder="Имя или телефон..." autocomplete="off">
+          <button class="combo-clear" id="combo-lease-landlord-clear" onclick="clearCombo('lease-landlord')">✕</button>
+          <div class="combo-dropdown" id="combo-lease-landlord-dropdown"></div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="form-group">
+          <label id="lbl-lease-rent">Аренда, ₪/мес</label>
+          <input class="form-control" id="lease-rent" type="number" min="0" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label id="lbl-lease-status">Статус</label>
+          <select class="form-control" id="lease-status">
+            <option value="active"   id="opt-lease-active">Активен</option>
+            <option value="expired"  id="opt-lease-expired">Истёк</option>
+            <option value="archived" id="opt-lease-archived">Архив</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="form-group">
+          <label id="lbl-lease-contract-date">Дата договора</label>
+          <input class="form-control" id="lease-contract-date" type="date">
+        </div>
+        <div class="form-group">
+          <label id="lbl-lease-movein">Дата вселения</label>
+          <input class="form-control" id="lease-movein" type="date">
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="form-group">
+          <label id="lbl-lease-end">Конец договора</label>
+          <input class="form-control" id="lease-end" type="date">
+        </div>
+        <div class="form-group">
+          <label id="lbl-lease-reminder">Дата звонка</label>
+          <input class="form-control" id="lease-reminder" type="date">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label id="lbl-lease-url">Ссылка на скан договора</label>
+        <input class="form-control" id="lease-contract-url" type="url" placeholder="https://...">
+      </div>
+
+      <div class="form-group">
+        <label id="lbl-lease-notes">Заметки</label>
+        <textarea class="form-control" id="lease-notes" rows="2" placeholder="Дополнительно..."></textarea>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" id="lease-btn-delete" style="display:none;margin-right:auto" onclick="App.deleteLease()"><i class="ti ti-trash"></i></button>
+      <button class="btn btn-outline" id="lease-btn-cancel" onclick="App.closeModal('modal-lease')">Отмена</button>
+      <button class="btn btn-gold" id="lease-btn-create" onclick="App.saveLease()">Создать договор</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL: КЛИЕНТ -->
+<div class="overlay" id="modal-client">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-head">
+      <span class="modal-title" id="client-modal-title">Новый клиент</span>
+      <button class="modal-close" onclick="App.closeModal('modal-client')">✕</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:14px">
+
+      <div class="form-group">
+        <label id="lbl-client-name">Имя *</label>
+        <input class="form-control" id="client-name" placeholder="Имя клиента...">
+      </div>
+
+      <div class="form-group">
+        <label id="lbl-client-type">Тип *</label>
+        <div style="display:flex;gap:8px">
+          <button class="client-type-btn active" data-ctype="buyer" onclick="App.setClientType('buyer',this)"
+            style="flex:1;padding:8px;border-radius:8px;border:1px solid var(--navy);background:var(--navy-pale);color:var(--navy);font-size:12px;font-weight:500;cursor:pointer;font-family:inherit">
+            <span id="lbl-ctype-buyer">Покупатель</span>
+          </button>
+          <button class="client-type-btn" data-ctype="renter" onclick="App.setClientType('renter',this)"
+            style="flex:1;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;font-weight:500;cursor:pointer;font-family:inherit">
+            <span id="lbl-ctype-renter">Арендатор</span>
+          </button>
+          <button class="client-type-btn" data-ctype="seller" onclick="App.setClientType('seller',this)"
+            style="flex:1;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;font-weight:500;cursor:pointer;font-family:inherit">
+            <span id="lbl-ctype-seller">Продавец</span>
+          </button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="form-group">
+          <label id="lbl-client-phone">Телефон</label>
+          <input class="form-control" id="client-phone" type="tel" placeholder="073-000-0000">
+        </div>
+        <div class="form-group">
+          <label id="lbl-client-email">Email</label>
+          <input class="form-control" id="client-email" type="email" placeholder="name@email.com">
+        </div>
+        <div class="form-group" style="grid-column:1 / -1">
+          <label id="lbl-client-phones" data-i18n="client_phones_lbl">Доп. телефоны</label>
+          <input class="form-control" id="client-phones" type="text" placeholder="+972 ..., +972 ...">
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="form-group">
+          <label id="lbl-client-budget">Бюджет макс, ₪</label>
+          <input class="form-control" id="client-budget" type="number" min="0" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label id="lbl-client-rooms">Комнат</label>
+          <input class="form-control" id="client-rooms" type="number" min="0" placeholder="0">
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="form-group">
+          <label id="lbl-client-city">Город</label>
+          <input class="form-control" id="client-city" placeholder="Нагария">
+        </div>
+        <div class="form-group">
+          <label id="lbl-client-birth">Дата рождения</label>
+          <input class="form-control" id="client-birth" type="date">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label id="lbl-client-notes">Заметки</label>
+        <textarea class="form-control" id="client-notes" rows="2" placeholder="Пожелания клиента..."></textarea>
+      </div>
+
+      <div class="form-group" id="client-agent-group" style="display:none">
+        <label id="lbl-client-agent">Агент</label>
+        <div class="form-control" id="client-agent-val" style="background:var(--gray-bg);color:var(--muted);display:flex;align-items:center;gap:6px"></div>
+      </div>
+
+      <div id="client-interests-group" style="display:none;border-top:1px solid var(--border);padding-top:12px;margin-top:4px">
+        <label id="lbl-client-interests" data-i18n="client_interests">Интересы к объектам</label>
+        <div id="client-interests-list" style="display:flex;flex-direction:column;gap:7px;margin:6px 0"></div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <div class="combo-wrap" id="combo-cint-prop" style="flex:1;min-width:160px">
+            <input class="combo-input" id="combo-cint-prop-input" placeholder="Найти объект..." autocomplete="off">
+            <button class="combo-clear" id="combo-cint-prop-clear" onclick="App.clearCombo('cint-prop')">✕</button>
+            <div class="combo-dropdown" id="combo-cint-prop-dropdown"></div>
+          </div>
+          <select class="form-control" id="cint-status" style="width:auto">
+            <option value="interested" data-i18n="int_st_interested">Заинтересован</option>
+            <option value="shown" data-i18n="int_st_shown">Показан</option>
+            <option value="refused" data-i18n="int_st_refused">Отказ</option>
+            <option value="deal" data-i18n="int_st_deal">Сделка</option>
+          </select>
+          <button class="btn btn-outline btn-sm" data-i18n="int_add" onclick="App.addClientInterest()">+ Интерес</button>
+        </div>
+      </div>
+
+      <div id="client-history-group" style="display:none;border-top:1px solid var(--border);padding-top:12px;margin-top:4px">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <label id="lbl-client-history" data-i18n="client_history" style="margin:0">История и события</label>
+          <button class="btn btn-outline btn-sm" data-i18n="event_add" onclick="App.openEventForClient(App._editingClientId)">+ Событие</button>
+        </div>
+        <div id="client-history-list" style="display:flex;flex-direction:column;gap:7px;max-height:220px;overflow:auto;margin-top:6px"></div>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" id="client-btn-delete" style="display:none;margin-right:auto" onclick="App.deleteClientFromModal()"><i class="ti ti-trash"></i></button>
+      <button class="btn btn-outline" id="client-btn-cancel" onclick="App.closeModal('modal-client')">Отмена</button>
+      <button class="btn btn-gold" id="client-btn-create" onclick="App.saveClient()">Создать клиента</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- TOAST -->
+<div class="toast" id="toast"><span id="toast-msg"></span></div>
+
+<script src="i18n.js?v=19"></script>
+<script src="app.js?v=19"></script>
+<script>
+  // Регистрация service worker (нужно для установки PWA и сборки APK через PWABuilder)
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js', { scope: '/app/agent/' }).catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>

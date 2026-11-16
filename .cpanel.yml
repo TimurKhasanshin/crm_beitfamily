@@ -1,0 +1,13 @@
+---
+# Автодеплой cPanel Git Version Control для crm.beitfamily.co.il (аккаунт beitfam1).
+# ВАЖНО: версию Python в пути VENV (3.11) заменить на ту, что создал
+# "Setup Python App" (см. путь виртуального окружения на его странице).
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/beitfam1/crm
+    - export VENV=/home/beitfam1/virtualenv/crm/3.11/bin
+    - /bin/mkdir -p $DEPLOYPATH/tmp
+    - /bin/cp -R ./* $DEPLOYPATH/
+    - $VENV/pip install -r $DEPLOYPATH/backend/requirements.txt
+    - cd $DEPLOYPATH/backend && $VENV/python migrate.py
+    - /bin/touch $DEPLOYPATH/tmp/restart.txt

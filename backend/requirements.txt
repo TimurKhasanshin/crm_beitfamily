@@ -1,0 +1,27 @@
+# Web framework
+fastapi[standard]==0.138.1
+
+# Server
+uvicorn[standard]==0.49.0
+
+# Database
+sqlalchemy==2.0.51
+alembic==1.18.5
+
+# Validation — 2.11.7 uses pydantic-core==2.33.2 which has Python 3.13 wheels
+pydantic==2.11.7
+pydantic-settings==2.14.2
+
+# Auth
+pwdlib[bcrypt]==0.3.0
+joserfc==1.7.1
+
+# Forms (OAuth2 login)
+python-multipart==0.0.32
+a2wsgi
+
+# Импорт из 1С EvErp OData (скрипт import_1c.py)
+requests==2.32.3
+
+# Импорт объектов с сайта beitfamily.co.il (скрипт import_site.py)
+beautifulsoup4==4.13.4

@@ -1,0 +1,3966 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Beit CRM · Админ-панель</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  /* Beit CRM palette — signature navy + gold on light surfaces */
+  --navy:        #1A2E4A;
+  --navy-dark:   #0F1E32;
+  --navy-mid:    #243C5A;
+  --navy-light:  #2E4D73;
+  --navy-pale:   #EEF2F8;
+  --gold:        #C9A84C;
+  --gold-pale:   #FAF4E0;
+  --gold-light:  #F0DFA0;
+  --white:       #FFFFFF;
+  --gray-bg:     #F4F6F9;
+  --gray-border: #DDE2EA;
+  --text-main:   #1A2E4A;
+  --text-muted:  #6B7A8F;
+  --text-hint:   #A0ABBF;
+  --green:       #1A6B2F;
+  --green-bg:    #EAF5EE;
+  --red:         #C0392B;
+  --red-bg:      #FDECEC;
+  --sidebar-w:   220px;
+}
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--gray-bg);
+  color: var(--text-main);
+  min-height: 100vh;
+  display: flex;
+}
+
+/* ── SIDEBAR ──────────────────────────────────────────────────────────────── */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--navy-dark);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  z-index: 100;
+}
+.sidebar-logo {
+  padding: 22px 20px 18px;
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+}
+.logo-mark {
+  font-family: 'Inter', sans-serif;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--gold);
+  letter-spacing: 1px;
+}
+.logo-sub {
+  font-size: 10px;
+  color: rgba(255,255,255,0.35);
+  margin-top: 2px;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+.sidebar-nav { flex: 1; padding: 10px 0; }
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  font-size: 13px;
+  color: rgba(255,255,255,0.5);
+  cursor: pointer;
+  border-left: 2px solid transparent;
+  transition: all 0.15s;
+  user-select: none;
+}
+.nav-item:hover { color: rgba(255,255,255,0.85); background: rgba(255,255,255,0.04); }
+.nav-item.active { color: var(--gold); border-left-color: var(--gold); background: rgba(201,168,76,0.06); }
+.nav-icon { font-size: 16px; width: 18px; text-align: center; }
+.sidebar-footer {
+  padding: 16px 20px;
+  border-top: 1px solid rgba(255,255,255,0.07);
+  font-size: 12px;
+  color: rgba(255,255,255,0.3);
+}
+
+/* ── MAIN ─────────────────────────────────────────────────────────────────── */
+.main {
+  margin-left: var(--sidebar-w);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+.topbar {
+  background: var(--white);
+  border-bottom: 1px solid var(--gray-border);
+  padding: 0 28px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+.topbar-title { font-family: 'Inter', sans-serif; font-size: 15px; font-weight: 600; color: var(--navy); }
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: 8px; font-size: 13px;
+  font-weight: 500; cursor: pointer; border: none; font-family: inherit;
+  transition: opacity 0.15s;
+}
+.btn:hover { opacity: 0.88; }
+.btn-primary { background: var(--navy); color: #fff; }
+.btn-gold    { background: var(--gold); color: var(--navy-dark); font-weight: 700; }
+.btn-outline { background: transparent; border: 1px solid var(--gray-border); color: var(--text-main); }
+.btn-danger  { background: var(--red-bg); color: var(--red); border: 1px solid #f5c6c6; }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+
+.page { display: none; flex-direction: column; gap: 20px; padding: 24px 28px; flex: 1; }
+.page.active { display: flex; }
+
+/* ── STATS ROW ────────────────────────────────────────────────────────────── */
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.stat-card {
+  background: var(--white);
+  border-radius: 12px;
+  padding: 18px 20px;
+  border: 1px solid var(--gray-border);
+}
+.stat-val { font-size: 26px; font-weight: 700; color: var(--navy-dark); }
+.stat-lbl { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+.stat-delta { font-size: 11px; margin-top: 6px; }
+.delta-up   { color: var(--green); }
+.delta-down { color: var(--red); }
+
+/* ── TABLE ────────────────────────────────────────────────────────────────── */
+.card {
+  background: var(--white);
+  border-radius: 12px;
+  border: 1px solid var(--gray-border);
+  overflow: hidden;
+}
+.card-header {
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--gray-border);
+}
+.card-title { font-size: 14px; font-weight: 600; }
+.card-tools { display: flex; gap: 8px; align-items: center; }
+
+.search-input {
+  border: 1px solid var(--gray-border);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--text-main);
+  outline: none;
+  width: 200px;
+  transition: border-color 0.15s;
+}
+.search-input:focus { border-color: var(--navy-light); }
+
+table { width: 100%; border-collapse: collapse; }
+th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  padding: 10px 20px;
+  background: var(--gray-bg);
+  border-bottom: 1px solid var(--gray-border);
+}
+td {
+  padding: 12px 20px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--gray-border);
+  vertical-align: middle;
+}
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: #FAFBFC; }
+
+.avatar {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: var(--navy-pale);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 600; color: var(--navy);
+  flex-shrink: 0;
+}
+.agent-cell { display: flex; align-items: center; gap: 10px; }
+.agent-name { font-weight: 500; }
+.agent-email { font-size: 11px; color: var(--text-muted); }
+
+.badge {
+  display: inline-flex; align-items: center;
+  padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 500;
+}
+.badge-active  { background: var(--green-bg); color: var(--green); }
+.badge-off     { background: var(--gray-bg);  color: var(--text-muted); }
+.badge-sale    { background: var(--navy-pale); color: var(--navy); }
+.badge-rent    { background: var(--gold-pale); color: #7A5A10; }
+.badge-sold    { background: #F0F0F0; color: #666; }
+
+.actions { display: flex; gap: 6px; }
+
+/* ── MODAL ────────────────────────────────────────────────────────────────── */
+.overlay {
+  position: fixed; inset: 0;
+  background: rgba(10,20,40,0.45);
+  z-index: 200;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.overlay.open { display: flex; }
+.modal {
+  background: var(--white);
+  border-radius: 16px;
+  width: 100%;
+  max-width: 580px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.18);
+}
+.modal::-webkit-scrollbar { width: 4px; }
+.modal::-webkit-scrollbar-thumb { background: var(--gray-border); border-radius: 4px; }
+.modal-header {
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--gray-border);
+  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; background: #fff; z-index: 1;
+  border-radius: 16px 16px 0 0;
+}
+.modal-title { font-size: 15px; font-weight: 600; }
+.modal-close {
+  width: 28px; height: 28px; border-radius: 6px;
+  border: none; background: var(--gray-bg); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; color: var(--text-muted); font-family: inherit;
+}
+.modal-close:hover { background: var(--gray-border); }
+.modal-body { padding: 20px 24px; }
+.modal-footer {
+  padding: 16px 24px;
+  border-top: 1px solid var(--gray-border);
+  display: flex; gap: 8px; justify-content: flex-end;
+}
+
+/* ── FORM ─────────────────────────────────────────────────────────────────── */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.modal[data-fs="1"] .form-grid { grid-template-columns: repeat(3, 1fr); max-width: 1100px; margin: 0 auto; }
+.modal[data-fs="1"] .modal-body { padding-left: 24px; padding-right: 24px; }
+.modal[data-fs="1"] .span2 { grid-column: span 2; }
+.form-grid.full { grid-template-columns: 1fr; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-group.span2 { grid-column: span 2; }
+label { font-size: 12px; font-weight: 500; color: var(--text-muted); }
+.form-control {
+  border: 1px solid var(--gray-border);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--text-main);
+  outline: none;
+  transition: border-color 0.15s;
+  background: #fff;
+}
+.form-control:focus { border-color: var(--navy-light); }
+.form-control[disabled] { background: var(--gray-bg); color: var(--text-muted); }
+textarea.form-control { resize: vertical; min-height: 80px; }
+select.form-control { cursor: pointer; }
+.filter-lbl { display:block; font-size:11px; color:var(--text-muted); margin-bottom:5px; text-transform:uppercase; letter-spacing:0.3px; }
+#adv-filters-toggle.active { background: var(--navy-pale); border-color: var(--navy); color: var(--navy); }
+
+.section-divider {
+  font-size: 11px; font-weight: 600; color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.8px;
+  padding: 12px 0 6px;
+  border-bottom: 1px solid var(--gray-border);
+  margin-bottom: 2px;
+  grid-column: span 2;
+}
+
+.checkbox-group {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  grid-column: span 2;
+}
+.checkbox-item {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--gray-bg); border: 1px solid var(--gray-border);
+  border-radius: 20px; padding: 5px 11px; cursor: pointer;
+  font-size: 12px; font-weight: 500; color: var(--text-muted);
+  user-select: none; transition: all 0.12s;
+}
+.checkbox-item input { display: none; }
+.checkbox-item.checked {
+  background: var(--navy-pale); border-color: var(--navy-light); color: var(--navy);
+}
+
+/* ── TOAST ────────────────────────────────────────────────────────────────── */
+.toast {
+  position: fixed; bottom: 28px; right: 28px;
+  background: var(--navy-dark); color: #fff;
+  padding: 12px 18px; border-radius: 10px; font-size: 13px;
+  z-index: 999; display: none; align-items: center; gap: 10px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+  border-left: 3px solid var(--gold);
+}
+.toast.show { display: flex; }
+.toast.error { border-left-color: var(--red); }
+
+/* ── EMPTY STATE ──────────────────────────────────────────────────────────── */
+.empty {
+  text-align: center; padding: 48px 20px;
+  color: var(--text-muted); font-size: 13px;
+}
+.empty-icon { font-size: 36px; margin-bottom: 10px; opacity: 0.4; }
+
+/* ── FILTERS ROW ─────────────────────────────────────────────────────────── */
+.filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.chip {
+  border: 1px solid var(--gray-border); background: transparent;
+  border-radius: 20px; padding: 5px 14px; font-size: 12px;
+  color: var(--text-muted); cursor: pointer; font-family: inherit;
+  transition: all 0.12s; white-space: nowrap;
+}
+.chip:hover { border-color: var(--navy-light); color: var(--navy); }
+.chip.active { background: var(--navy-pale); border-color: var(--navy); color: var(--navy); font-weight: 500; }
+
+/* ── PHOTO MANAGER ───────────────────────────────────────────────────────── */
+.photo-preview { position: relative; width: 100%; height: 190px; border-radius: 12px; overflow: hidden; background: var(--gray-bg); border: 1px solid var(--gray-border); margin-bottom: 10px; display: none; }
+.photo-preview.has-img { display: block; }
+.photo-preview img { width: 100%; height: 100%; object-fit: cover; }
+.pv-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border-radius: 50%; border: none; background: rgba(20,20,25,0.55); color: #fff; font-size: 19px; line-height: 1; cursor: pointer; display: none; align-items: center; justify-content: center; }
+.photo-preview.has-multi .pv-nav { display: flex; }
+.pv-nav:hover { background: rgba(20,20,25,0.82); }
+.pv-prev { left: 10px; } .pv-next { right: 10px; }
+.pv-ctr { position: absolute; bottom: 10px; right: 12px; background: rgba(20,20,25,0.6); color: #fff; font-size: 11px; padding: 3px 8px; border-radius: 12px; }
+.pv-main { position: absolute; top: 10px; left: 10px; background: var(--gold); color: var(--navy-dark); font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 5px; display: none; }
+.photo-preview.on-main .pv-main { display: block; }
+.photo-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.photo-row .pr-main { width: 32px; height: 32px; border-radius: 7px; border: 1px solid var(--gray-border); background: #fff; cursor: pointer; font-size: 15px; color: var(--text-hint); display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.12s; }
+.photo-row .pr-main.active { color: var(--navy-dark); border-color: var(--gold); background: var(--gold); }
+.photo-row input { flex: 1; }
+.photo-row .pr-del { width: 32px; height: 32px; border-radius: 7px; border: 1px solid var(--gray-border); background: #fff; cursor: pointer; color: var(--red); flex-shrink: 0; }
+.photo-row .pr-del:hover { background: var(--red-bg); }
+.photo-thumb-sm { width: 42px; height: 42px; border-radius: 8px; object-fit: cover; flex-shrink: 0; background: var(--gray-bg); display: flex; align-items: center; justify-content: center; color: var(--text-hint); }
+
+/* ── SETTINGS ────────────────────────────────────────────────────────────── */
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 16px 0; border-bottom: 1px solid var(--gray-border); }
+.set-name { font-size: 14px; font-weight: 500; color: var(--text-main); }
+.set-desc { font-size: 12px; color: var(--text-muted); margin-top: 3px; max-width: 440px; line-height: 1.5; }
+.switch { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.switch .slider { position: absolute; inset: 0; cursor: pointer; background: var(--gray-border); border-radius: 24px; transition: background .18s; }
+.switch .slider::before { content: ''; position: absolute; height: 18px; width: 18px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: transform .18s; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.switch input:checked + .slider { background: var(--navy); }
+.switch input:checked + .slider::before { transform: translateX(20px); }
+[dir="rtl"] .switch input:checked + .slider::before { transform: translateX(-20px); }
+
+/* ── RESPONSIVE ──────────────────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .stats-grid { grid-template-columns: 1fr 1fr; }
+  .form-grid   { grid-template-columns: 1fr; }
+  .form-group.span2, .section-divider, .checkbox-group { grid-column: span 1; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen" style="display:none; position:fixed; inset:0; z-index:999; background:var(--navy-dark); align-items:center; justify-content:center;">
+  <div dir="ltr" style="background:#fff;border-radius:20px;padding:40px 36px;width:360px;box-shadow:0 32px 80px rgba(0,0,0,0.3);">
+    <div style="text-align:center;margin-bottom:28px">
+      <div style="font-family:'Inter',sans-serif;font-size:22px;font-weight:800;color:var(--gold);letter-spacing:1px">BEIT CRM</div>
+      <div id="login-subtitle" style="font-size:11px;color:var(--text-muted);margin-top:4px;text-transform:uppercase;letter-spacing:1.5px">Admin Panel</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="form-group">
+        <label id="login-email-lbl">Email</label>
+        <input class="form-control" id="admin-email" type="email" placeholder="admin@digitalev.cloud"
+          onkeydown="if(event.key==='Enter') adminLogin()">
+      </div>
+      <div class="form-group">
+        <label id="login-pass-lbl">Password</label>
+        <input class="form-control" id="admin-pass" type="password" placeholder="••••••••"
+          onkeydown="if(event.key==='Enter') adminLogin()">
+      </div>
+      <div id="login-error" style="color:#C0392B;font-size:12px;display:none;text-align:center"></div>
+      <button class="btn btn-primary" id="admin-login-btn" onclick="adminLogin()"
+        style="width:100%;justify-content:center;padding:11px;margin-top:4px">
+        Sign In
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- APP WRAP -->
+<div id="admin-app" style="display:none;width:100%;min-height:100vh;flex-direction:row">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">BEIT CRM</div>
+    <div class="logo-sub">Admin Panel</div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-item active" onclick="navigate('dashboard')">
+      <span class="nav-icon">◈</span> <span id="nav-dashboard">Дашборд</span>
+    </div>
+    <div class="nav-item" onclick="navigate('leads')">
+      <span class="nav-icon">✦</span> <span id="nav-leads">Лиды</span>
+    </div>
+    <div class="nav-item" onclick="navigate('agents')">
+      <span class="nav-icon">◎</span> <span id="nav-agents">Агенты</span>
+    </div>
+    <div class="nav-item" onclick="navigate('properties')">
+      <span class="nav-icon">▣</span> <span id="nav-props">Объекты</span>
+    </div>
+    <div class="nav-item" onclick="navigate('clients')">
+      <span class="nav-icon">◍</span> <span id="nav-clients">Клиенты</span>
+    </div>
+    <div class="nav-item" onclick="navigate('leases')">
+      <span class="nav-icon">▤</span> <span id="nav-leases">Договоры</span>
+    </div>
+    <div class="nav-item" id="nav-item-settings" onclick="navigate('settings')">
+      <span class="nav-icon">⚙</span> <span id="nav-settings">Настройки</span>
+    </div>
+  </nav>
+  <div class="sidebar-footer" style="display:flex;flex-direction:column;gap:8px">
+    <div style="display:flex;gap:5px">
+      <button class="admin-lang-btn" data-lang="ru" onclick="setAdminLang('ru')" style="flex:1;padding:4px;border-radius:5px;border:1px solid rgba(255,255,255,0.15);background:rgba(201,168,76,0.2);color:var(--gold);font-size:11px;cursor:pointer;font-family:inherit;font-weight:600">РУ</button>
+      <button class="admin-lang-btn" data-lang="en" onclick="setAdminLang('en')" style="flex:1;padding:4px;border-radius:5px;border:1px solid rgba(255,255,255,0.15);background:transparent;color:rgba(255,255,255,0.4);font-size:11px;cursor:pointer;font-family:inherit">EN</button>
+      <button class="admin-lang-btn" data-lang="he" onclick="setAdminLang('he')" style="flex:1;padding:4px;border-radius:5px;border:1px solid rgba(255,255,255,0.15);background:transparent;color:rgba(255,255,255,0.4);font-size:11px;cursor:pointer;font-family:inherit">עב</button>
+      <span onclick="showLogin()" style="margin-left:auto;cursor:pointer;color:rgba(255,255,255,0.35);font-size:14px;padding:4px" title="Выйти">⏻</span>
+    </div>
+    <span style="font-size:10px;color:rgba(255,255,255,0.2)">Beit CRM © 2026</span>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <header class="topbar">
+    <span class="topbar-title" id="topbar-title">Дашборд</span>
+    <div class="topbar-right">
+      <span style="font-size:12px;color:var(--text-muted)" id="admin-topbar-name">—</span>
+      <div class="avatar" style="background:var(--gold-pale);color:#7A5A10" id="admin-topbar-av">—</div>
+    </div>
+  </header>
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-val" id="stat-agents">—</div>
+        <div class="stat-lbl" id="stat-lbl-agents">Агентов</div>
+        <div class="stat-delta delta-up" id="stat-agents-d"></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="stat-props">—</div>
+        <div class="stat-lbl" id="stat-lbl-props">Объектов</div>
+        <div class="stat-delta delta-up" id="stat-props-d"></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="stat-active">—</div>
+        <div class="stat-lbl" id="stat-lbl-active">Активных объектов</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="stat-cities">—</div>
+        <div class="stat-lbl" id="stat-lbl-cities">Городов</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title" id="dash-title-agents">Последние агенты</span>
+        <button class="btn btn-primary btn-sm" id="dash-btn-agents" onclick="navigate('agents')">Все агенты →</button>
+      </div>
+      <table>
+        <thead><tr>
+          <th id="th-d-agent">Агент</th><th id="th-d-company">Компания</th><th id="th-d-phone">Телефон</th><th id="th-d-status">Статус</th><th></th>
+        </tr></thead>
+        <tbody id="dash-agents-tbody">
+          <tr><td colspan="5" class="empty">Загрузка...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title" id="dash-title-props">Последние объекты</span>
+        <button class="btn btn-primary btn-sm" id="dash-btn-props" onclick="navigate('properties')">Все объекты →</button>
+      </div>
+      <table>
+        <thead><tr>
+          <th id="th-d-addr">Адрес</th><th id="th-d-deal">Тип сделки</th><th id="th-d-price">Цена</th><th id="th-d-rooms">Комн.</th><th id="th-d-pstatus">Статус</th><th></th>
+        </tr></thead>
+        <tbody id="dash-props-tbody">
+          <tr><td colspan="6" class="empty">Загрузка...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- AGENTS -->
+  <div class="page" id="page-agents">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Агенты <span id="agents-count" style="color:var(--text-muted);font-weight:400"></span></span>
+        <div class="card-tools">
+          <input class="search-input" id="agents-search" placeholder="Поиск по имени, email..." placeholder="Поиск по имени, email..." oninput="filterAgents()">
+          <button class="btn btn-gold" id="btn-add-agent" onclick="openAgentModal()">+ Добавить агента</button>
+        </div>
+      </div>
+      <table>
+        <thead><tr>
+          <th id="th-a-agent">Агент</th><th id="th-a-company">Компания</th><th id="th-a-phone">Телефон</th><th id="th-a-role">Роль</th><th id="th-a-exp">Опыт</th><th id="th-a-status">Статус</th><th></th>
+        </tr></thead>
+        <tbody id="agents-tbody">
+          <tr><td colspan="7" class="empty">Загрузка...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- PROPERTIES -->
+  <div class="page" id="page-properties">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Объекты <span id="props-count" style="color:var(--text-muted);font-weight:400"></span></span>
+        <div class="card-tools">
+          <input class="search-input" id="props-search" placeholder="Адрес, город, р-н..." placeholder="Адрес, город, р-н..." oninput="filterProps()">
+          <button class="btn btn-outline" id="btn-import-yad2" onclick="openYad2Modal()">🔗 Добавить по ссылке</button>
+          <button class="btn btn-gold" id="btn-add-prop" onclick="openPropertyModal()">+ Добавить объект</button>
+        </div>
+      </div>
+      <div style="padding:12px 20px;border-bottom:1px solid var(--gray-border)">
+        <div class="filters" id="props-filters">
+          <button class="chip active" id="filter-all" onclick="setDealFilter('',this)">Все</button>
+          <button class="chip" id="filter-sale" onclick="setDealFilter('sale',this)">Продажа</button>
+          <button class="chip" id="filter-rent" onclick="setDealFilter('rent',this)">Аренда</button>
+          <button class="chip" id="filter-active" onclick="setStatusFilter('active',this)">Активные</button>
+          <button class="chip" id="filter-sold" onclick="setStatusFilter('sold',this)">Проданные</button>
+          <button class="chip" id="adv-filters-toggle" style="margin-inline-start:auto" onclick="toggleAdvFilters()">⚙ <span id="lbl-adv-filters">Фильтры</span></button>
+        </div>
+        <div id="adv-filters-panel" style="display:none;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:12px">
+          <div>
+            <label class="filter-lbl" id="lbl-adv-city">Город</label>
+            <select id="adv-city" class="form-control" onchange="setAdvCity(this.value)"><option value="">—</option></select>
+          </div>
+          <div>
+            <label class="filter-lbl" id="lbl-adv-type">Тип</label>
+            <select id="adv-type" class="form-control" onchange="setAdvType(this.value)"><option value="">—</option></select>
+          </div>
+          <div>
+            <label class="filter-lbl" id="lbl-adv-rooms">Комнат от</label>
+            <input id="adv-rooms" class="form-control" type="number" min="0" step="0.5" placeholder="0" oninput="onAdvNum('advRoomsMin',this.value)">
+          </div>
+          <div>
+            <label class="filter-lbl" id="lbl-adv-price-min">Цена от, ₪</label>
+            <input id="adv-price-min" class="form-control" type="number" min="0" step="1000" placeholder="0" oninput="onAdvNum('advPriceMin',this.value)">
+          </div>
+          <div>
+            <label class="filter-lbl" id="lbl-adv-price-max">Цена до, ₪</label>
+            <input id="adv-price-max" class="form-control" type="number" min="0" step="1000" placeholder="∞" oninput="onAdvNum('advPriceMax',this.value)">
+          </div>
+          <div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+            <div id="adv-feature-chips" style="display:flex;flex-wrap:wrap;gap:8px">
+              <button class="chip" id="advf-exclusive" onclick="toggleAdvFeature('is_exclusive',this)">Эксклюзив</button>
+              <button class="chip" id="advf-mamad" onclick="toggleAdvFeature('has_mamad',this)">Мамад</button>
+              <button class="chip" id="advf-parking" onclick="toggleAdvFeature('has_parking',this)">Парковка</button>
+              <button class="chip" id="advf-elevator" onclick="toggleAdvFeature('has_elevator',this)">Лифт</button>
+            </div>
+            <button class="chip" id="adv-reset" style="margin-inline-start:auto" onclick="resetAdvFilters()">Сбросить</button>
+          </div>
+        </div>
+      </div>
+      <table>
+        <thead><tr>
+          <th id="th-p-addr">Адрес</th><th id="th-p-city">Город</th><th id="th-p-agent">Агент</th><th id="th-p-deal">Сделка</th><th id="th-p-price">Цена ₪</th><th id="th-p-rooms">Комн.</th><th id="th-p-area">м²</th><th id="th-p-status">Статус</th><th></th>
+        </tr></thead>
+        <tbody id="props-tbody">
+          <tr><td colspan="9" class="empty">Загрузка...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- LEASES -->
+  <!-- LEADS -->
+  <div class="page" id="page-leads">
+    <div class="stats-grid" style="margin-bottom:20px">
+      <div class="stat-card">
+        <div class="stat-val" id="lead-stat-total">—</div>
+        <div class="stat-lbl" id="lead-stat-total-lbl">Всего лидов</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="lead-stat-new">—</div>
+        <div class="stat-lbl" id="lead-stat-new-lbl">Новые</div>
+      </div>
+      <div class="stat-card" style="cursor:pointer" onclick="setLeadSpecial('unaccepted')">
+        <div class="stat-val" id="lead-stat-unacc" style="color:var(--danger,#c0392b)">—</div>
+        <div class="stat-lbl" id="lead-stat-unacc-lbl">Непринятые</div>
+      </div>
+      <div class="stat-card" style="cursor:pointer" onclick="setLeadSpecial('overdue')">
+        <div class="stat-val" id="lead-stat-overdue" style="color:var(--danger,#c0392b)">—</div>
+        <div class="stat-lbl" id="lead-stat-overdue-lbl">Просроченные</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title" id="leads-title">Лиды <span id="leads-count" style="color:var(--text-muted);font-weight:400"></span></span>
+        <div class="card-tools">
+          <input class="search-input" id="leads-pg-search" placeholder="Имя, телефон, email..." oninput="filterLeadsPage()">
+          <button class="btn btn-gold btn-sm" id="lead-add-btn" onclick="openLeadModal()">+ Лид</button>
+        </div>
+      </div>
+      <div style="padding:12px 20px;border-bottom:1px solid var(--gray-border);display:flex;flex-wrap:wrap;gap:16px;align-items:center">
+        <div class="filters" id="leads-status-filters">
+          <button class="chip active" onclick="setLeadFilter('status','',this)" id="ldf-all">Все</button>
+          <button class="chip" onclick="setLeadFilter('status','new',this)" id="ldf-new">Новые</button>
+          <button class="chip" onclick="setLeadFilter('status','accepted',this)" id="ldf-accepted">Принятые</button>
+          <button class="chip" onclick="setLeadFilter('status','in_progress',this)" id="ldf-inprogress">В работе</button>
+          <button class="chip" onclick="setLeadFilter('status','waiting',this)" id="ldf-waiting">Ожидание</button>
+          <button class="chip" onclick="setLeadFilter('status','closed',this)" id="ldf-closed">Закрытые</button>
+        </div>
+        <select class="form-control" id="lead-filter-source" style="width:auto;min-width:150px" onchange="loadLeadsPage()">
+          <option value="">Все источники</option>
+        </select>
+        <select class="form-control" id="lead-filter-qual" style="width:auto;min-width:160px" onchange="loadLeadsPage()">
+          <option value="">Вся квалификация</option>
+          <option value="actual">Актуальный</option>
+          <option value="perspective">Перспективный</option>
+          <option value="unqualified">Неквалифиц.</option>
+        </select>
+        <select class="form-control" id="lead-filter-agent" style="width:auto;min-width:160px" onchange="loadLeadsPage()">
+          <option value="">Все ответственные</option>
+        </select>
+      </div>
+      <table>
+        <thead><tr>
+          <th id="th-ld-name">Имя</th><th id="th-ld-contact">Контакт</th><th id="th-ld-source">Источник</th>
+          <th id="th-ld-status">Статус</th><th id="th-ld-qual">Квалификация</th>
+          <th id="th-ld-agent">Ответственный</th><th id="th-ld-date">Создан</th><th></th>
+        </tr></thead>
+        <tbody id="leads-pg-tbody">
+          <tr><td colspan="8" class="empty">Загрузка...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- CLIENTS -->
+  <div class="page" id="page-clients">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title" id="clients-title">Клиенты <span id="clients-count" style="color:var(--text-muted);font-weight:400"></span></span>
+        <div class="card-tools">
+          <input class="search-input" id="clients-search" placeholder="Имя, телефон, email..." oninput="filterClientsAdm()">
+          <button class="btn btn-gold btn-sm" onclick="openClientAdm()">+ Клиент</button>
+        </div>
+      </div>
+      <div style="padding:12px 20px;border-bottom:1px solid var(--gray-border)">
+        <div class="filters" id="clients-filters">
+          <button class="chip active" onclick="setClientAdmFilter('',this)">Все</button>
+          <button class="chip" onclick="setClientAdmFilter('buyer',this)">Покупатели</button>
+          <button class="chip" onclick="setClientAdmFilter('renter',this)">Арендаторы</button>
+          <button class="chip" onclick="setClientAdmFilter('seller',this)">Продавцы</button>
+        </div>
+      </div>
+      <table>
+        <thead><tr>
+          <th>Имя</th><th>Телефон</th><th>Email</th><th>Тип</th><th>Агент</th><th></th>
+        </tr></thead>
+        <tbody id="clients-adm-tbody">
+          <tr><td colspan="6" class="empty">Загрузка...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="page" id="page-leases">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title" id="leases-title">Договоры <span id="leases-count" style="color:var(--text-muted);font-weight:400"></span></span>
+        <div class="card-tools">
+          <input class="search-input" id="leases-search" placeholder="Адрес, имя, телефон..." oninput="filterLeases()">
+        </div>
+      </div>
+      <div style="padding:12px 20px;border-bottom:1px solid var(--gray-border)">
+        <div class="filters" id="leases-filters">
+          <button class="chip active" id="lfilter-all" onclick="setLeaseFilter('',this)">Все</button>
+          <button class="chip" id="lfilter-active" onclick="setLeaseFilter('active',this)">Активные</button>
+          <button class="chip" id="lfilter-archived" onclick="setLeaseFilter('archived',this)">Архив</button>
+        </div>
+      </div>
+      <table>
+        <thead><tr>
+          <th id="th-l-addr">Адрес</th><th id="th-l-tenant">Арендатор</th><th id="th-l-landlord">Арендодатель</th><th id="th-l-price">Аренда ₪</th><th id="th-l-period">Период</th><th id="th-l-status">Статус</th><th id="th-l-contract">Договор</th>
+        </tr></thead>
+        <tbody id="leases-tbody">
+          <tr><td colspan="7" class="empty">Загрузка...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="page" id="page-settings">
+    <div class="card" style="max-width:680px">
+      <div class="card-header">
+        <span class="card-title" id="settings-title">Настройки системы</span>
+      </div>
+      <div style="padding:8px 22px">
+        <div class="set-row">
+          <div>
+            <div class="set-name" id="set-shared-props-lbl">Общие объекты для всех агентов</div>
+            <div class="set-desc" id="set-shared-props-desc">Если включено — все агенты видят все объекты.</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="set-shared-props"><span class="slider"></span></label>
+        </div>
+        <div class="set-row">
+          <div>
+            <div class="set-name" id="set-shared-clients-lbl">Общие клиенты для всех агентов</div>
+            <div class="set-desc" id="set-shared-clients-desc">Если включено — все агенты видят всех клиентов; иначе — только своих.</div>
+          </div>
+          <label class="switch"><input type="checkbox" id="set-shared-clients"><span class="slider"></span></label>
+        </div>
+        <div class="set-row" style="border-bottom:none">
+          <div>
+            <div class="set-name" id="set-bday-lbl">Напоминать о дне рождения за</div>
+            <div class="set-desc" id="set-bday-desc">За столько дней до ДР у агента появится задача «Подготовиться к поздравлению клиента». В сам день — «Поздравить с Днём рождения».</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+            <input class="form-control" id="set-bday-days" type="number" min="0" max="90" style="width:80px" value="7">
+            <span id="set-days-suffix">дн.</span>
+          </div>
+        </div>
+      </div>
+      <div style="padding:16px 22px;border-top:1px solid var(--gray-border);display:flex;justify-content:flex-end">
+        <button class="btn btn-gold" id="settings-save" onclick="saveSettings()">Сохранить</button>
+      </div>
+    </div>
+
+    <!-- ── Пороги авто-задач по лидам ─────────────────────────────────────── -->
+    <div class="card" style="max-width:680px;margin-top:22px">
+      <div class="card-header">
+        <span class="card-title" id="leadset-title">Авто-задачи по лидам</span>
+      </div>
+      <div style="padding:8px 22px">
+        <div class="set-row">
+          <div>
+            <div class="set-name" id="set-unacc-lbl">Непринятый лид — через</div>
+            <div class="set-desc" id="set-unacc-desc">Если новый лид не принят в работу за столько часов — ответственному ставится задача.</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+            <input class="form-control" id="set-lead-unacc" type="number" min="0" max="240" style="width:80px">
+            <span id="set-unacc-suffix">ч.</span>
+          </div>
+        </div>
+        <div class="set-row">
+          <div>
+            <div class="set-name" id="set-overdue-lbl">Просроченный лид — без активности</div>
+            <div class="set-desc" id="set-overdue-desc">Если по лиду в работе нет активности столько дней — ставится задача «связаться».</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+            <input class="form-control" id="set-lead-overdue" type="number" min="0" max="90" style="width:80px">
+            <span id="set-overdue-suffix">дн.</span>
+          </div>
+        </div>
+        <div class="set-row">
+          <div>
+            <div class="set-name" id="set-showrem-lbl">Напоминание о показе — за</div>
+            <div class="set-desc" id="set-showrem-desc">За столько часов до показа агенту ставится напоминание.</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+            <input class="form-control" id="set-show-rem" type="number" min="0" max="72" style="width:80px">
+            <span id="set-showrem-suffix">ч.</span>
+          </div>
+        </div>
+        <div class="set-row">
+          <div>
+            <div class="set-name" id="set-leaserem-lbl">Окончание аренды — за</div>
+            <div class="set-desc" id="set-leaserem-desc">За столько дней до конца договора ставится задача-напоминание.</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+            <input class="form-control" id="set-lease-rem" type="number" min="0" max="180" style="width:80px">
+            <span id="set-leaserem-suffix">дн.</span>
+          </div>
+        </div>
+        <div class="set-row" style="border-bottom:none">
+          <div>
+            <div class="set-name" id="set-eventrem-lbl">Напоминание о событии — за</div>
+            <div class="set-desc" id="set-eventrem-desc">За столько дней до даты будущего события (из 1С) ответственному ставится напоминание «Скоро событие».</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+            <input class="form-control" id="set-event-rem" type="number" min="0" max="90" style="width:80px">
+            <span id="set-eventrem-suffix">дн.</span>
+          </div>
+        </div>
+      </div>
+      <div style="padding:16px 22px;border-top:1px solid var(--gray-border);display:flex;justify-content:flex-end">
+        <button class="btn btn-gold" id="leadset-save" onclick="saveSettings()">Сохранить</button>
+      </div>
+    </div>
+
+    <!-- ── SMTP settings ─────────────────────────────────────────────────── -->
+    <div class="card" style="max-width:680px;margin-top:22px">
+      <div class="card-header">
+        <span class="card-title" id="smtp-title">SMTP — отправка писем</span>
+      </div>
+      <div style="padding:16px 22px">
+        <div class="set-desc" id="smtp-desc" style="margin-bottom:16px">
+          Настройки почтового сервера для восстановления пароля и уведомлений.
+          Если не заполнено — ссылка сброса пишется в лог сервера.
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+          <div class="form-group" style="grid-column:1 / -1">
+            <label id="lbl-smtp-host">SMTP-сервер (host)</label>
+            <input class="form-control" id="smtp-host" type="text" placeholder="mail.digitalev.cloud">
+          </div>
+          <div class="form-group">
+            <label id="lbl-smtp-port">Порт</label>
+            <input class="form-control" id="smtp-port" type="number" min="1" max="65535" placeholder="587">
+          </div>
+          <div class="form-group">
+            <label id="lbl-smtp-user">Пользователь (логин)</label>
+            <input class="form-control" id="smtp-user" type="text" placeholder="no-reply@digitalev.cloud" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label id="lbl-smtp-pass">Пароль</label>
+            <input class="form-control" id="smtp-pass" type="password" placeholder="••••••••" autocomplete="new-password">
+          </div>
+          <div class="form-group">
+            <label id="lbl-smtp-from">Адрес отправителя (From)</label>
+            <input class="form-control" id="smtp-from" type="email" placeholder="no-reply@digitalev.cloud">
+          </div>
+          <div class="form-group">
+            <label id="lbl-smtp-fromname">Имя отправителя</label>
+            <input class="form-control" id="smtp-fromname" type="text" placeholder="Beit CRM">
+          </div>
+        </div>
+        <div style="display:flex;gap:24px;margin-top:14px;flex-wrap:wrap">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <input type="checkbox" id="smtp-tls"><span id="lbl-smtp-tls">STARTTLS (порт 587)</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+            <input type="checkbox" id="smtp-ssl"><span id="lbl-smtp-ssl">SSL/TLS (порт 465)</span>
+          </label>
+        </div>
+
+        <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--gray-border)">
+          <label id="lbl-smtp-test">Проверка — отправить тестовое письмо</label>
+          <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap">
+            <input class="form-control" id="smtp-test-to" type="email" placeholder="you@example.com" style="flex:1;min-width:220px">
+            <button class="btn btn-outline" id="smtp-test-btn" onclick="testSmtp()">Отправить тест</button>
+          </div>
+        </div>
+      </div>
+      <div style="padding:16px 22px;border-top:1px solid var(--gray-border);display:flex;justify-content:flex-end">
+        <button class="btn btn-gold" id="smtp-save" onclick="saveSmtp()">Сохранить SMTP</button>
+      </div>
+    </div>
+  </div>
+</div><!-- /.main -->
+
+
+<!-- MODAL: CLIENT (admin) -->
+<div class="overlay" id="modal-client-adm">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header">
+      <span class="modal-title" id="cadm-title">Новый клиент</span>
+      <button class="modal-close" onclick="closeModal('modal-client-adm')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="cadm-id">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="form-group" style="grid-column:1 / -1">
+          <label>Имя *</label>
+          <input class="form-control" id="cadm-name" type="text">
+        </div>
+        <div class="form-group">
+          <label id="lbl-cadm-phone">Телефон (основной)</label>
+          <input class="form-control" id="cadm-phone" type="text">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input class="form-control" id="cadm-email" type="email">
+        </div>
+        <div class="form-group span2">
+          <label id="lbl-cadm-phones">Доп. телефоны (через запятую)</label>
+          <input class="form-control" id="cadm-phones" type="text" placeholder="+972 ..., +972 ...">
+        </div>
+        <div class="form-group">
+          <label>Тип *</label>
+          <select class="form-control" id="cadm-type">
+            <option value="buyer">Покупатель</option>
+            <option value="renter">Арендатор</option>
+            <option value="seller">Продавец</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Ответственный агент</label>
+          <select class="form-control" id="cadm-agent"><option value="">— Администратор —</option></select>
+        </div>
+        <div class="form-group">
+          <label>Бюджет макс, ₪</label>
+          <input class="form-control" id="cadm-budget" type="number" min="0">
+        </div>
+        <div class="form-group">
+          <label>Комнат</label>
+          <input class="form-control" id="cadm-rooms" type="number" min="0" step="0.5">
+        </div>
+        <div class="form-group">
+          <label>Город</label>
+          <input class="form-control" id="cadm-city" type="text">
+        </div>
+        <div class="form-group">
+          <label>Дата рождения</label>
+          <input class="form-control" id="cadm-birth" type="date">
+        </div>
+        <div class="form-group" style="grid-column:1 / -1">
+          <label>Заметки</label>
+          <textarea class="form-control" id="cadm-notes" rows="2"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer" style="display:flex;justify-content:space-between;align-items:center">
+      <button class="btn btn-outline btn-sm" id="cadm-delete" onclick="deleteClientAdm()" style="color:var(--danger,#c0392b)">Удалить</button>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-outline" onclick="closeModal('modal-client-adm')">Отмена</button>
+        <button class="btn btn-gold" onclick="saveClientAdm()">Сохранить</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: LEAD -->
+<div class="overlay" id="modal-lead">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header">
+      <span class="modal-title" id="lead-modal-title">Лид</span>
+      <button class="modal-close" onclick="closeModal('modal-lead')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="lead-id">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="form-group">
+          <label id="lbl-lead-name">Имя</label>
+          <input class="form-control" id="lead-name" type="text">
+        </div>
+        <div class="form-group">
+          <label id="lbl-lead-phone">Телефон</label>
+          <input class="form-control" id="lead-phone" type="text">
+        </div>
+        <div class="form-group">
+          <label id="lbl-lead-email">Email</label>
+          <input class="form-control" id="lead-email" type="email">
+        </div>
+        <div class="form-group">
+          <label id="lbl-lead-source">Источник</label>
+          <select class="form-control" id="lead-source"></select>
+        </div>
+        <div class="form-group">
+          <label id="lbl-lead-status">Статус</label>
+          <select class="form-control" id="lead-status">
+            <option value="new">Новый</option>
+            <option value="accepted">Принят</option>
+            <option value="in_progress">В работе</option>
+            <option value="waiting">Ожидание</option>
+            <option value="closed">Закрыт</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label id="lbl-lead-qual">Квалификация</label>
+          <select class="form-control" id="lead-qual">
+            <option value="">—</option>
+            <option value="actual">Актуальный</option>
+            <option value="perspective">Перспективный</option>
+            <option value="unqualified">Неквалифицированный</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label id="lbl-lead-agent">Ответственный</label>
+          <select class="form-control" id="lead-agent"></select>
+        </div>
+        <div class="form-group">
+          <label id="lbl-lead-outcome">Итог</label>
+          <select class="form-control" id="lead-outcome">
+            <option value="">—</option>
+            <option value="deal">Сделка</option>
+            <option value="client_refused">Клиент отказался</option>
+            <option value="not_suitable">Не подошло</option>
+            <option value="duplicate">Дубль</option>
+            <option value="no_answer">Нет ответа</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label id="lbl-lead-campaign">Рекл. кампания</label>
+          <input class="form-control" id="lead-campaign" type="text">
+        </div>
+        <div class="form-group" style="grid-column:1 / -1">
+          <label id="lbl-lead-notes">Заметки</label>
+          <textarea class="form-control" id="lead-notes" rows="2"></textarea>
+        </div>
+      </div>
+
+      <!-- История общения -->
+      <div id="lead-comments-wrap" style="margin-top:18px;border-top:1px solid var(--gray-border);padding-top:14px">
+        <div class="set-name" id="lead-comments-title" style="margin-bottom:10px">История общения</div>
+        <div id="lead-comments-list" style="display:flex;flex-direction:column;gap:8px;max-height:220px;overflow:auto"></div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <input class="form-control" id="lead-comment-input" placeholder="Добавить комментарий..." style="flex:1" onkeydown="if(event.key==='Enter')addLeadComment()">
+          <button class="btn btn-outline" id="lead-comment-btn" onclick="addLeadComment()">Добавить</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer" style="display:flex;justify-content:space-between;align-items:center">
+      <button class="btn btn-outline btn-sm" id="lead-delete-btn" onclick="deleteLead()" style="color:var(--danger,#c0392b)">Удалить</button>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-outline" onclick="closeModal('modal-lead')" id="lead-cancel-btn">Отмена</button>
+        <button class="btn btn-gold" onclick="saveLead()" id="lead-save-btn">Сохранить</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: AGENT -->
+<div class="overlay" id="modal-yad2">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header">
+      <span class="modal-title" id="yad2-modal-title">Добавить по ссылке (Yad2)</span>
+      <button class="modal-close" onclick="closeModal('modal-yad2')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label id="lbl-yad2-url">Ссылки на объявления Yad2 *</label>
+        <textarea class="form-control" id="yad2-url" rows="6"
+          placeholder="https://www.yad2.co.il/...&#10;https://www.yad2.co.il/...&#10;(по одной ссылке в строке)"
+          style="resize:vertical;font-size:13px"></textarea>
+      </div>
+      <div class="form-group" style="margin-top:12px">
+        <label id="lbl-yad2-owner">Владелец (клиент) — необязательно</label>
+        <div style="position:relative">
+          <input class="form-control" id="y-owner-input" placeholder="Поиск клиента по имени/телефону..." autocomplete="off"
+            oninput="ownerSearch('y-owner', this.value)" onblur="ownerBlur('y-owner')">
+          <input type="hidden" id="y-owner-id">
+          <div id="y-owner-dd" style="display:none;position:absolute;z-index:60;left:0;right:0;background:#fff;border:1px solid var(--gray-border);border-radius:8px;max-height:220px;overflow:auto;box-shadow:0 6px 18px rgba(0,0,0,.14)"></div>
+        </div>
+        <span style="font-size:11px;color:var(--text-muted);margin-top:3px">Если задан — проставится всем импортируемым объектам из списка.</span>
+      </div>
+      <p id="yad2-hint" style="margin:10px 0 0;color:var(--text-muted);font-size:12px;line-height:1.5">
+        Вставьте одну или несколько ссылок с Yad2 (по одной в строке — например, скопированных из избранного). Каждая будет импортирована по очереди; адрес, город, цена, комнаты и фото подставятся автоматически. После импорта проверьте объекты.
+      </p>
+
+      <details style="margin-top:14px;border-top:1px solid var(--gray-border);padding-top:12px">
+        <summary style="cursor:pointer;font-weight:600;color:var(--navy)">Если по ссылке не грузится (защита Yad2) — импорт через браузер</summary>
+        <div style="font-size:12px;color:var(--text-muted);line-height:1.6;margin-top:8px">
+          Yad2 блокирует серверную загрузку. Обход: один раз добавьте закладку-букмарклет, затем открывайте объявление в браузере и жмите её.
+          <ol style="margin:8px 0;padding-left:18px">
+            <li>Создайте закладку в браузере, в поле «адрес/URL» вставьте код ниже (целиком, начинается с <code>javascript:</code>).</li>
+            <li>Откройте объявление на Yad2, дождитесь полной загрузки, нажмите эту закладку — HTML страницы скопируется.</li>
+            <li>Вставьте его в поле ниже и нажмите «Импортировать».</li>
+          </ol>
+          <textarea readonly onclick="this.select()" style="width:100%;height:56px;font-family:monospace;font-size:11px;resize:vertical">javascript:(function(){try{var h=document.documentElement.outerHTML;navigator.clipboard.writeText(h).then(function(){alert('Yad2: HTML скопирован ('+h.length+' симв.). Вставьте в CRM.');},function(){window.prompt('Скопируйте (Ctrl+C):',h);});}catch(e){alert('Ошибка: '+e);}})();</textarea>
+        </div>
+        <div class="form-group" style="margin-top:10px">
+          <label id="lbl-yad2-html">HTML страницы объявления (из букмарклета)</label>
+          <textarea class="form-control" id="yad2-html" rows="4" placeholder="Вставьте сюда HTML, скопированный букмарклетом (один объект)" style="resize:vertical;font-size:11px;font-family:monospace"></textarea>
+        </div>
+      </details>
+      <div id="yad2-progress" style="display:none;margin-top:12px;color:var(--text-muted);font-size:13px"></div>
+      <div id="yad2-error" style="display:none;margin-top:12px;padding:10px 12px;background:var(--red-bg);border-radius:8px;color:var(--red);font-size:13px"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="yad2-btn-cancel" onclick="closeModal('modal-yad2')">Отмена</button>
+      <button class="btn btn-gold" id="yad2-btn-import" onclick="importYad2()">Импортировать</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="modal-agent">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="agent-modal-title">Новый агент</span>
+      <button class="modal-close" onclick="closeModal('modal-agent')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label id="lbl-a-name">Имя *</label>
+          <input class="form-control" id="a-name" placeholder="Имя Фамилия">
+        </div>
+        <div class="form-group">
+          <label id="lbl-a-email">Email *</label>
+          <input class="form-control" id="a-email" type="email" placeholder="agent@digitalev.cloud">
+        </div>
+        <div class="form-group">
+          <label id="lbl-a-phone">Телефон</label>
+          <input class="form-control" id="a-phone" placeholder="073-000-0000">
+        </div>
+        <div class="form-group">
+          <label id="lbl-a-company">Компания</label>
+          <input class="form-control" id="a-company" value="Beit CRM">
+        </div>
+        <div class="form-group">
+          <label id="lbl-a-role">Роль</label>
+          <select class="form-control" id="a-role">
+            <option value="agent">Агент</option>
+            <option value="manager">Менеджер</option>
+            <option value="admin">Администратор</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label id="lbl-a-exp">Стаж (лет)</label>
+          <input class="form-control" id="a-exp" type="number" min="0" placeholder="5">
+        </div>
+        <div class="form-group span2" id="a-password-group">
+          <label id="lbl-a-pass">Пароль *</label>
+          <input class="form-control" id="a-password" type="password" placeholder="Минимум 8 символов">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="agent-btn-cancel" onclick="closeModal('modal-agent')">Отмена</button>
+      <button class="btn btn-gold" id="agent-btn-save" onclick="saveAgent()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: PROPERTY -->
+<div class="overlay" id="modal-property">
+  <div class="modal" id="modal-property-box" style="max-width:680px">
+    <div class="modal-header">
+      <span class="modal-title" id="prop-modal-title">Новый объект</span>
+      <div style="display:flex;align-items:center;gap:4px">
+        <button class="modal-close" id="prop-fs-btn" onclick="togglePropFullscreen()" title="На весь экран" style="font-size:16px">⤢</button>
+        <button class="modal-close" onclick="closeModal('modal-property')">✕</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+
+        <div class="section-divider" id="sec-basic">Основное</div>
+
+        <div class="form-group span2">
+          <label id="lbl-p-title">Название / заголовок *</label>
+          <input class="form-control" id="p-title" placeholder="Дуплекс в центре Рехово">
+        </div>
+        <div class="form-group">
+          <label id="lbl-p-deal">Тип сделки *</label>
+          <select class="form-control" id="p-deal-type">
+            <option value="sale">Продажа</option>
+            <option value="rent">Аренда</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label id="lbl-p-type">Тип объекта</label>
+          <select class="form-control" id="p-property-type">
+            <option value="apartment">Квартира</option>
+            <option value="duplex">Дуплекс</option>
+            <option value="garden_apt">Квартира с садом</option>
+            <option value="penthouse">Пентхаус</option>
+            <option value="rooftop">Крышная</option>
+            <option value="cottage">Коттедж</option>
+            <option value="villa">Вилла</option>
+            <option value="studio">Студия</option>
+            <option value="commercial">Коммерческая</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label id="lbl-p-agent">Агент</label>
+          <select class="form-control" id="p-agent-id">
+            <option value="">— Не назначен —</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label id="lbl-p-owner">Владелец (клиент)</label>
+          <div style="position:relative">
+            <input class="form-control" id="p-owner-input" placeholder="Поиск клиента по имени/телефону..." autocomplete="off"
+              oninput="ownerSearch('p-owner', this.value)" onblur="ownerBlur('p-owner')">
+            <input type="hidden" id="p-owner-id">
+            <div id="p-owner-dd" style="display:none;position:absolute;z-index:60;left:0;right:0;background:#fff;border:1px solid var(--gray-border);border-radius:8px;max-height:220px;overflow:auto;box-shadow:0 6px 18px rgba(0,0,0,.14)"></div>
+          </div>
+          <span style="font-size:11px;color:var(--text-muted);margin-top:3px">Чтобы очистить — удалите текст в поле.</span>
+        </div>
+        <div class="form-group">
+          <label id="lbl-p-status">Статус</label>
+          <select class="form-control" id="p-status">
+            <option value="active">Активный</option>
+            <option value="sold">Продан</option>
+            <option value="rented">Сдан</option>
+            <option value="off_market">Снят</option>
+          </select>
+        </div>
+        <div class="form-group span2">
+          <label id="lbl-p-guid">EvErp ID</label>
+          <input class="form-control" id="p-guid" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+            style="font-family:monospace;font-size:12px;letter-spacing:0.3px">
+          <span style="font-size:11px;color:var(--text-muted);margin-top:3px">Уникальный идентификатор объекта из evERP (GUID).</span>
+        </div>
+
+        <div class="section-divider" id="sec-address">Адрес</div>
+
+        <div class="form-group span2">
+          <label id="lbl-p-addr-en">Адрес (EN) *</label>
+          <input class="form-control" id="p-address" placeholder="Weizmann St 115">
+        </div>
+        <div class="form-group">
+          <label id="lbl-p-addr-ru">Адрес (RU)</label>
+          <input class="form-control" id="p-address-ru" placeholder="ул. Вайцман 115">
+        </div>
+        <div class="form-group">
+          <label id="lbl-p-addr-he">Адрес (HE)</label>
+          <input class="form-control" id="p-address-he" placeholder="רח׳ ויצמן 115" dir="rtl">
+        </div>
+        <div class="form-group">
+          <label id="lbl-p-city-en">Город (EN) *</label>
+          <input class="form-control" id="p-city" placeholder="Nahariya">
+        </div>
+        <div class="form-group">
+          <label id="lbl-p-city-ru">Город (RU)</label>
+          <input class="form-control" id="p-city-ru" placeholder="Нагария">
+        </div>
+        <div class="form-group">
+          <label id="lbl-p-city-he">Город (HE)</label>
+          <input class="form-control" id="p-city-he" placeholder="נהריה" dir="rtl">
+        </div>
+        <div class="form-group">
+          <label id="lbl-p-hood">Район</label>
+          <input class="form-control" id="p-neighborhood" placeholder="Центр">
+        </div>
+
+        <div class="section-divider" id="sec-price">Цена</div>
+
+        <div class="form-group">
+          <label id="lbl-p-price">Цена (₪) *</label>
+          <input class="form-control" id="p-price" type="number" placeholder="1650000">
+        </div>
+        <div class="form-group">
+          <label id="lbl-p-entry">Дата въезда</label>
+          <input class="form-control" id="p-entry-date" placeholder="flexible / немедленно / дата">
+        </div>
+        <div class="form-group">
+          <label id="lbl-p-arnona">Арнона (₪/мес)</label>
+          <input class="form-control" id="p-arnona" type="number" placeholder="1350">
+        </div>
+        <div class="form-group">
+          <label id="lbl-p-vaad">Ваад Байт (₪/мес)</label>
+          <input class="form-control" id="p-vaad" type="number" placeholder="350">
+        </div>
+
+        <div class="section-divider" id="sec-features">Характеристики</div>
+
+        <div class="form-group">
+          <label id="lbl-p-rooms">Комнат</label>
+          <input class="form-control" id="p-rooms" type="number" min="0" step="0.5">
+        </div>
+        <div class="form-group">
+          <label id="lbl-p-baths">Ванных</label>
+          <input class="form-control" id="p-bathrooms" type="number" min="0">
+        </div>
+        <div class="form-group">
+          <label id="lbl-p-area">Площадь (м²)</label>
+          <input class="form-control" id="p-area" type="number">
+        </div>
+        <div class="form-group">
+          <label id="lbl-p-garden">Площадь сада (м²)</label>
+          <input class="form-control" id="p-garden" type="number">
+        </div>
+        <div class="form-group">
+          <label id="lbl-p-floor">Этаж</label>
+          <input class="form-control" id="p-floor" type="number">
+        </div>
+        <div class="form-group">
+          <label id="lbl-p-floors">Этажей в доме</label>
+          <input class="form-control" id="p-floors" type="number">
+        </div>
+        <div class="form-group">
+          <label id="lbl-p-year">Год постройки</label>
+          <input class="form-control" id="p-year" type="number" placeholder="2000">
+        </div>
+        <div class="form-group">
+          <label id="lbl-p-cond">Состояние</label>
+          <select class="form-control" id="p-condition">
+            <option value="">— не указано —</option>
+            <option value="new">Новое</option>
+            <option value="renovated">Отремонтировано</option>
+            <option value="good">Хорошее</option>
+            <option value="requires_renovation">Требует ремонта</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label id="lbl-p-furn">Мебель</label>
+          <select class="form-control" id="p-furniture">
+            <option value="">— не указано —</option>
+            <option value="none">Без мебели</option>
+            <option value="partial">Частично</option>
+            <option value="full">Полностью</option>
+          </select>
+        </div>
+
+        <div class="section-divider" id="sec-amenities">Удобства</div>
+
+        <div class="checkbox-group">
+          <label class="checkbox-item" id="cb-elevator"><input type="checkbox" id="p-elevator"> 🛗 Лифт</label>
+          <label class="checkbox-item" id="cb-parking"><input type="checkbox" id="p-parking"> 🚗 Парковка</label>
+          <label class="checkbox-item" id="cb-storage"><input type="checkbox" id="p-storage"> 📦 Махсан</label>
+          <label class="checkbox-item" id="cb-mamad"><input type="checkbox" id="p-mamad"> 🛡️ Мамад</label>
+          <label class="checkbox-item" id="cb-balcony"><input type="checkbox" id="p-balcony"> 🌿 Балкон</label>
+          <label class="checkbox-item" id="cb-garden"><input type="checkbox" id="p-garden-cb"> 🌳 Сад</label>
+          <label class="checkbox-item" id="cb-ac"><input type="checkbox" id="p-ac"> ❄️ Кондиционер</label>
+          <label class="checkbox-item" id="cb-solar"><input type="checkbox" id="p-solar"> ☀️ Дод Шемеш</label>
+          <label class="checkbox-item" id="cb-pool"><input type="checkbox" id="p-pool"> 🏊 Бассейн</label>
+          <label class="checkbox-item" id="cb-accessible"><input type="checkbox" id="p-accessible"> ♿ Доступность</label>
+          <label class="checkbox-item" id="cb-exclusive"><input type="checkbox" id="p-exclusive"> ⭐ Эксклюзив</label>
+        </div>
+
+        <div class="section-divider" id="sec-desc">Описание</div>
+
+        <div class="form-group span2">
+          <label id="lbl-p-desc">Описание</label>
+          <textarea class="form-control" id="p-desc" rows="4" placeholder="Описание объекта..."></textarea>
+        </div>
+        <div class="form-group span2">
+          <label id="lbl-p-photos">Фото (до 10, первая — главная)</label>
+          <div class="photo-preview" id="photo-preview">
+            <img id="photo-preview-img" alt="">
+            <button type="button" class="pv-nav pv-prev" onclick="photoPreviewNav(-1)">‹</button>
+            <button type="button" class="pv-nav pv-next" onclick="photoPreviewNav(1)">›</button>
+            <span class="pv-ctr" id="photo-preview-ctr"></span>
+            <span class="pv-main" id="photo-preview-main">★</span>
+          </div>
+          <div id="photo-rows"></div>
+          <button type="button" class="btn btn-outline btn-sm" id="photo-add-btn" onclick="addPhotoRow()" style="margin-top:8px">+ Фото</button>
+        </div>
+
+        <div class="section-divider span2" id="sec-marketing">Маркетинг</div>
+        <div class="form-group span2">
+          <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600">
+            <input type="checkbox" id="mk-active" style="width:18px;height:18px"> <span id="lbl-mk-active">Объект активен (работают все выгрузки)</span>
+          </label>
+          <div style="font-size:11px;color:var(--text-muted);margin:4px 0 10px" id="lbl-mk-hint">Если снять — объект не публикуется ни в одном канале, даже если каналы отмечены.</div>
+          <div style="display:flex;flex-direction:column;gap:8px;padding-left:4px" id="mk-channels">
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
+              <input type="checkbox" id="mk-site" style="width:16px;height:16px"> <span id="lbl-mk-site">Сайт</span>
+              <span style="font-size:11px;color:var(--text-muted)" id="lbl-mk-site-api">(API — позже)</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
+              <input type="checkbox" id="mk-facebook" style="width:16px;height:16px"> <span id="lbl-mk-fb">Facebook Marketplace</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
+              <input type="checkbox" id="mk-whatsapp" style="width:16px;height:16px"> <span id="lbl-mk-wa">Каталог WhatsApp</span>
+            </label>
+          </div>
+
+          <div style="margin-top:14px;background:var(--gray-bg);border-radius:8px;padding:10px 12px">
+            <div style="font-size:12px;font-weight:600;color:var(--navy);margin-bottom:8px" id="lbl-feed-title">Ссылки на фиды для каталогов</div>
+            <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">
+              <span style="font-size:12px;width:90px;flex-shrink:0">Facebook:</span>
+              <input class="form-control" id="feed-fb-url" readonly onclick="this.select()" style="font-size:11px;font-family:monospace">
+              <button type="button" class="btn btn-outline btn-sm" onclick="copyFeed('feed-fb-url')" id="btn-copy-fb">Копировать</button>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <span style="font-size:12px;width:90px;flex-shrink:0">WhatsApp:</span>
+              <input class="form-control" id="feed-wa-url" readonly onclick="this.select()" style="font-size:11px;font-family:monospace">
+              <button type="button" class="btn btn-outline btn-sm" onclick="copyFeed('feed-wa-url')" id="btn-copy-wa">Копировать</button>
+            </div>
+            <details style="margin-top:10px">
+              <summary style="cursor:pointer;font-size:12px;color:var(--navy);font-weight:600" id="lbl-feed-how">Как добавить фид в Facebook (Meta Commerce Manager)</summary>
+              <ol style="font-size:12px;color:var(--text-muted);line-height:1.7;margin:8px 0;padding-left:18px">
+                <li id="feed-step-1">Откройте business.facebook.com/commerce и создайте каталог типа «Properties / Home Listings» (для недвижимости).</li>
+                <li id="feed-step-2">В каталоге: Data sources → Add items → Data feed → Use a URL (Scheduled feed).</li>
+                <li id="feed-step-3">Нажмите «Копировать» у Facebook-ссылки выше и вставьте её в поле URL фида.</li>
+                <li id="feed-step-4">Задайте расписание (например, ежедневно), валюту и часовой пояс → Upload.</li>
+                <li id="feed-step-5">Проверьте загрузку во вкладке Diagnostics. Обновления из CRM подтянутся по расписанию.</li>
+                <li id="feed-step-6">В каталог попадают только объекты со статусом «Активен», отмеченным каналом «Facebook Marketplace» и хотя бы одним фото.</li>
+              </ol>
+              <div style="font-size:12px;color:var(--text-muted);line-height:1.6" id="feed-wa-note">Для каталога WhatsApp — тот же путь, но тип каталога «Products» и WhatsApp-ссылка выше.</div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" id="prop-btn-cancel" onclick="closeModal('modal-property')">Отмена</button>
+      <button class="btn btn-gold" id="prop-btn-save" onclick="saveProperty()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span id="toast-msg"></span>
+</div>
+
+<script>
+/* ── ADMIN I18N ──────────────────────────────────────────────────────────── */
+const ADMIN_TRANSLATIONS = {
+  ru: {
+    // Nav
+    nav_dashboard:  'Дашборд',
+    nav_agents:     'Агенты',
+    nav_properties: 'Объекты',
+    // Topbar
+    topbar_admin:   'Администратор',
+    // Stats
+    stat_agents:    'Агентов',
+    stat_props:     'Объектов',
+    stat_active:    'Активных объектов',
+    stat_cities:    'Городов',
+    // Tables
+    col_agent:      'Агент',
+    col_company:    'Компания',
+    col_phone:      'Телефон',
+    col_role:       'Роль',
+    col_exp:        'Опыт',
+    col_status:     'Статус',
+    col_address:    'Адрес',
+    col_city:       'Город',
+    col_deal:       'Сделка',
+    col_price:      'Цена ₪',
+    col_rooms:      'Комн.',
+    col_area:       'м²',
+    // Buttons
+    btn_all_agents: 'Все агенты →',
+    btn_all_props:  'Все объекты →',
+    btn_add_agent:  '+ Добавить агента',
+    btn_add_prop:   '+ Добавить объект',
+    btn_edit:       'Изменить',
+    btn_delete:     'Удалить',
+    btn_save:       'Сохранить',
+    btn_cancel:     'Отмена',
+    btn_deactivate: 'Деакт.',
+    btn_activate:   'Актив.',
+    // Filters
+    filter_all:     'Все',
+    filter_sale:    'Продажа',
+    filter_rent:    'Аренда',
+    filter_active:  'Активные',
+    filter_sold:    'Проданные',
+    // Status
+    status_active:  'Активен',
+    status_inactive:'Неактивен',
+    status_sale:    'Продажа',
+    status_rent:    'Аренда',
+    status_sold:    'Продан',
+    status_rented:  'Сдан',
+    status_off:     'Снят',
+    // Roles
+    role_agent:     'Агент',
+    role_manager:   'Менеджер',
+    role_admin:     'Администратор',
+    // Section titles
+    last_agents:    'Последние агенты',
+    last_props:     'Последние объекты',
+    // Search
+    search_agents:  'Поиск по имени, email...',
+    search_props:   'Адрес, город, р-н...',
+    // Modal titles
+    modal_new_agent:'Новый агент',
+    modal_edit_agent:'Редактировать агента',
+    modal_new_prop: 'Новый объект',
+    modal_edit_prop:'Редактировать объект',
+    // Form labels
+    lbl_name:       'Имя *',
+    lbl_email:      'Email *',
+    lbl_phone:      'Телефон',
+    lbl_company:    'Компания',
+    lbl_role:       'Роль',
+    lbl_exp:        'Стаж (лет)',
+    lbl_password:   'Пароль *',
+    lbl_title:      'Название / заголовок *',
+    lbl_deal_type:  'Тип сделки *',
+    lbl_prop_type:  'Тип объекта',
+    lbl_agent_sel:  'Агент',
+    lbl_status:     'Статус',
+    // Sections
+    sec_basic:      'Основное',
+    sec_address:    'Адрес',
+    sec_price:      'Цена',
+    sec_features:   'Характеристики',
+    sec_amenities:  'Удобства',
+    sec_desc:       'Описание',
+    // Toasts
+    toast_agent_updated: 'Агент обновлён ✓',
+    toast_agent_created: 'Агент создан ✓',
+    toast_agent_deact:   'Агент деактивирован',
+    toast_agent_act:     'Агент активирован',
+    toast_prop_updated:  'Объект обновлён ✓',
+    toast_prop_created:  'Объект создан ✓',
+    toast_prop_deleted:  'Объект удалён',
+    // Empty states
+    empty_agents:   'Агентов нет',
+    empty_agents_f: 'Агентов не найдено',
+    empty_props:    'Объектов не найдено',
+    loading:        'Загрузка...',
+    // Confirm
+    confirm_delete: 'Удалить объект? Это действие необратимо.',
+    err_fill:       'Заполните имя и email',
+    err_session_expired: 'Сессия истекла — войдите снова',
+    nav_leases:     'Договоры',
+    nav_leads:      'Лиды',
+    nav_clients:    'Клиенты',
+    ctype_buyer:    'Покупатель', ctype_renter: 'Арендатор', ctype_seller: 'Продавец',
+    opt_admin:      'Администратор', empty_clients: 'Клиентов нет',
+    client_new:     'Новый клиент', client_saved: 'Клиент сохранён', client_deleted: 'Клиент удалён',
+    client_del_confirm: 'Удалить клиента?', err_client_name: 'Укажите имя',
+    btn_open:       'Открыть',
+    empty_leads2:   'Лидов пока нет',
+    lead_title:     'Лид',
+    lead_new_title: 'Новый лид',
+    lead_saved:     'Лид сохранён',
+    lead_deleted:   'Лид удалён',
+    lead_del_confirm: 'Удалить лид?',
+    lead_no_comments: 'Комментариев пока нет',
+    lead_all_sources: 'Все источники',
+    lead_all_agents:  'Все ответственные',
+    lead_st_new:        'Новый',
+    lead_st_accepted:   'Принят',
+    lead_st_in_progress:'В работе',
+    lead_st_waiting:    'Ожидание',
+    lead_st_closed:     'Закрыт',
+    lead_q_actual:      'Актуальный',
+    lead_q_perspective: 'Перспективный',
+    lead_q_unqualified: 'Неквалифиц.',
+    lead_src_whatsapp:  'WhatsApp',
+    lead_src_telegram:  'Telegram',
+    lead_src_facebook:  'Facebook',
+    lead_src_instagram: 'Instagram',
+    lead_src_site:      'Сайт',
+    lead_src_marketplace:'Маркетплейс',
+    lead_src_yad2:      'Yad2',
+    lead_src_call:      'Звонок',
+    lead_src_referral:  'Рекомендация',
+    lead_src_other:     'Другое',
+    col_l_addr:     'Адрес',
+    col_l_tenant:   'Арендатор',
+    col_l_landlord: 'Арендодатель',
+    col_l_price:    'Аренда ₪',
+    col_l_period:   'Период',
+    col_l_contract: 'Договор',
+    search_leases:  'Адрес, имя, телефон...',
+    lease_archived: 'Архив',
+    lease_open:     'Скан',
+    lease_st_active:   'Активен',
+    lease_st_expired:  'Истёк',
+    lease_st_archived: 'Архив',
+    empty_leases:   'Договоров нет',
+    nav_settings:     'Настройки',
+    settings_title:   'Настройки системы',
+    set_shared_props: 'Общие объекты для всех агентов',
+    set_shared_props_d: 'Если включено — все агенты видят все объекты.',
+    set_shared_clients: 'Общие клиенты для всех агентов',
+    set_shared_clients_d: 'Если включено — все агенты видят всех клиентов; иначе — только своих.',
+    set_bday:         'Напоминать о дне рождения за',
+    set_bday_d:       'За столько дней до ДР появится задача «Подготовиться к поздравлению клиента». В сам день — «Поздравить с Днём рождения».',
+    set_days_suffix:  'дн.',
+    settings_saved:   'Настройки сохранены ✓',
+    smtp_title:       'SMTP — отправка писем',
+    smtp_desc:        'Настройки почтового сервера для восстановления пароля и уведомлений. Если не заполнено — ссылка сброса пишется в лог сервера.',
+    smtp_host:        'SMTP-сервер (host)',
+    smtp_port:        'Порт',
+    smtp_user:        'Пользователь (логин)',
+    smtp_pass:        'Пароль',
+    smtp_pass_saved:  'Пароль сохранён — оставьте пустым, чтобы не менять',
+    smtp_from:        'Адрес отправителя (From)',
+    smtp_fromname:    'Имя отправителя',
+    smtp_tls:         'STARTTLS (порт 587)',
+    smtp_ssl:         'SSL/TLS (порт 465)',
+    smtp_test:        'Проверка — отправить тестовое письмо',
+    smtp_test_btn:    'Отправить тест',
+    smtp_save:        'Сохранить SMTP',
+    smtp_test_ok:     'Тестовое письмо отправлено ✓',
+    smtp_test_bad:    'Введите корректный email для теста',
+    err_fill_prop:  'Заполните заголовок, адрес, город и цену',
+    err_pass:       'Введите пароль',
+    err_prefix:     'Ошибка: ',
+    // Login
+    login_title:    'Admin Panel',
+    login_email:    'Email',
+    login_pass:     'Пароль',
+    login_btn:      'Войти',
+    login_loading:  'Вход...',
+    login_err:      'Неверный email или пароль',
+    // Language
+    lang_label:     'Язык',
+    // Sidebar footer
+    footer:         'Beit CRM © 2026',
+    years_suffix:   ' л.',
+    cb_elevator:    '🛗 Лифт',        cb_parking:     '🚗 Парковка',
+    cb_storage:     '📦 Махсан',       cb_mamad:       '🛡️ Мамад',
+    cb_balcony:     '🌿 Балкон',       cb_garden:      '🌳 Сад',
+    cb_ac:          '❄️ Кондиционер', cb_solar:       '☀️ Дод Шемеш',
+    cb_pool:        '🏊 Бассейн',      cb_accessible:  '♿ Доступность',
+    cb_exclusive:   '⭐ Эксклюзив',
+    opt_not_set:    '— не указано —',
+    opt_sale:       'Продажа',       opt_rent:       'Аренда',
+    filters_btn:    'Фильтры',
+    filter_city_lbl:'Город',         filter_city_all:'Все города',
+    filter_type_lbl:'Тип',           filter_type_all:'Все типы',
+    filter_rooms_lbl:'Комнат от',
+    filter_price_min_lbl:'Цена от, ₪', filter_price_max_lbl:'Цена до, ₪',
+    feat_exclusive: 'Эксклюзив',     feat_mamad:     'Мамад',
+    feat_parking:   'Парковка',      feat_elevator:  'Лифт',
+    filter_reset:   'Сбросить',
+    ptype_apartment:'Квартира',      ptype_duplex:   'Дуплекс',
+    ptype_penthouse:'Пентхаус',      ptype_garden_apt:'Квартира с садом',
+    ptype_house:    'Дом',           ptype_studio:   'Студия',
+    ptype_cottage:  'Коттедж',       ptype_land:     'Участок',
+    ptype_commercial:'Коммерция',    ptype_office:   'Офис',
+    btn_import_yad2:  'Добавить по ссылке',
+    yad2_modal_title: 'Добавить по ссылке (Yad2)',
+    yad2_url_lbl:     'Ссылки на объявления Yad2 *',
+    yad2_hint:        'Вставьте одну или несколько ссылок с Yad2 (по одной в строке — например, из избранного). Каждая импортируется по очереди; адрес, город, цена, комнаты и фото подставятся автоматически.',
+    yad2_done:        'Загружено',
+    yad2_failed:      'Пропущено',
+    yad2_import_btn:  'Импортировать',
+    yad2_importing:   'Импорт…',
+    yad2_ok:          'Объект импортирован',
+    yad2_err_empty:   'Вставьте хотя бы одну ссылку Yad2',
+    yad2_err_generic: 'Не удалось импортировать объект',
+    opt_active:     'Активен',       opt_sold:       'Продан',
+    opt_rented:     'Сдан',          opt_off:        'Снят',
+    opt_apartment:  'Квартира',      opt_duplex:     'Дуплекс',
+    opt_garden_apt: 'Квартира с садом', opt_penthouse:'Пентхаус',
+    opt_rooftop:    'Крышная',       opt_cottage:    'Коттедж',
+    opt_villa:      'Вилла',         opt_studio:     'Студия',
+    opt_commercial: 'Коммерческая',
+    opt_new:        'Новое',         opt_renovated:  'Отремонтировано',
+    opt_good:       'Хорошее',       opt_requires:   'Требует ремонта',
+    opt_furn_none:  'Без мебели',    opt_furn_part:  'Частично',
+    opt_furn_full:  'Полностью',
+    opt_role_agent: 'Агент',         opt_role_mgr:   'Менеджер',
+    opt_role_admin: 'Администратор',
+    lbl_everp_id:   'EvErp ID',
+    lbl_addr_en:    'Адрес (EN) *',    lbl_addr_ru:    'Адрес (RU)',
+    lbl_addr_he:    'Адрес (HE)',      lbl_city_en:    'Город (EN) *',
+    lbl_city_ru:    'Город (RU)',      lbl_city_he:    'Город (HE)',
+    lbl_hood:       'Район',           lbl_price:      'Цена (₪) *',
+    lbl_entry:      'Дата въезда',     lbl_arnona:     'Арнона (₪/мес)',
+    lbl_vaad:       'Ваад Байт',       lbl_rooms:      'Комнат',
+    lbl_baths:      'Ванных',          lbl_area:       'Площадь (м²)',
+    lbl_garden:     'Площадь сада',    lbl_floor:      'Этаж',
+    lbl_floors:     'Этажей в доме',   lbl_year:       'Год постройки',
+    lbl_condition:  'Состояние',       lbl_furniture:  'Мебель',
+    lbl_desc:       'Описание',        lbl_photos:     'Фото (до 10, первая — главная)',
+    photo_main:     'Сделать главной',
+    fullscreen: 'На весь экран', restore_window: 'Свернуть',
+    ls_title: 'Авто-задачи по лидам', btn_save_ls: 'Сохранить',
+    sfx_hours: 'ч.', sfx_days: 'дн.',
+    ls_unacc_lbl: 'Непринятый лид — через',
+    ls_unacc_desc: 'Если новый лид не принят в работу за столько часов — ответственному ставится задача.',
+    ls_overdue_lbl: 'Просроченный лид — без активности',
+    ls_overdue_desc: 'Если по лиду в работе нет активности столько дней — ставится задача «связаться».',
+    ls_showrem_lbl: 'Напоминание о показе — за',
+    ls_showrem_desc: 'За столько часов до показа агенту ставится напоминание.',
+    ls_leaserem_lbl: 'Окончание аренды — за',
+    ls_leaserem_desc: 'За столько дней до конца договора ставится задача-напоминание.',
+    ls_eventrem_lbl: 'Напоминание о событии — за',
+    ls_eventrem_desc: 'За столько дней до даты будущего события (из 1С) ответственному ставится напоминание «Скоро событие».',
+    sec_marketing: 'Маркетинг', lbl_mk_active: 'Объект активен (работают все выгрузки)',
+    lbl_mk_site: 'Сайт', lbl_mk_fb: 'Facebook Marketplace', lbl_mk_wa: 'Каталог WhatsApp',
+    lbl_feed_title: 'Ссылки на фиды для каталогов', lbl_feed_how: 'Как добавить фид в Facebook (Meta Commerce Manager)',
+    btn_copy: 'Копировать', feed_copied: 'Ссылка скопирована',
+    mk_hint: 'Если снять — объект не публикуется ни в одном канале, даже если каналы отмечены.',
+    mk_site_api: '(API — позже)',
+    feed_step_1: 'Откройте business.facebook.com/commerce и создайте каталог типа «Properties / Home Listings» (для недвижимости).',
+    feed_step_2: 'В каталоге: Data sources → Add items → Data feed → Use a URL (Scheduled feed).',
+    feed_step_3: 'Нажмите «Копировать» у Facebook-ссылки выше и вставьте её в поле URL фида.',
+    feed_step_4: 'Задайте расписание (например, ежедневно), валюту и часовой пояс → Upload.',
+    feed_step_5: 'Проверьте загрузку во вкладке Diagnostics. Обновления из CRM подтянутся по расписанию.',
+    feed_step_6: 'В каталог попадают только объекты со статусом «Активен», отмеченным каналом «Facebook Marketplace» и хотя бы одним фото.',
+    feed_wa_note: 'Для каталога WhatsApp — тот же путь, но тип каталога «Products» и WhatsApp-ссылка выше.',
+    lbl_p_owner: 'Владелец (клиент)', lbl_yad2_owner: 'Владелец (клиент) — необязательно',
+    owner_search_ph: 'Поиск клиента по имени/телефону...', owner_not_found: 'Не найдено',
+    lbl_title_prop: 'Название *',      lbl_deal_type:  'Тип сделки *',
+    lbl_prop_type:  'Тип объекта',
+  },
+  en: {
+    nav_dashboard:  'Dashboard',
+    nav_agents:     'Agents',
+    nav_properties: 'Properties',
+    topbar_admin:   'Administrator',
+    stat_agents:    'Agents',
+    stat_props:     'Properties',
+    stat_active:    'Active Properties',
+    stat_cities:    'Cities',
+    col_agent:      'Agent',
+    col_company:    'Company',
+    col_phone:      'Phone',
+    col_role:       'Role',
+    col_exp:        'Exp.',
+    col_status:     'Status',
+    col_address:    'Address',
+    col_city:       'City',
+    col_deal:       'Deal',
+    col_price:      'Price ₪',
+    col_rooms:      'Rooms',
+    col_area:       'm²',
+    btn_all_agents: 'All agents →',
+    btn_all_props:  'All properties →',
+    btn_add_agent:  '+ Add Agent',
+    btn_add_prop:   '+ Add Property',
+    btn_edit:       'Edit',
+    btn_delete:     'Delete',
+    btn_save:       'Save',
+    btn_cancel:     'Cancel',
+    btn_deactivate: 'Deact.',
+    btn_activate:   'Act.',
+    filter_all:     'All',
+    filter_sale:    'Sale',
+    filter_rent:    'Rent',
+    filter_active:  'Active',
+    filter_sold:    'Sold',
+    status_active:  'Active',
+    status_inactive:'Inactive',
+    status_sale:    'Sale',
+    status_rent:    'Rent',
+    status_sold:    'Sold',
+    status_rented:  'Rented',
+    status_off:     'Off Market',
+    role_agent:     'Agent',
+    role_manager:   'Manager',
+    role_admin:     'Admin',
+    last_agents:    'Recent Agents',
+    last_props:     'Recent Properties',
+    search_agents:  'Search by name, email...',
+    search_props:   'Address, city, neighborhood...',
+    modal_new_agent:'New Agent',
+    modal_edit_agent:'Edit Agent',
+    modal_new_prop: 'New Property',
+    modal_edit_prop:'Edit Property',
+    lbl_name:       'Name *',
+    lbl_email:      'Email *',
+    lbl_phone:      'Phone',
+    lbl_company:    'Company',
+    lbl_role:       'Role',
+    lbl_exp:        'Experience (years)',
+    lbl_password:   'Password *',
+    lbl_title:      'Title *',
+    lbl_deal_type:  'Deal Type *',
+    lbl_prop_type:  'Property Type',
+    lbl_agent_sel:  'Agent',
+    lbl_status:     'Status',
+    sec_basic:      'Basic Info',
+    sec_address:    'Address',
+    sec_price:      'Price',
+    sec_features:   'Features',
+    sec_amenities:  'Amenities',
+    sec_desc:       'Description',
+    toast_agent_updated: 'Agent updated ✓',
+    toast_agent_created: 'Agent created ✓',
+    toast_agent_deact:   'Agent deactivated',
+    toast_agent_act:     'Agent activated',
+    toast_prop_updated:  'Property updated ✓',
+    toast_prop_created:  'Property created ✓',
+    toast_prop_deleted:  'Property deleted',
+    empty_agents:   'No agents',
+    empty_agents_f: 'No agents found',
+    empty_props:    'No properties found',
+    loading:        'Loading...',
+    confirm_delete: 'Delete property? This cannot be undone.',
+    err_fill:       'Fill in name and email',
+    err_session_expired: 'Session expired — please sign in again',
+    nav_leases:     'Leases',
+    nav_leads:      'Leads',
+    nav_clients:    'Clients',
+    ctype_buyer:    'Buyer', ctype_renter: 'Renter', ctype_seller: 'Seller',
+    opt_admin:      'Administrator', empty_clients: 'No clients',
+    client_new:     'New client', client_saved: 'Client saved', client_deleted: 'Client deleted',
+    client_del_confirm: 'Delete client?', err_client_name: 'Enter a name',
+    btn_open:       'Open',
+    empty_leads2:   'No leads yet',
+    lead_title:     'Lead',
+    lead_new_title: 'New lead',
+    lead_saved:     'Lead saved',
+    lead_deleted:   'Lead deleted',
+    lead_del_confirm: 'Delete lead?',
+    lead_no_comments: 'No comments yet',
+    lead_all_sources: 'All sources',
+    lead_all_agents:  'All owners',
+    lead_st_new:        'New',
+    lead_st_accepted:   'Accepted',
+    lead_st_in_progress:'In progress',
+    lead_st_waiting:    'Waiting',
+    lead_st_closed:     'Closed',
+    lead_q_actual:      'Actual',
+    lead_q_perspective: 'Prospective',
+    lead_q_unqualified: 'Unqualified',
+    lead_src_whatsapp:  'WhatsApp',
+    lead_src_telegram:  'Telegram',
+    lead_src_facebook:  'Facebook',
+    lead_src_instagram: 'Instagram',
+    lead_src_site:      'Website',
+    lead_src_marketplace:'Marketplace',
+    lead_src_yad2:      'Yad2',
+    lead_src_call:      'Call',
+    lead_src_referral:  'Referral',
+    lead_src_other:     'Other',
+    col_l_addr:     'Address',
+    col_l_tenant:   'Tenant',
+    col_l_landlord: 'Landlord',
+    col_l_price:    'Rent ₪',
+    col_l_period:   'Period',
+    col_l_contract: 'Contract',
+    search_leases:  'Address, name, phone...',
+    lease_archived: 'Archived',
+    lease_open:     'Scan',
+    lease_st_active:   'Active',
+    lease_st_expired:  'Expired',
+    lease_st_archived: 'Archived',
+    empty_leases:   'No leases',
+    nav_settings:     'Settings',
+    settings_title:   'System settings',
+    set_shared_props: 'Shared properties for all agents',
+    set_shared_props_d: 'If enabled — all agents see all properties.',
+    set_shared_clients: 'Shared clients for all agents',
+    set_shared_clients_d: 'If enabled — all agents see all clients; otherwise — only their own.',
+    set_bday:         'Remind about birthday in advance',
+    set_bday_d:       'This many days before the birthday a "Prepare a birthday greeting" task appears. On the day — "Wish a happy birthday".',
+    set_days_suffix:  'days',
+    settings_saved:   'Settings saved ✓',
+    smtp_title:       'SMTP — Email Delivery',
+    smtp_desc:        'Mail server settings for password recovery and notifications. If left empty, the reset link is written to the server log.',
+    smtp_host:        'SMTP server (host)',
+    smtp_port:        'Port',
+    smtp_user:        'Username (login)',
+    smtp_pass:        'Password',
+    smtp_pass_saved:  'Password saved — leave empty to keep it',
+    smtp_from:        'Sender address (From)',
+    smtp_fromname:    'Sender name',
+    smtp_tls:         'STARTTLS (port 587)',
+    smtp_ssl:         'SSL/TLS (port 465)',
+    smtp_test:        'Test — send a test email',
+    smtp_test_btn:    'Send test',
+    smtp_save:        'Save SMTP',
+    smtp_test_ok:     'Test email sent ✓',
+    smtp_test_bad:    'Enter a valid email for the test',
+    err_fill_prop:  'Fill in title, address, city and price',
+    err_pass:       'Enter password',
+    err_prefix:     'Error: ',
+    login_title:    'Admin Panel',
+    login_email:    'Email',
+    login_pass:     'Password',
+    login_btn:      'Sign In',
+    login_loading:  'Signing in...',
+    login_err:      'Incorrect email or password',
+    lang_label:     'Language',
+    footer:         'Beit CRM © 2026',
+    years_suffix:   ' yr.',
+    cb_elevator:    '🛗 Elevator',    cb_parking:     '🚗 Parking',
+    cb_storage:     '📦 Storage',     cb_mamad:       '🛡️ Safe Room',
+    cb_balcony:     '🌿 Balcony',     cb_garden:      '🌳 Garden',
+    cb_ac:          '❄️ A/C',         cb_solar:       '☀️ Solar Heater',
+    cb_pool:        '🏊 Pool',         cb_accessible:  '♿ Accessible',
+    cb_exclusive:   '⭐ Exclusive',
+    opt_not_set:    '— not set —',
+    opt_sale:       'Sale',          opt_rent:       'Rent',
+    filters_btn:    'Filters',
+    filter_city_lbl:'City',          filter_city_all:'All cities',
+    filter_type_lbl:'Type',          filter_type_all:'All types',
+    filter_rooms_lbl:'Rooms from',
+    filter_price_min_lbl:'Price from, ₪', filter_price_max_lbl:'Price to, ₪',
+    feat_exclusive: 'Exclusive',     feat_mamad:     'Mamad',
+    feat_parking:   'Parking',       feat_elevator:  'Elevator',
+    filter_reset:   'Reset',
+    ptype_apartment:'Apartment',     ptype_duplex:   'Duplex',
+    ptype_penthouse:'Penthouse',     ptype_garden_apt:'Garden apt.',
+    ptype_house:    'House',         ptype_studio:   'Studio',
+    ptype_cottage:  'Cottage',       ptype_land:     'Land',
+    ptype_commercial:'Commercial',   ptype_office:   'Office',
+    btn_import_yad2:  'Add by link',
+    yad2_modal_title: 'Add by link (Yad2)',
+    yad2_url_lbl:     'Yad2 listing URLs *',
+    yad2_hint:        'Paste one or more Yad2 links (one per line — e.g. from your favorites). Each is imported in turn; address, city, price, rooms and photos are filled in automatically.',
+    yad2_done:        'Imported',
+    yad2_failed:      'Skipped',
+    yad2_import_btn:  'Import',
+    yad2_importing:   'Importing…',
+    yad2_ok:          'Property imported',
+    yad2_err_empty:   'Paste at least one Yad2 link',
+    yad2_err_generic: 'Could not import the property',
+    opt_active:     'Active',        opt_sold:       'Sold',
+    opt_rented:     'Rented',        opt_off:        'Off Market',
+    opt_apartment:  'Apartment',     opt_duplex:     'Duplex',
+    opt_garden_apt: 'Garden Apt',    opt_penthouse:  'Penthouse',
+    opt_rooftop:    'Rooftop',       opt_cottage:    'Cottage',
+    opt_villa:      'Villa',         opt_studio:     'Studio',
+    opt_commercial: 'Commercial',
+    opt_new:        'New',           opt_renovated:  'Renovated',
+    opt_good:       'Good',          opt_requires:   'Needs Renovation',
+    opt_furn_none:  'Unfurnished',   opt_furn_part:  'Partial',
+    opt_furn_full:  'Furnished',
+    opt_role_agent: 'Agent',         opt_role_mgr:   'Manager',
+    opt_role_admin: 'Admin',
+    lbl_everp_id:   'EvErp ID',
+    lbl_addr_en:    'Address (EN) *',  lbl_addr_ru:    'Address (RU)',
+    lbl_addr_he:    'Address (HE)',    lbl_city_en:    'City (EN) *',
+    lbl_city_ru:    'City (RU)',       lbl_city_he:    'City (HE)',
+    lbl_hood:       'Neighborhood',    lbl_price:      'Price (₪) *',
+    lbl_entry:      'Entry Date',      lbl_arnona:     'Arnona (₪/mo)',
+    lbl_vaad:       'Va\'ad Bayit',   lbl_rooms:      'Rooms',
+    lbl_baths:      'Bathrooms',       lbl_area:       'Area (m²)',
+    lbl_garden:     'Garden Area',     lbl_floor:      'Floor',
+    lbl_floors:     'Total Floors',    lbl_year:       'Year Built',
+    lbl_condition:  'Condition',       lbl_furniture:  'Furniture',
+    lbl_desc:       'Description',     lbl_photos:     'Photos (up to 10, first is main)',
+    photo_main:     'Set as main',
+    fullscreen: 'Fullscreen', restore_window: 'Restore',
+    ls_title: 'Lead auto-tasks', btn_save_ls: 'Save',
+    sfx_hours: 'h', sfx_days: 'd',
+    ls_unacc_lbl: 'Unaccepted lead — after',
+    ls_unacc_desc: 'If a new lead is not taken into work within this many hours, a task is created for the owner.',
+    ls_overdue_lbl: 'Overdue lead — no activity for',
+    ls_overdue_desc: 'If a lead in progress has no activity for this many days, a “follow up” task is created.',
+    ls_showrem_lbl: 'Showing reminder — before',
+    ls_showrem_desc: 'This many hours before a showing, the agent gets a reminder.',
+    ls_leaserem_lbl: 'Lease ending — before',
+    ls_leaserem_desc: 'This many days before a lease ends, a reminder task is created.',
+    ls_eventrem_lbl: 'Event reminder — before',
+    ls_eventrem_desc: 'This many days before a future event (from 1C), the owner gets a “Event soon” reminder.',
+    sec_marketing: 'Marketing', lbl_mk_active: 'Listing active (all exports run)',
+    lbl_mk_site: 'Website', lbl_mk_fb: 'Facebook Marketplace', lbl_mk_wa: 'WhatsApp catalog',
+    lbl_feed_title: 'Catalog feed URLs', lbl_feed_how: 'How to add the feed to Facebook (Meta Commerce Manager)',
+    btn_copy: 'Copy', feed_copied: 'Link copied',
+    mk_hint: 'If unchecked — the listing is not published in any channel, even if channels are ticked.',
+    mk_site_api: '(API — later)',
+    feed_step_1: 'Open business.facebook.com/commerce and create a catalog of type “Properties / Home Listings”.',
+    feed_step_2: 'In the catalog: Data sources → Add items → Data feed → Use a URL (Scheduled feed).',
+    feed_step_3: 'Click “Copy” on the Facebook link above and paste it into the feed URL field.',
+    feed_step_4: 'Set a schedule (e.g. daily), currency and time zone → Upload.',
+    feed_step_5: 'Check the upload in the Diagnostics tab. CRM updates sync on schedule.',
+    feed_step_6: 'Only listings that are Active, have the “Facebook Marketplace” channel ticked and at least one photo are included.',
+    feed_wa_note: 'For the WhatsApp catalog — same steps, but catalog type “Products” and the WhatsApp link above.',
+    lbl_p_owner: 'Owner (client)', lbl_yad2_owner: 'Owner (client) — optional',
+    owner_search_ph: 'Search client by name/phone...', owner_not_found: 'Not found',
+    lbl_title_prop: 'Title *',         lbl_deal_type:  'Deal Type *',
+    lbl_prop_type:  'Property Type',
+  },
+  he: {
+    nav_dashboard:  'לוח בקרה',
+    nav_agents:     'סוכנים',
+    nav_properties: 'נכסים',
+    topbar_admin:   'מנהל מערכת',
+    stat_agents:    'סוכנים',
+    stat_props:     'נכסים',
+    stat_active:    'נכסים פעילים',
+    stat_cities:    'ערים',
+    col_agent:      'סוכן',
+    col_company:    'חברה',
+    col_phone:      'טלפון',
+    col_role:       'תפקיד',
+    col_exp:        'ניסיון',
+    col_status:     'סטטוס',
+    col_address:    'כתובת',
+    col_city:       'עיר',
+    col_deal:       'עסקה',
+    col_price:      'מחיר ₪',
+    col_rooms:      'חד׳',
+    col_area:       'מ"ר',
+    btn_all_agents: 'כל הסוכנים →',
+    btn_all_props:  'כל הנכסים →',
+    btn_add_agent:  '+ הוסף סוכן',
+    btn_add_prop:   '+ הוסף נכס',
+    btn_edit:       'ערוך',
+    btn_delete:     'מחק',
+    btn_save:       'שמור',
+    btn_cancel:     'ביטול',
+    btn_deactivate: 'בטל',
+    btn_activate:   'הפעל',
+    filter_all:     'הכל',
+    filter_sale:    'מכירה',
+    filter_rent:    'השכרה',
+    filter_active:  'פעילים',
+    filter_sold:    'נמכרו',
+    status_active:  'פעיל',
+    status_inactive:'לא פעיל',
+    status_sale:    'מכירה',
+    status_rent:    'השכרה',
+    status_sold:    'נמכר',
+    status_rented:  'הושכר',
+    status_off:     'הוסר',
+    role_agent:     'סוכן',
+    role_manager:   'מנהל',
+    role_admin:     'אדמין',
+    last_agents:    'סוכנים אחרונים',
+    last_props:     'נכסים אחרונים',
+    search_agents:  'חיפוש לפי שם, אימייל...',
+    search_props:   'כתובת, עיר, שכונה...',
+    modal_new_agent:'סוכן חדש',
+    modal_edit_agent:'ערוך סוכן',
+    modal_new_prop: 'נכס חדש',
+    modal_edit_prop:'ערוך נכס',
+    lbl_name:       'שם *',
+    lbl_email:      'אימייל *',
+    lbl_phone:      'טלפון',
+    lbl_company:    'חברה',
+    lbl_role:       'תפקיד',
+    lbl_exp:        'ניסיון (שנים)',
+    lbl_password:   'סיסמה *',
+    lbl_title:      'כותרת *',
+    lbl_deal_type:  'סוג עסקה *',
+    lbl_prop_type:  'סוג נכס',
+    lbl_agent_sel:  'סוכן',
+    lbl_status:     'סטטוס',
+    sec_basic:      'בסיסי',
+    sec_address:    'כתובת',
+    sec_price:      'מחיר',
+    sec_features:   'מאפיינים',
+    sec_amenities:  'נוחויות',
+    sec_desc:       'תיאור',
+    toast_agent_updated: 'הסוכן עודכן ✓',
+    toast_agent_created: 'הסוכן נוצר ✓',
+    toast_agent_deact:   'הסוכן בוטל',
+    toast_agent_act:     'הסוכן הופעל',
+    toast_prop_updated:  'הנכס עודכן ✓',
+    toast_prop_created:  'הנכס נוצר ✓',
+    toast_prop_deleted:  'הנכס נמחק',
+    empty_agents:   'אין סוכנים',
+    empty_agents_f: 'לא נמצאו סוכנים',
+    empty_props:    'לא נמצאו נכסים',
+    loading:        'טוען...',
+    confirm_delete: 'למחוק נכס? פעולה זו בלתי הפיכה.',
+    err_fill:       'מלא שם ואימייל',
+    err_session_expired: 'ההתחברות פגה — התחבר מחדש',
+    nav_leases:     'חוזים',
+    nav_leads:      'לידים',
+    nav_clients:    'לקוחות',
+    ctype_buyer:    'קונה', ctype_renter: 'שוכר', ctype_seller: 'מוכר',
+    opt_admin:      'מנהל', empty_clients: 'אין לקוחות',
+    client_new:     'לקוח חדש', client_saved: 'הלקוח נשמר', client_deleted: 'הלקוח נמחק',
+    client_del_confirm: 'למחוק את הלקוח?', err_client_name: 'הזן שם',
+    btn_open:       'פתח',
+    empty_leads2:   'אין עדיין לידים',
+    lead_title:     'ליד',
+    lead_new_title: 'ליד חדש',
+    lead_saved:     'הליד נשמר',
+    lead_deleted:   'הליד נמחק',
+    lead_del_confirm: 'למחוק את הליד?',
+    lead_no_comments: 'אין עדיין הערות',
+    lead_all_sources: 'כל המקורות',
+    lead_all_agents:  'כל האחראים',
+    lead_st_new:        'חדש',
+    lead_st_accepted:   'התקבל',
+    lead_st_in_progress:'בטיפול',
+    lead_st_waiting:    'ממתין',
+    lead_st_closed:     'סגור',
+    lead_q_actual:      'אקטואלי',
+    lead_q_perspective: 'פוטנציאלי',
+    lead_q_unqualified: 'לא מתאים',
+    lead_src_whatsapp:  'WhatsApp',
+    lead_src_telegram:  'Telegram',
+    lead_src_facebook:  'Facebook',
+    lead_src_instagram: 'Instagram',
+    lead_src_site:      'אתר',
+    lead_src_marketplace:'מרקטפלייס',
+    lead_src_yad2:      'יד2',
+    lead_src_call:      'שיחה',
+    lead_src_referral:  'המלצה',
+    lead_src_other:     'אחר',
+    col_l_addr:     'כתובת',
+    col_l_tenant:   'שוכר',
+    col_l_landlord: 'משכיר',
+    col_l_price:    'שכירות ₪',
+    col_l_period:   'תקופה',
+    col_l_contract: 'חוזה',
+    search_leases:  'כתובת, שם, טלפון...',
+    lease_archived: 'ארכיון',
+    lease_open:     'סריקה',
+    lease_st_active:   'פעיל',
+    lease_st_expired:  'הסתיים',
+    lease_st_archived: 'ארכיון',
+    empty_leases:   'אין חוזים',
+    nav_settings:     'הגדרות',
+    settings_title:   'הגדרות מערכת',
+    set_shared_props: 'נכסים משותפים לכל הסוכנים',
+    set_shared_props_d: 'אם מופעל — כל הסוכנים רואים את כל הנכסים.',
+    set_shared_clients: 'לקוחות משותפים לכל הסוכנים',
+    set_shared_clients_d: 'אם מופעל — כל הסוכנים רואים את כל הלקוחות; אחרת — רק את שלהם.',
+    set_bday:         'תזכורת על יום הולדת מראש',
+    set_bday_d:       'כמה ימים לפני יום ההולדת תופיע משימה "להתכונן לברכה". ביום עצמו — "לאחל יום הולדת שמח".',
+    set_days_suffix:  'ימים',
+    settings_saved:   'ההגדרות נשמרו ✓',
+    smtp_title:       'SMTP — שליחת דוא״ל',
+    smtp_desc:        'הגדרות שרת הדוא״ל לשחזור סיסמה והתראות. אם ריק — קישור האיפוס נכתב ליומן השרת.',
+    smtp_host:        'שרת SMTP (host)',
+    smtp_port:        'פורט',
+    smtp_user:        'שם משתמש (התחברות)',
+    smtp_pass:        'סיסמה',
+    smtp_pass_saved:  'הסיסמה נשמרה — השאר ריק כדי לא לשנות',
+    smtp_from:        'כתובת השולח (From)',
+    smtp_fromname:    'שם השולח',
+    smtp_tls:         'STARTTLS (פורט 587)',
+    smtp_ssl:         'SSL/TLS (פורט 465)',
+    smtp_test:        'בדיקה — שלח דוא״ל ניסיון',
+    smtp_test_btn:    'שלח בדיקה',
+    smtp_save:        'שמור SMTP',
+    smtp_test_ok:     'דוא״ל בדיקה נשלח ✓',
+    smtp_test_bad:    'הזן כתובת דוא״ל תקינה לבדיקה',
+    err_fill_prop:  'מלא כותרת, כתובת, עיר ומחיר',
+    err_pass:       'הזן סיסמה',
+    err_prefix:     'שגיאה: ',
+    login_title:    'פאנל ניהול',
+    login_email:    'אימייל',
+    login_pass:     'סיסמה',
+    login_btn:      'כניסה',
+    login_loading:  'מתחבר...',
+    login_err:      'אימייל או סיסמה שגויים',
+    lang_label:     'שפה',
+    footer:         'Beit CRM © 2026',
+    years_suffix:   ' שנ׳',
+    cb_elevator:    '🛗 מעלית',        cb_parking:     '🚗 חניה',
+    cb_storage:     '📦 מחסן',         cb_mamad:       '🛡️ ממ"ד',
+    cb_balcony:     '🌿 מרפסת',        cb_garden:      '🌳 גינה',
+    cb_ac:          '❄️ מיזוג',        cb_solar:       '☀️ דוד שמש',
+    cb_pool:        '🏊 בריכה',        cb_accessible:  '♿ נגישות',
+    cb_exclusive:   '⭐ בלעדיות',
+    opt_not_set:    '— לא מוגדר —',
+    opt_sale:       'מכירה',         opt_rent:       'השכרה',
+    filters_btn:    'סינון',
+    filter_city_lbl:'עיר',           filter_city_all:'כל הערים',
+    filter_type_lbl:'סוג',           filter_type_all:'כל הסוגים',
+    filter_rooms_lbl:'חדרים מ־',
+    filter_price_min_lbl:'מחיר מ־, ₪', filter_price_max_lbl:'מחיר עד, ₪',
+    feat_exclusive: 'בלעדיות',       feat_mamad:     'ממ"ד',
+    feat_parking:   'חניה',          feat_elevator:  'מעלית',
+    filter_reset:   'איפוס',
+    ptype_apartment:'דירה',          ptype_duplex:   'דופלקס',
+    ptype_penthouse:'פנטהאוז',       ptype_garden_apt:'דירת גן',
+    ptype_house:    'בית',           ptype_studio:   'סטודיו',
+    ptype_cottage:  'קוטג׳',         ptype_land:     'מגרש',
+    ptype_commercial:'מסחרי',        ptype_office:   'משרד',
+    btn_import_yad2:  'הוספה מקישור',
+    yad2_modal_title: 'הוספה מקישור (Yad2)',
+    yad2_url_lbl:     'קישורים למודעות ב-Yad2 *',
+    yad2_hint:        'הדביקו קישור אחד או יותר מ-Yad2 (אחד בכל שורה — למשל מהמועדפים). כל קישור מיובא בתורו; כתובת, עיר, מחיר, חדרים ותמונות ימולאו אוטומטית.',
+    yad2_done:        'יובאו',
+    yad2_failed:      'דולגו',
+    yad2_import_btn:  'ייבוא',
+    yad2_importing:   'מייבא…',
+    yad2_ok:          'הנכס יובא',
+    yad2_err_empty:   'הדביקו לפחות קישור אחד של Yad2',
+    yad2_err_generic: 'ייבוא הנכס נכשל',
+    opt_active:     'פעיל',          opt_sold:       'נמכר',
+    opt_rented:     'הושכר',         opt_off:        'הוסר',
+    opt_apartment:  'דירה',          opt_duplex:     'דופלקס',
+    opt_garden_apt: 'דירת גן',       opt_penthouse:  'פנטהאוס',
+    opt_rooftop:    'גג',             opt_cottage:    'קוטג׳',
+    opt_villa:      'וילה',          opt_studio:     'סטודיו',
+    opt_commercial: 'מסחרי',
+    opt_new:        'חדש',           opt_renovated:  'משופץ',
+    opt_good:       'טוב',           opt_requires:   'דורש שיפוץ',
+    opt_furn_none:  'ללא ריהוט',     opt_furn_part:  'חלקי',
+    opt_furn_full:  'מרוהט',
+    opt_role_agent: 'סוכן',          opt_role_mgr:   'מנהל',
+    opt_role_admin: 'אדמין',
+    lbl_everp_id:   'EvErp ID',
+    lbl_addr_en:    'כתובת (EN) *',   lbl_addr_ru:    'כתובת (RU)',
+    lbl_addr_he:    'כתובת (HE)',     lbl_city_en:    'עיר (EN) *',
+    lbl_city_ru:    'עיר (RU)',       lbl_city_he:    'עיר (HE)',
+    lbl_hood:       'שכונה',           lbl_price:      'מחיר (₪) *',
+    lbl_entry:      'תאריך כניסה',    lbl_arnona:     'ארנונה (₪/חו׳)',
+    lbl_vaad:       'ועד בית',         lbl_rooms:      'חדרים',
+    lbl_baths:      'חדרי רחצה',      lbl_area:       'שטח (מ"ר)',
+    lbl_garden:     'שטח גינה',        lbl_floor:      'קומה',
+    lbl_floors:     'קומות בבניין',   lbl_year:       'שנת בנייה',
+    lbl_condition:  'מצב',             lbl_furniture:  'ריהוט',
+    lbl_desc:       'תיאור',           lbl_photos:     'תמונות (עד 10, הראשונה ראשית)',
+    photo_main:     'הפוך לראשי',
+    fullscreen: 'מסך מלא', restore_window: 'הקטן',
+    ls_title: 'משימות אוטומטיות ללידים', btn_save_ls: 'שמור',
+    sfx_hours: 'שע׳', sfx_days: 'ימ׳',
+    ls_unacc_lbl: 'ליד שלא התקבל — אחרי',
+    ls_unacc_desc: 'אם ליד חדש לא נלקח לטיפול תוך מספר שעות זה — נוצרת משימה לאחראי.',
+    ls_overdue_lbl: 'ליד באיחור — ללא פעילות',
+    ls_overdue_desc: 'אם לליד בטיפול אין פעילות מספר ימים זה — נוצרת משימת «ליצור קשר».',
+    ls_showrem_lbl: 'תזכורת להצגה — לפני',
+    ls_showrem_desc: 'מספר שעות זה לפני ההצגה — הסוכן מקבל תזכורת.',
+    ls_leaserem_lbl: 'סיום שכירות — לפני',
+    ls_leaserem_desc: 'מספר ימים זה לפני סיום החוזה — נוצרת משימת תזכורת.',
+    ls_eventrem_lbl: 'תזכורת לאירוע — לפני',
+    ls_eventrem_desc: 'מספר ימים זה לפני אירוע עתידי (מ-1C) — האחראי מקבל תזכורת «אירוע בקרוב».',
+    sec_marketing: 'שיווק', lbl_mk_active: 'הנכס פעיל (כל הייצואים פועלים)',
+    lbl_mk_site: 'אתר', lbl_mk_fb: 'Facebook Marketplace', lbl_mk_wa: 'קטלוג WhatsApp',
+    lbl_feed_title: 'קישורי פיד לקטלוגים', lbl_feed_how: 'איך להוסיף פיד לפייסבוק (Meta Commerce Manager)',
+    btn_copy: 'העתק', feed_copied: 'הקישור הועתק',
+    mk_hint: 'אם מוסר — הנכס לא מתפרסם באף ערוץ, גם אם הערוצים מסומנים.',
+    mk_site_api: '(API — בהמשך)',
+    feed_step_1: 'פתחו את business.facebook.com/commerce וצרו קטלוג מסוג “Properties / Home Listings”.',
+    feed_step_2: 'בקטלוג: Data sources → Add items → Data feed → Use a URL (Scheduled feed).',
+    feed_step_3: 'לחצו “העתק” על קישור הפייסבוק למעלה והדביקו בשדה כתובת הפיד.',
+    feed_step_4: 'הגדירו תזמון (למשל יומי), מטבע ואזור זמן → Upload.',
+    feed_step_5: 'בדקו את הטעינה בלשונית Diagnostics. עדכונים מה-CRM יתעדכנו לפי התזמון.',
+    feed_step_6: 'לקטלוג נכנסים רק נכסים פעילים, עם ערוץ “Facebook Marketplace” מסומן ולפחות תמונה אחת.',
+    feed_wa_note: 'לקטלוג WhatsApp — אותם שלבים, אך סוג קטלוג “Products” וקישור ה-WhatsApp למעלה.',
+    lbl_p_owner: 'בעלים (לקוח)', lbl_yad2_owner: 'בעלים (לקוח) — לא חובה',
+    owner_search_ph: 'חיפוש לקוח לפי שם/טלפון...', owner_not_found: 'לא נמצא',
+    lbl_title_prop: 'כותרת *',         lbl_deal_type:  'סוג עסקה *',
+    lbl_prop_type:  'סוג נכס',
+  },
+};
+
+function getAdminLangCookie() {
+  const m = document.cookie.match(/bf_admin_lang=([^;]+)/);
+  return m ? m[1] : 'en';
+}
+function setAdminLangCookie(lang) {
+  document.cookie = 'bf_admin_lang=' + lang + ';path=/;max-age=31536000';
+}
+let adminLang = getAdminLangCookie();
+
+function at(key) {
+  return (ADMIN_TRANSLATIONS[adminLang] || ADMIN_TRANSLATIONS.ru)[key] ?? key;
+}
+
+function setAdminLang(lang) {
+  adminLang = lang;
+  setAdminLangCookie(lang);
+  const isHe = lang === 'he';
+  document.documentElement.setAttribute('dir', isHe ? 'rtl' : 'ltr');
+  applyAdminLang();
+  // Re-render with already loaded data (no extra API calls)
+  const active = document.querySelector('.page.active')?.id?.replace('page-','');
+  if (active === 'dashboard') {
+    if (typeof agents !== 'undefined' && typeof properties !== 'undefined') {
+      renderDashAgents(agents.slice(0, 5));
+      renderDashProps(properties.slice(0, 5));
+    } else { loadDashboard(); }
+  }
+  if (active === 'agents') {
+    if (typeof agents !== 'undefined' && agents.length) renderAgents(agents);
+    else loadAgents();
+  }
+  if (active === 'properties') {
+    if (typeof properties !== 'undefined' && properties.length) renderProperties(applyPropFilters(properties));
+    else loadProperties();
+  }
+}
+
+
+function fillSelect(id, options, currentVal) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const saved = currentVal !== undefined ? currentVal : el.value;
+  el.innerHTML = options.map(([v, label]) =>
+    `<option value="${v}"${saved === v ? ' selected' : ''}>${label}</option>`
+  ).join('');
+  if (saved) el.value = saved;
+}
+
+function fillAdminSelects() {
+  // Role select
+  fillSelect('a-role', [
+    ['agent',   at('opt_role_agent')],
+    ['manager', at('opt_role_mgr')],
+    ['admin',   at('opt_role_admin')],
+  ]);
+  // Deal type
+  fillSelect('p-deal-type', [
+    ['sale', at('opt_sale')],
+    ['rent', at('opt_rent')],
+  ]);
+  // Property type
+  fillSelect('p-property-type', [
+    ['apartment',  at('opt_apartment')],
+    ['duplex',     at('opt_duplex')],
+    ['garden_apt', at('opt_garden_apt')],
+    ['penthouse',  at('opt_penthouse')],
+    ['rooftop',    at('opt_rooftop')],
+    ['cottage',    at('opt_cottage')],
+    ['villa',      at('opt_villa')],
+    ['studio',     at('opt_studio')],
+    ['commercial', at('opt_commercial')],
+  ]);
+  // Status
+  fillSelect('p-status', [
+    ['active',     at('opt_active')],
+    ['sold',       at('opt_sold')],
+    ['rented',     at('opt_rented')],
+    ['off_market', at('opt_off')],
+  ]);
+  // Condition
+  fillSelect('p-condition', [
+    ['',                  at('opt_not_set')],
+    ['new',               at('opt_new')],
+    ['renovated',         at('opt_renovated')],
+    ['good',              at('opt_good')],
+    ['requires_renovation', at('opt_requires')],
+  ]);
+  // Furniture
+  fillSelect('p-furniture', [
+    ['',       at('opt_not_set')],
+    ['none',   at('opt_furn_none')],
+    ['partial',at('opt_furn_part')],
+    ['full',   at('opt_furn_full')],
+  ]);
+
+  // Amenity checkboxes
+  const cbMap = {
+    'cb-elevator': 'cb_elevator', 'cb-parking':    'cb_parking',
+    'cb-storage':  'cb_storage',  'cb-mamad':       'cb_mamad',
+    'cb-balcony':  'cb_balcony',  'cb-garden':      'cb_garden',
+    'cb-ac':       'cb_ac',       'cb-solar':       'cb_solar',
+    'cb-pool':     'cb_pool',     'cb-accessible':  'cb_accessible',
+    'cb-exclusive':'cb_exclusive',
+  };
+  Object.entries(cbMap).forEach(([elId, key]) => {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    // Preserve checkbox input, replace only text node
+    const inp = el.querySelector('input');
+    el.textContent = ' ' + at(key);
+    if (inp) el.prepend(inp);
+  });
+}
+function _at(id, key) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = at(key);
+}
+function _atp(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.placeholder = val;
+}
+
+function applyAdminLang() {
+  const isHe = adminLang === 'he';
+  document.documentElement.setAttribute('dir', isHe ? 'rtl' : 'ltr');
+
+  // Nav
+  _at('nav-dashboard', 'nav_dashboard');
+  _at('nav-leads',     'nav_leads');
+  _at('nav-agents',    'nav_agents');
+  _at('nav-props',     'nav_properties');
+  _at('nav-clients',   'nav_clients');
+
+  // Lang buttons
+  document.querySelectorAll('.admin-lang-btn').forEach(btn => {
+    const active = btn.dataset.lang === adminLang;
+    btn.style.background  = active ? 'rgba(201,168,76,0.2)' : 'transparent';
+    btn.style.borderColor = active ? 'var(--gold)'          : 'rgba(255,255,255,0.15)';
+    btn.style.color       = active ? 'var(--gold)'          : 'rgba(255,255,255,0.4)';
+    btn.style.fontWeight  = active ? '600'                  : '400';
+  });
+
+  // Dashboard stats
+  _at('stat-lbl-agents', 'stat_agents');
+  _at('stat-lbl-props',  'stat_props');
+  _at('stat-lbl-active', 'stat_active');
+  _at('stat-lbl-cities', 'stat_cities');
+
+  // Dashboard sections
+  _at('dash-title-agents', 'last_agents');
+  _at('dash-title-props',  'last_props');
+  _at('dash-btn-agents',   'btn_all_agents');
+  _at('dash-btn-props',    'btn_all_props');
+
+  // Dashboard table headers
+  _at('th-d-agent',   'col_agent');
+  _at('th-d-company', 'col_company');
+  _at('th-d-phone',   'col_phone');
+  _at('th-d-status',  'col_status');
+  _at('th-d-addr',    'col_address');
+  _at('th-d-deal',    'col_deal');
+  _at('th-d-price',   'col_price');
+  _at('th-d-rooms',   'col_rooms');
+  _at('th-d-pstatus', 'col_status');
+
+  // Agents page
+  _at('btn-add-agent', 'btn_add_agent');
+  _at('th-a-agent',    'col_agent');
+  _at('th-a-company',  'col_company');
+  _at('th-a-phone',    'col_phone');
+  _at('th-a-role',     'col_role');
+  _at('th-a-exp',      'col_exp');
+  _at('th-a-status',   'col_status');
+  _atp('agents-search', at('search_agents'));
+
+  // Properties page
+  _at('btn-add-prop',  'btn_add_prop');
+  _at('filter-all',    'filter_all');
+  _at('filter-sale',   'filter_sale');
+  _at('filter-rent',   'filter_rent');
+  _at('filter-active', 'filter_active');
+  _at('filter-sold',   'filter_sold');
+  _at('th-p-addr',     'col_address');
+  _at('th-p-city',     'col_city');
+  _at('th-p-agent',    'col_agent');
+  _at('th-p-deal',     'col_deal');
+  _at('th-p-price',    'col_price');
+  _at('th-p-rooms',    'col_rooms');
+  _at('th-p-area',     'col_area');
+  _at('th-p-status',   'col_status');
+  _atp('props-search', at('search_props'));
+  _at('lbl-adv-filters',   'filters_btn');
+  _at('lbl-adv-city',      'filter_city_lbl');
+  _at('lbl-adv-type',      'filter_type_lbl');
+  _at('lbl-adv-rooms',     'filter_rooms_lbl');
+  _at('lbl-adv-price-min', 'filter_price_min_lbl');
+  _at('lbl-adv-price-max', 'filter_price_max_lbl');
+  _at('advf-exclusive',    'feat_exclusive');
+  _at('advf-mamad',        'feat_mamad');
+  _at('advf-parking',      'feat_parking');
+  _at('advf-elevator',     'feat_elevator');
+  _at('adv-reset',         'filter_reset');
+  _at('btn-import-yad2',   'btn_import_yad2');
+  _at('yad2-modal-title',  'yad2_modal_title');
+  _at('lbl-yad2-url',      'yad2_url_lbl');
+  _at('yad2-hint',         'yad2_hint');
+  _at('yad2-btn-cancel',   'btn_cancel');
+  _at('yad2-btn-import',   'yad2_import_btn');
+  if (typeof properties !== 'undefined' && properties.length) populateAdvFacets();
+
+  // Leases page
+  _at('nav-leases',       'nav_leases');
+  _at('lfilter-all',      'filter_all');
+  _at('lfilter-active',   'filter_active');
+  _at('lfilter-archived', 'lease_archived');
+  _at('th-l-addr',        'col_l_addr');
+  _at('th-l-tenant',      'col_l_tenant');
+  _at('th-l-landlord',    'col_l_landlord');
+  _at('th-l-price',       'col_l_price');
+  _at('th-l-period',      'col_l_period');
+  _at('th-l-status',      'col_status');
+  _at('th-l-contract',    'col_l_contract');
+  _atp('leases-search',   at('search_leases'));
+  if (document.getElementById('page-leases')?.classList.contains('active')) renderLeases(leases);
+
+  // Settings page
+  _at('nav-settings',           'nav_settings');
+  _at('settings-title',         'settings_title');
+  _at('set-shared-props-lbl',   'set_shared_props');
+  _at('set-shared-props-desc',  'set_shared_props_d');
+  _at('set-shared-clients-lbl', 'set_shared_clients');
+  _at('set-shared-clients-desc','set_shared_clients_d');
+  _at('set-bday-lbl',           'set_bday');
+  _at('set-bday-desc',          'set_bday_d');
+  _at('set-days-suffix',        'set_days_suffix');
+  _at('settings-save',          'btn_save');
+
+  // SMTP settings labels
+  _at('smtp-title',      'smtp_title');
+  _at('smtp-desc',       'smtp_desc');
+  _at('lbl-smtp-host',   'smtp_host');
+  _at('lbl-smtp-port',   'smtp_port');
+  _at('lbl-smtp-user',   'smtp_user');
+  _at('lbl-smtp-pass',   'smtp_pass');
+  _at('lbl-smtp-from',   'smtp_from');
+  _at('lbl-smtp-fromname','smtp_fromname');
+  _at('lbl-smtp-tls',    'smtp_tls');
+  _at('lbl-smtp-ssl',    'smtp_ssl');
+  _at('lbl-smtp-test',   'smtp_test');
+  _at('smtp-test-btn',   'smtp_test_btn');
+  _at('smtp-save',       'smtp_save');
+
+  // Modal buttons
+  _at('agent-btn-cancel', 'btn_cancel');
+  _at('agent-btn-save',   'btn_save');
+  _at('prop-btn-cancel',  'btn_cancel');
+  _at('prop-btn-save',    'btn_save');
+
+  // Topbar title
+  const active = document.querySelector('.page.active')?.id?.replace('page-','');
+  if (active) {
+    const titleEl = document.getElementById('topbar-title');
+    const map = { dashboard: 'nav_dashboard', agents: 'nav_agents', properties: 'nav_properties' };
+    if (titleEl && map[active]) titleEl.textContent = at(map[active]);
+  }
+
+  // ── Agent form labels ──
+  _at('lbl-a-name',    'lbl_name');
+  _at('lbl-a-email',   'lbl_email');
+  _at('lbl-a-phone',   'lbl_phone');
+  _at('lbl-a-company', 'lbl_company');
+  _at('lbl-a-role',    'lbl_role');
+  _at('lbl-a-exp',     'lbl_exp');
+  _at('lbl-a-pass',    'lbl_password');
+
+  // ── Property form — section headers ──
+  _at('sec-basic',     'sec_basic');
+  _at('sec-address',   'sec_address');
+  _at('sec-price',     'sec_price');
+  _at('sec-features',  'sec_features');
+  _at('sec-amenities', 'sec_amenities');
+  _at('sec-desc',      'sec_desc');
+
+  // ── Select options ──
+  fillAdminSelects();
+
+  // ── Property form labels ──
+  _at('lbl-p-owner',    'lbl_p_owner');
+  _at('lbl-yad2-owner', 'lbl_yad2_owner');
+  _at('leadset-title',  'ls_title');
+  _at('leadset-save',   'btn_save_ls');
+  _at('set-unacc-lbl',  'ls_unacc_lbl');   _at('set-unacc-desc',  'ls_unacc_desc');
+  _at('set-overdue-lbl','ls_overdue_lbl'); _at('set-overdue-desc','ls_overdue_desc');
+  _at('set-showrem-lbl','ls_showrem_lbl'); _at('set-showrem-desc','ls_showrem_desc');
+  _at('set-leaserem-lbl','ls_leaserem_lbl');_at('set-leaserem-desc','ls_leaserem_desc');
+  _at('set-eventrem-lbl','ls_eventrem_lbl');_at('set-eventrem-desc','ls_eventrem_desc');
+  _at('set-unacc-suffix','sfx_hours'); _at('set-showrem-suffix','sfx_hours');
+  _at('set-overdue-suffix','sfx_days'); _at('set-leaserem-suffix','sfx_days'); _at('set-eventrem-suffix','sfx_days');
+  _at('sec-marketing',  'sec_marketing');
+  _at('lbl-mk-active',  'lbl_mk_active');
+  _at('lbl-mk-site',    'lbl_mk_site');
+  _at('lbl-mk-fb',      'lbl_mk_fb');
+  _at('lbl-mk-wa',      'lbl_mk_wa');
+  _at('lbl-feed-title', 'lbl_feed_title');
+  _at('lbl-feed-how',   'lbl_feed_how');
+  _at('btn-copy-fb',    'btn_copy');
+  _at('btn-copy-wa',    'btn_copy');
+  _at('lbl-mk-hint',    'mk_hint');
+  _at('lbl-mk-site-api','mk_site_api');
+  _at('feed-wa-note',   'feed_wa_note');
+  for (let i = 1; i <= 6; i++) _at('feed-step-' + i, 'feed_step_' + i);
+  _atp('p-owner-input', at('owner_search_ph'));
+  _atp('y-owner-input', at('owner_search_ph'));
+  _at('lbl-p-title',   'lbl_title_prop');
+  _at('lbl-p-deal',    'lbl_deal_type');
+  _at('lbl-p-type',    'lbl_prop_type');
+  _at('lbl-p-agent',   'lbl_agent_sel');
+  _at('lbl-p-status',  'lbl_status');
+  _at('lbl-p-guid',    'lbl_everp_id');
+  _at('lbl-p-addr-en', 'lbl_addr_en');
+  _at('lbl-p-addr-ru', 'lbl_addr_ru');
+  _at('lbl-p-addr-he', 'lbl_addr_he');
+  _at('lbl-p-city-en', 'lbl_city_en');
+  _at('lbl-p-city-ru', 'lbl_city_ru');
+  _at('lbl-p-city-he', 'lbl_city_he');
+  _at('lbl-p-hood',    'lbl_hood');
+  _at('lbl-p-price',   'lbl_price');
+  _at('lbl-p-entry',   'lbl_entry');
+  _at('lbl-p-arnona',  'lbl_arnona');
+  _at('lbl-p-vaad',    'lbl_vaad');
+  _at('lbl-p-rooms',   'lbl_rooms');
+  _at('lbl-p-baths',   'lbl_baths');
+  _at('lbl-p-area',    'lbl_area');
+  _at('lbl-p-garden',  'lbl_garden');
+  _at('lbl-p-floor',   'lbl_floor');
+  _at('lbl-p-floors',  'lbl_floors');
+  _at('lbl-p-year',    'lbl_year');
+  _at('lbl-p-cond',    'lbl_condition');
+  _at('lbl-p-furn',    'lbl_furniture');
+  _at('lbl-p-desc',    'lbl_desc');
+  _at('lbl-p-photos',  'lbl_photos');
+}
+</script>
+
+<script>
+// ── CONFIG ──────────────────────────────────────────────────────────────────
+const API = ['3000','5500'].includes(location.port)
+  ? location.protocol + '//' + location.hostname + ':8000'
+  : '';
+let TOKEN = localStorage.getItem('bf_token') || '';
+
+// ── STATE ───────────────────────────────────────────────────────────────────
+let agents     = [];
+let properties = [];
+let editingAgentId    = null;
+let editingPropertyId = null;
+let dealFilter   = '';
+let statusFilter = '';
+let advCity = '', advType = '', advRoomsMin = '', advPriceMin = '', advPriceMax = '';
+let advFeatures = {};
+let leases       = [];
+let leaseFilter  = '';
+let settings     = null;
+
+// ── PHOTO MANAGER STATE ───────────────────────────────────────────────────────
+let photoList = [];       // list of URL strings (order as entered)
+let photoMainIdx = 0;     // index in photoList marked as the main photo
+let photoPreviewIdx = 0;  // index within the ordered (main-first) preview list
+
+function setPhotos(csv) {
+  photoList = (csv || '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 10);
+  photoMainIdx = 0;
+  photoPreviewIdx = 0;
+  renderPhotoRows();
+  refreshPhotoPreview();
+}
+function renderPhotoRows() {
+  const box = document.getElementById('photo-rows');
+  if (!box) return;
+  if (!photoList.length) photoList = [''];
+  if (photoMainIdx >= photoList.length) photoMainIdx = 0;
+  box.innerHTML = photoList.map((url, i) => `
+    <div class="photo-row">
+      <button type="button" class="pr-main ${i === photoMainIdx ? 'active' : ''}" title="${at('photo_main')}" onclick="setPhotoMain(${i})">★</button>
+      <input class="form-control" type="url" placeholder="https://...jpg" value="${esc(url)}" oninput="onPhotoInput(${i}, this.value)">
+      <button type="button" class="pr-del" title="${at('btn_delete')}" onclick="removePhoto(${i})">✕</button>
+    </div>`).join('');
+  const addBtn = document.getElementById('photo-add-btn');
+  if (addBtn) addBtn.style.display = photoList.filter(Boolean).length >= 10 ? 'none' : '';
+}
+function onPhotoInput(i, val) { photoList[i] = val; refreshPhotoPreview(); }
+function addPhotoRow() {
+  if (photoList.filter(Boolean).length >= 10) return;
+  photoList.push('');
+  renderPhotoRows();
+}
+function removePhoto(i) {
+  photoList.splice(i, 1);
+  if (!photoList.length) photoList = [''];
+  if (photoMainIdx >= photoList.length) photoMainIdx = 0;
+  else if (i < photoMainIdx) photoMainIdx--;
+  else if (i === photoMainIdx) photoMainIdx = 0;
+  renderPhotoRows();
+  refreshPhotoPreview();
+}
+function setPhotoMain(i) {
+  if (!photoList[i] || !photoList[i].trim()) return;   // can't mark an empty slot as main
+  photoMainIdx = i;
+  photoPreviewIdx = 0;
+  renderPhotoRows();
+  refreshPhotoPreview();
+}
+function orderedPhotos() {
+  const main = (photoList[photoMainIdx] || '').trim();
+  const arr = [];
+  if (main) arr.push(main);
+  photoList.forEach((u, i) => { if (i !== photoMainIdx && u && u.trim()) arr.push(u.trim()); });
+  return arr.slice(0, 10);
+}
+function refreshPhotoPreview() {
+  const box = document.getElementById('photo-preview');
+  if (!box) return;
+  const ordered = orderedPhotos();
+  const img = document.getElementById('photo-preview-img');
+  const ctr = document.getElementById('photo-preview-ctr');
+  if (!ordered.length) {
+    box.classList.remove('has-img', 'has-multi', 'on-main');
+    return;
+  }
+  if (photoPreviewIdx >= ordered.length) photoPreviewIdx = 0;
+  box.classList.add('has-img');
+  box.classList.toggle('has-multi', ordered.length > 1);
+  box.classList.toggle('on-main', photoPreviewIdx === 0);
+  img.src = ordered[photoPreviewIdx];
+  ctr.textContent = (photoPreviewIdx + 1) + ' / ' + ordered.length;
+}
+function photoPreviewNav(dir) {
+  const ordered = orderedPhotos();
+  if (!ordered.length) return;
+  photoPreviewIdx = (photoPreviewIdx + dir + ordered.length) % ordered.length;
+  refreshPhotoPreview();
+}
+function getPhotosCsv() { return orderedPhotos().join(', '); }
+
+// ── API HELPERS ─────────────────────────────────────────────────────────────
+async function apiFetch(path, opts = {}) {
+  const res = await fetch(API + path, {
+    headers: {
+      'Content-Type': 'application/json',
+      ...(TOKEN ? { Authorization: 'Bearer ' + TOKEN } : {}),
+    },
+    ...opts,
+  });
+  if (res.status === 401) {
+    // Stale/expired token (e.g. after a DB reseed) — force re-login instead of hanging
+    localStorage.removeItem('bf_token');
+    TOKEN = '';
+    showLogin();
+    throw new Error(at('err_session_expired'));
+  }
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.detail || `HTTP ${res.status}`);
+  }
+  if (res.status === 204) return null;
+  return res.json();
+}
+
+// ── NAVIGATION ──────────────────────────────────────────────────────────────
+const titles = { dashboard: () => at('nav_dashboard'), leads: () => at('nav_leads'), clients: () => at('nav_clients'), agents: () => at('nav_agents'), properties: () => at('nav_properties'), leases: () => at('nav_leases'), settings: () => at('nav_settings') };
+
+function navigate(section) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + section).classList.add('active');
+  const sectionTitle = typeof titles[section] === 'function' ? titles[section]() : titles[section];
+  document.querySelectorAll('.nav-item').forEach(n => {
+    if (n.textContent.trim().toLowerCase().includes(sectionTitle.toLowerCase()))
+      n.classList.add('active');
+  });
+  document.getElementById('topbar-title').textContent = sectionTitle;
+  if (section === 'leads')      loadLeadsPage();
+  if (section === 'clients')    loadClientsAdm();
+  if (section === 'agents')     loadAgents();
+  if (section === 'properties') loadProperties();
+  if (section === 'leases')     loadLeases();
+  if (section === 'settings')   loadSettings();
+  if (section === 'dashboard')  loadDashboard();
+}
+
+// ── TOAST ────────────────────────────────────────────────────────────────────
+let toastTimer;
+function toast(msg, isError = false) {
+  const el = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  el.className = 'toast show' + (isError ? ' error' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = 'toast'; }, 3000);
+}
+
+// ── MODAL HELPERS ────────────────────────────────────────────────────────────
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+
+// close on overlay click
+document.querySelectorAll('.overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
+});
+
+// ── CLIENTS (admin) ───────────────────────────────────────────────────────────
+let clientsAdm = [];
+let clientAdmTypeFilter = '';
+const _cadmType = { buyer: 'Покупатель', renter: 'Арендатор', seller: 'Продавец' };
+function cadmTypeLabel(t) { return at('ctype_' + t) || _cadmType[t] || t; }
+function cadmTypeBadge(t) {
+  const cls = { buyer: 'badge-rent', renter: 'badge-sale', seller: 'badge-active' }[t] || 'badge-off';
+  return `<span class="badge ${cls}">${esc(cadmTypeLabel(t))}</span>`;
+}
+
+async function loadClientsAdm() {
+  const tb = document.getElementById('clients-adm-tbody');
+  if (tb) tb.innerHTML = '<tr><td colspan="6" class="empty">…</td></tr>';
+  try {
+    if (!agents || !agents.length) agents = await apiFetch('/agents-admin/').catch(() => []);
+    const params = new URLSearchParams();
+    if (clientAdmTypeFilter) params.set('client_type', clientAdmTypeFilter);
+    clientsAdm = await apiFetch('/clients-admin/?' + params);
+    renderClientsAdm(clientsAdm);
+  } catch(e) { toast(at('err_prefix') + e.message, true); }
+}
+
+function setClientAdmFilter(val, el) {
+  clientAdmTypeFilter = val;
+  document.querySelectorAll('#clients-filters .chip').forEach(c => c.classList.remove('active'));
+  if (el) el.classList.add('active');
+  loadClientsAdm();
+}
+
+function filterClientsAdm() {
+  const q = document.getElementById('clients-search').value.toLowerCase();
+  renderClientsAdm(clientsAdm.filter(c =>
+    (c.name || '').toLowerCase().includes(q) ||
+    (c.phone || '').includes(q) ||
+    (c.email || '').toLowerCase().includes(q)
+  ));
+}
+
+function renderClientsAdm(list) {
+  document.getElementById('clients-count').textContent = `(${list.length})`;
+  const tb = document.getElementById('clients-adm-tbody');
+  if (!list.length) { tb.innerHTML = `<tr><td colspan="6" class="empty">${at('empty_clients') || 'Клиентов нет'}</td></tr>`; return; }
+  tb.innerHTML = list.map(c => `
+    <tr style="cursor:pointer" onclick="openClientAdm('${c.id}')">
+      <td><strong>${esc(c.name)}</strong></td>
+      <td>${esc(c.phone || '—')}</td>
+      <td>${esc(c.email || '—')}</td>
+      <td>${cadmTypeBadge(c.client_type)}</td>
+      <td>${esc(c.agent_name || '—')}</td>
+      <td class="actions"><button class="btn btn-outline btn-sm" onclick="event.stopPropagation();openClientAdm('${c.id}')">${at('btn_edit')}</button></td>
+    </tr>`).join('');
+}
+
+function _cadmAgentOptions() {
+  document.getElementById('cadm-agent').innerHTML =
+    `<option value="">— ${at('opt_admin') || 'Администратор'} —</option>` +
+    (agents || []).map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+}
+
+function openClientAdm(id) {
+  _cadmAgentOptions();
+  const V = (el, v) => { document.getElementById(el).value = v ?? ''; };
+  const del = document.getElementById('cadm-delete');
+  if (!id) {
+    document.getElementById('cadm-title').textContent = at('client_new') || 'Новый клиент';
+    ['cadm-id','cadm-name','cadm-phone','cadm-phones','cadm-email','cadm-budget','cadm-rooms','cadm-city','cadm-birth','cadm-notes'].forEach(x => V(x, ''));
+    V('cadm-type', 'buyer'); V('cadm-agent', '');
+    del.style.display = 'none';
+    openModal('modal-client-adm');
+    return;
+  }
+  const c = clientsAdm.find(x => x.id === id);
+  if (!c) return;
+  document.getElementById('cadm-title').textContent = esc(c.name);
+  V('cadm-id', c.id); V('cadm-name', c.name); V('cadm-phone', c.phone || ''); V('cadm-phones', c.phones_extra || ''); V('cadm-email', c.email || '');
+  V('cadm-type', c.client_type || 'buyer'); V('cadm-agent', c.agent_id || '');
+  V('cadm-budget', c.budget_max || ''); V('cadm-rooms', c.rooms_needed || '');
+  V('cadm-city', c.city_preference || ''); V('cadm-birth', c.birth_date || ''); V('cadm-notes', c.notes || '');
+  del.style.display = '';
+  openModal('modal-client-adm');
+}
+
+async function saveClientAdm() {
+  const g = el => (document.getElementById(el).value || '').trim();
+  const name = g('cadm-name');
+  if (!name) { toast(at('err_client_name') || 'Укажите имя', true); return; }
+  const body = {
+    name, client_type: document.getElementById('cadm-type').value,
+    phone: g('cadm-phone') || null, phones_extra: g('cadm-phones') || null, email: g('cadm-email') || null,
+    agent_id: document.getElementById('cadm-agent').value || null,
+    budget_max: g('cadm-budget') ? +g('cadm-budget') : null,
+    rooms_needed: g('cadm-rooms') ? +g('cadm-rooms') : null,
+    city_preference: g('cadm-city') || null,
+    birth_date: document.getElementById('cadm-birth').value || null,
+    notes: g('cadm-notes') || null,
+  };
+  const id = g('cadm-id');
+  try {
+    if (id) await apiFetch('/clients-admin/' + id, { method:'PATCH', body: JSON.stringify(body) });
+    else    await apiFetch('/clients-admin/', { method:'POST', body: JSON.stringify(body) });
+    toast(at('client_saved') || 'Клиент сохранён');
+    closeModal('modal-client-adm');
+    loadClientsAdm();
+  } catch(e) { toast(at('err_prefix') + e.message, true); }
+}
+
+async function deleteClientAdm() {
+  const id = document.getElementById('cadm-id').value;
+  if (!id || !confirm(at('client_del_confirm') || 'Удалить клиента?')) return;
+  try {
+    await apiFetch('/clients-admin/' + id, { method:'DELETE' });
+    toast(at('client_deleted') || 'Клиент удалён');
+    closeModal('modal-client-adm');
+    loadClientsAdm();
+  } catch(e) { toast(at('err_prefix') + e.message, true); }
+}
+
+// ── DASHBOARD ────────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  try {
+    const [ags, props] = await Promise.all([
+      apiFetch('/agents-admin/'),
+      apiFetch('/properties-admin/'),
+    ]);
+    agents     = ags;
+    properties = props;
+
+    document.getElementById('stat-agents').textContent = ags.length;
+    document.getElementById('stat-props').textContent  = props.length;
+    document.getElementById('stat-active').textContent =
+      props.filter(p => p.status === 'active').length;
+    const cities = new Set(props.map(p => p.city).filter(Boolean));
+    document.getElementById('stat-cities').textContent = cities.size;
+
+    renderDashAgents(ags.slice(0, 5));
+    renderDashProps(props.slice(0, 5));
+  } catch(e) {
+    toast('Ошибка загрузки дашборда: ' + e.message, true);
+  }
+}
+
+function renderDashAgents(list) {
+  const tb = document.getElementById('dash-agents-tbody');
+  if (!list.length) { tb.innerHTML = `<tr><td colspan="5" class="empty"><div class="empty-icon">◎</div>${at('empty_agents')}</td></tr>`; return; }
+  tb.innerHTML = list.map(a => `
+    <tr>
+      <td><div class="agent-cell">
+        <div class="avatar">${initials(a.name)}</div>
+        <div><div class="agent-name">${esc(a.name)}</div><div class="agent-email">${esc(a.email)}</div></div>
+      </div></td>
+      <td>${esc(a.company || '—')}</td>
+      <td>${esc(a.phone || '—')}</td>
+      <td><span class="badge ${a.is_active ? 'badge-active' : 'badge-off'}">${a.is_active ? at('status_active') : at('status_inactive')}</span></td>
+      <td class="actions">
+        <button class="btn btn-outline btn-sm" onclick="openAgentModal('${a.id}')">${at('btn_edit')}</button>
+      </td>
+    </tr>`).join('');
+}
+
+function renderDashProps(list) {
+  const tb = document.getElementById('dash-props-tbody');
+  if (!list.length) { tb.innerHTML = `<tr><td colspan="6" class="empty"><div class="empty-icon">▣</div>${at('empty_props')}</td></tr>`; return; }
+  tb.innerHTML = list.map(p => `
+    <tr>
+      <td><strong>${esc(p.address)}</strong></td>
+      <td><span class="badge ${p.deal_type === 'sale' ? 'badge-sale' : 'badge-rent'}">${p.deal_type === 'sale' ? at('opt_sale') : at('opt_rent')}</span></td>
+      <td>₪${fmtPrice(p.price)}</td>
+      <td>${p.rooms ?? '—'}</td>
+      <td><span class="badge ${statusBadge(p.status)}">${statusLabel(p.status)}</span></td>
+      <td class="actions">
+        <button class="btn btn-outline btn-sm" onclick="openPropertyModal('${p.id}')">${at('btn_edit')}</button>
+      </td>
+    </tr>`).join('');
+}
+
+// ── AGENTS ───────────────────────────────────────────────────────────────────
+async function loadAgents() {
+  try {
+    agents = await apiFetch('/agents-admin/');
+    renderAgents(agents);
+  } catch(e) { toast(at('err_prefix') + e.message, true); }
+}
+
+function filterAgents() {
+  const q = document.getElementById('agents-search').value.toLowerCase();
+  const filtered = agents.filter(a =>
+    a.name.toLowerCase().includes(q) ||
+    a.email.toLowerCase().includes(q) ||
+    (a.phone || '').toLowerCase().includes(q)
+  );
+  renderAgents(filtered);
+}
+
+function renderAgents(list) {
+  document.getElementById('agents-count').textContent = `(${list.length})`;
+  const tb = document.getElementById('agents-tbody');
+  if (!list.length) {
+    tb.innerHTML = `<tr><td colspan="7" class="empty"><div class="empty-icon">◎</div>${at('empty_agents_f')}</td></tr>`;
+    return;
+  }
+  tb.innerHTML = list.map(a => `
+    <tr>
+      <td><div class="agent-cell">
+        <div class="avatar">${initials(a.name)}</div>
+        <div><div class="agent-name">${esc(a.name)}</div><div class="agent-email">${esc(a.email)}</div></div>
+      </div></td>
+      <td>${esc(a.company || '—')}</td>
+      <td>${esc(a.phone || '—')}</td>
+      <td>${roleLabel(a.role)}</td>
+      <td>${a.experience_years ? a.experience_years + at('years_suffix') : '—'}</td>
+      <td><span class="badge ${a.is_active ? 'badge-active' : 'badge-off'}">${a.is_active ? at('status_active') : at('status_inactive')}</span></td>
+      <td class="actions">
+        <button class="btn btn-outline btn-sm" onclick="openAgentModal('${a.id}')">${at('btn_edit')}</button>
+        <button class="btn btn-danger btn-sm" onclick="toggleAgent('${a.id}', ${a.is_active})">${a.is_active ? at('btn_deactivate') : at('btn_activate')}</button>
+      </td>
+    </tr>`).join('');
+}
+
+function openAgentModal(id = null) {
+  editingAgentId = id;
+  const isEdit = !!id;
+  document.getElementById('agent-modal-title').textContent = isEdit ? at('modal_edit_agent') : at('modal_new_agent');
+  document.getElementById('a-password-group').style.display = isEdit ? 'none' : 'flex';
+
+  if (isEdit) {
+    const a = agents.find(x => x.id === id);
+    if (!a) return;
+    document.getElementById('a-name').value    = a.name || '';
+    document.getElementById('a-email').value   = a.email || '';
+    document.getElementById('a-phone').value   = a.phone || '';
+    document.getElementById('a-company').value = a.company || '';
+    document.getElementById('a-role').value    = a.role || 'agent';
+    document.getElementById('a-exp').value     = a.experience_years || '';
+  } else {
+    ['a-name','a-email','a-phone','a-exp','a-password'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    document.getElementById('a-company').value = 'Beit CRM';
+    document.getElementById('a-role').value    = 'agent';
+  }
+  openModal('modal-agent');
+  applyAdminLang();
+}
+
+async function saveAgent() {
+  const name    = document.getElementById('a-name').value.trim();
+  const email   = document.getElementById('a-email').value.trim();
+  const phone   = document.getElementById('a-phone').value.trim();
+  const company = document.getElementById('a-company').value.trim();
+  const role    = document.getElementById('a-role').value;
+  const exp     = document.getElementById('a-exp').value;
+  const pass    = document.getElementById('a-password').value;
+
+  if (!name || !email) { toast(at('err_fill'), true); return; }
+
+  try {
+    if (editingAgentId) {
+      await apiFetch(`/agents-admin/${editingAgentId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ name, email, phone, company, role, experience_years: exp ? +exp : null }),
+      });
+      toast(at('toast_agent_updated'));
+    } else {
+      if (!pass) { toast(at('err_pass'), true); return; }
+      await apiFetch('/agents-admin/', {
+        method: 'POST',
+        body: JSON.stringify({ name, email, phone, company, role, experience_years: exp ? +exp : null, password: pass }),
+      });
+      toast(at('toast_agent_created') + ' — ' + email);
+    }
+    closeModal('modal-agent');
+    loadAgents();
+  } catch(e) { toast(at('err_prefix') + e.message, true); }
+}
+
+async function toggleAgent(id, isActive) {
+  try {
+    await apiFetch(`/agents-admin/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ is_active: !isActive }),
+    });
+    toast(isActive ? at('toast_agent_deact') : at('toast_agent_act'));
+    loadAgents();
+  } catch(e) { toast(at('err_prefix') + e.message, true); }
+}
+
+// ── PROPERTIES ───────────────────────────────────────────────────────────────
+async function loadProperties() {
+  try {
+    const [props, ags] = await Promise.all([
+      apiFetch('/properties-admin/'),
+      apiFetch('/agents-admin/'),
+    ]);
+    properties = props;
+    agents     = ags;
+    populateAgentSelect();
+    populateAdvFacets();
+    renderProperties(applyPropFilters(properties));
+  } catch(e) { toast(at('err_prefix') + e.message, true); }
+}
+
+// ── LEASES ────────────────────────────────────────────────────────────────────
+async function loadLeases() {
+  const tb = document.getElementById('leases-tbody');
+  if (tb) tb.innerHTML = '<tr><td colspan="7" class="empty">…</td></tr>';
+  try {
+    const params = new URLSearchParams();
+    if (leaseFilter) params.set('status', leaseFilter);
+    leases = await apiFetch('/leases-admin/?' + params);
+    renderLeases(leases);
+  } catch(e) { toast(at('err_prefix') + e.message, true); }
+}
+
+// ── LEADS ─────────────────────────────────────────────────────────────────────
+let leadsData = [];
+let leadStatusFilter = '';
+let leadSpecial = null;
+let leadFiltersInit = false;
+const LEAD_SOURCES = ['whatsapp','telegram','facebook','instagram','site','marketplace','yad2','call','referral','other'];
+
+function leadSourceLabel(s) { return s ? at('lead_src_' + s) : '—'; }
+function leadStatusLabel(s) { return s ? at('lead_st_' + s) : '—'; }
+function leadQualLabel(q)   { return q ? at('lead_q_' + q) : '—'; }
+function leadStatusBadgeCls(s) {
+  return { new:'badge-rent', accepted:'badge-active', in_progress:'badge-sale',
+           waiting:'badge-off', closed:'badge-sold' }[s] || 'badge-off';
+}
+
+function leadDate(iso) {
+  if (!iso) return '—';
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : iso;
+}
+
+function initLeadFilterSelects() {
+  if (leadFiltersInit) return;
+  // источники
+  const srcSel = document.getElementById('lead-filter-source');
+  srcSel.innerHTML = `<option value="">${at('lead_all_sources')}</option>` +
+    LEAD_SOURCES.map(s => `<option value="${s}">${leadSourceLabel(s)}</option>`).join('');
+  // ответственные
+  const agSel = document.getElementById('lead-filter-agent');
+  agSel.innerHTML = `<option value="">${at('lead_all_agents')}</option>` +
+    (agents || []).map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+  leadFiltersInit = true;
+}
+
+async function loadLeadsPage() {
+  const tb = document.getElementById('leads-pg-tbody');
+  if (tb) tb.innerHTML = '<tr><td colspan="8" class="empty">…</td></tr>';
+  try {
+    if (!agents || !agents.length) agents = await apiFetch('/agents-admin/');
+    initLeadFilterSelects();
+    const params = new URLSearchParams();
+    if (leadStatusFilter) params.set('status', leadStatusFilter);
+    if (leadSpecial)      params.set('special', leadSpecial);
+    const src = document.getElementById('lead-filter-source').value;
+    const qual = document.getElementById('lead-filter-qual').value;
+    const ag = document.getElementById('lead-filter-agent').value;
+    if (src)  params.set('source', src);
+    if (qual) params.set('qualification', qual);
+    if (ag)   params.set('agent_id', ag);
+    const [list, summary] = await Promise.all([
+      apiFetch('/leads/?' + params),
+      apiFetch('/leads/summary'),
+    ]);
+    leadsData = list;
+    document.getElementById('lead-stat-total').textContent   = summary.total;
+    document.getElementById('lead-stat-new').textContent     = summary.new;
+    document.getElementById('lead-stat-unacc').textContent   = summary.unaccepted;
+    document.getElementById('lead-stat-overdue').textContent = summary.overdue;
+    renderLeadsPage(list);
+  } catch(e) { toast(at('err_prefix') + e.message, true); }
+}
+
+function filterLeadsPage() {
+  const q = document.getElementById('leads-pg-search').value.toLowerCase();
+  renderLeadsPage(leadsData.filter(l =>
+    (l.client_name || l.name || '').toLowerCase().includes(q) ||
+    (l.phone || '').includes(q) ||
+    (l.email || '').toLowerCase().includes(q)
+  ));
+}
+
+function setLeadFilter(kind, val, el) {
+  if (kind === 'status') { leadStatusFilter = val; leadSpecial = null; }
+  document.querySelectorAll('#leads-status-filters .chip').forEach(c => c.classList.remove('active'));
+  if (el) el.classList.add('active');
+  loadLeadsPage();
+}
+
+function setLeadSpecial(special) {
+  leadSpecial = (leadSpecial === special) ? null : special;
+  leadStatusFilter = '';
+  document.querySelectorAll('#leads-status-filters .chip').forEach(c => c.classList.remove('active'));
+  if (!leadSpecial) document.getElementById('ldf-all')?.classList.add('active');
+  loadLeadsPage();
+}
+
+function renderLeadsPage(list) {
+  document.getElementById('leads-count').textContent = `(${list.length})`;
+  const tb = document.getElementById('leads-pg-tbody');
+  if (!list.length) {
+    tb.innerHTML = `<tr><td colspan="8" class="empty"><div class="empty-icon">✦</div>${at('empty_leads2')}</td></tr>`;
+    return;
+  }
+  tb.innerHTML = list.map(l => {
+    const contact = [l.phone, l.email].filter(Boolean).map(esc).join('<br>') || '—';
+    return `<tr style="cursor:pointer" onclick="openLeadModal('${l.id}')">
+      <td><strong>${esc(l.client_name || l.name || '—')}</strong>${l.property_address ? `<br><span style="font-size:11px;color:var(--text-muted)">${esc(l.property_address)}</span>` : ''}</td>
+      <td style="font-size:12px">${contact}</td>
+      <td>${esc(leadSourceLabel(l.source))}</td>
+      <td><span class="badge ${leadStatusBadgeCls(l.status)}">${esc(leadStatusLabel(l.status))}</span></td>
+      <td>${l.qualification ? esc(leadQualLabel(l.qualification)) : '—'}</td>
+      <td>${esc(l.agent_name || at('opt_not_set'))}</td>
+      <td style="font-size:12px;color:var(--text-muted)">${leadDate(l.created_at)}</td>
+      <td class="actions"><button class="btn btn-outline btn-sm" onclick="event.stopPropagation();openLeadModal('${l.id}')">${at('btn_open')}</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function fillLeadSelects() {
+  document.getElementById('lead-source').innerHTML =
+    `<option value="">—</option>` +
+    LEAD_SOURCES.map(s => `<option value="${s}">${leadSourceLabel(s)}</option>`).join('');
+  document.getElementById('lead-agent').innerHTML =
+    `<option value="">${at('opt_not_set')}</option>` +
+    (agents || []).map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+}
+
+async function openLeadModal(id) {
+  fillLeadSelects();
+  const commentsWrap = document.getElementById('lead-comments-wrap');
+  const delBtn = document.getElementById('lead-delete-btn');
+  if (!id) {
+    // новый лид
+    document.getElementById('lead-modal-title').textContent = at('lead_new_title');
+    ['lead-id','lead-name','lead-phone','lead-email','lead-campaign','lead-notes'].forEach(x => document.getElementById(x).value = '');
+    document.getElementById('lead-source').value = '';
+    document.getElementById('lead-status').value = 'new';
+    document.getElementById('lead-qual').value = '';
+    document.getElementById('lead-outcome').value = '';
+    document.getElementById('lead-agent').value = '';
+    commentsWrap.style.display = 'none';
+    delBtn.style.display = 'none';
+    openModal('modal-lead');
+    return;
+  }
+  try {
+    const l = await apiFetch('/leads/' + id);
+    document.getElementById('lead-modal-title').textContent = esc(l.client_name || l.name || at('lead_title'));
+    document.getElementById('lead-id').value       = l.id;
+    document.getElementById('lead-name').value     = l.name || l.client_name || '';
+    document.getElementById('lead-phone').value    = l.phone || '';
+    document.getElementById('lead-email').value    = l.email || '';
+    document.getElementById('lead-campaign').value = l.ad_campaign || '';
+    document.getElementById('lead-notes').value    = l.notes || '';
+    document.getElementById('lead-source').value   = l.source || '';
+    document.getElementById('lead-status').value   = l.status || 'new';
+    document.getElementById('lead-qual').value     = l.qualification || '';
+    document.getElementById('lead-outcome').value  = l.outcome || '';
+    document.getElementById('lead-agent').value    = l.agent_id || '';
+    renderLeadComments(l.comments || []);
+    commentsWrap.style.display = '';
+    delBtn.style.display = '';
+    openModal('modal-lead');
+  } catch(e) { toast(at('err_prefix') + e.message, true); }
+}
+
+function renderLeadComments(list) {
+  const box = document.getElementById('lead-comments-list');
+  if (!list.length) { box.innerHTML = `<div style="color:var(--text-muted);font-size:12px">${at('lead_no_comments')}</div>`; return; }
+  box.innerHTML = list.map(c => `
+    <div style="background:var(--gray-bg,#f6f6f4);border-radius:8px;padding:8px 10px">
+      <div style="font-size:11px;color:var(--text-muted);margin-bottom:3px">
+        ${esc(c.agent_name || '—')} · ${leadDate(c.created_at)}
+      </div>
+      <div style="font-size:13px;white-space:pre-wrap">${esc(c.text)}</div>
+    </div>`).join('');
+}
+
+async function saveLead() {
+  const id = document.getElementById('lead-id').value;
+  const body = {
+    name:          document.getElementById('lead-name').value.trim() || null,
+    phone:         document.getElementById('lead-phone').value.trim() || null,
+    email:         document.getElementById('lead-email').value.trim() || null,
+    source:        document.getElementById('lead-source').value || null,
+    status:        document.getElementById('lead-status').value,
+    qualification: document.getElementById('lead-qual').value || null,
+    outcome:       document.getElementById('lead-outcome').value || null,
+    agent_id:      document.getElementById('lead-agent').value || null,
+    ad_campaign:   document.getElementById('lead-campaign').value.trim() || null,
+    notes:         document.getElementById('lead-notes').value.trim() || null,
+  };
+  try {
+    if (id) await apiFetch('/leads/' + id, { method:'PATCH', body: JSON.stringify(body) });
+    else    await apiFetch('/leads/', { method:'POST', body: JSON.stringify(body) });
+    toast(at('lead_saved'));
+    closeModal('modal-lead');
+    loadLeadsPage();
+  } catch(e) { toast(at('err_prefix') + e.message, true); }
+}
+
+async function deleteLead() {
+  const id = document.getElementById('lead-id').value;
+  if (!id || !confirm(at('lead_del_confirm'))) return;
+  try {
+    await apiFetch('/leads/' + id, { method:'DELETE' });
+    toast(at('lead_deleted'));
+    closeModal('modal-lead');
+    loadLeadsPage();
+  } catch(e) { toast(at('err_prefix') + e.message, true); }
+}
+
+async function addLeadComment() {
+  const id = document.getElementById('lead-id').value;
+  const input = document.getElementById('lead-comment-input');
+  const text = input.value.trim();
+  if (!id || !text) return;
+  try {
+    await apiFetch('/leads/' + id + '/comments', { method:'POST', body: JSON.stringify({ text }) });
+    input.value = '';
+    const l = await apiFetch('/leads/' + id);   // перечитать с комментариями
+    renderLeadComments(l.comments || []);
+  } catch(e) { toast(at('err_prefix') + e.message, true); }
+}
+
+// ── SETTINGS ──────────────────────────────────────────────────────────────────
+async function loadSettings() {
+  try {
+    settings = await apiFetch('/settings-admin/');
+    document.getElementById('set-shared-props').checked   = !!settings.shared_properties;
+    document.getElementById('set-shared-clients').checked = !!settings.shared_clients;
+    document.getElementById('set-bday-days').value        = settings.birthday_reminder_days ?? 7;
+    document.getElementById('set-lead-unacc').value       = settings.lead_unaccepted_hours ?? 3;
+    document.getElementById('set-lead-overdue').value     = settings.lead_overdue_days ?? 2;
+    document.getElementById('set-show-rem').value         = settings.showing_reminder_hours ?? 2;
+    document.getElementById('set-lease-rem').value        = settings.lease_reminder_days ?? 30;
+    document.getElementById('set-event-rem').value        = settings.event_reminder_days ?? 1;
+  } catch(e) { toast(at('err_prefix') + e.message, true); }
+  loadSmtp();
+}
+
+async function loadSmtp() {
+  try {
+    const s = await apiFetch('/smtp-settings/');
+    document.getElementById('smtp-host').value     = s.smtp_host || '';
+    document.getElementById('smtp-port').value     = s.smtp_port || 587;
+    document.getElementById('smtp-user').value     = s.smtp_user || '';
+    document.getElementById('smtp-from').value     = s.smtp_from || '';
+    document.getElementById('smtp-fromname').value = s.smtp_from_name || 'Beit CRM';
+    document.getElementById('smtp-tls').checked    = !!s.smtp_use_tls;
+    document.getElementById('smtp-ssl').checked    = !!s.smtp_use_ssl;
+    // Пароль не приходит с сервера; подсказываем, задан ли он
+    const passEl = document.getElementById('smtp-pass');
+    passEl.value = '';
+    passEl.placeholder = s.smtp_password_set ? at('smtp_pass_saved') : '••••••••';
+  } catch(e) { toast(at('err_prefix') + e.message, true); }
+}
+
+async function saveSmtp() {
+  const body = {
+    smtp_host:      document.getElementById('smtp-host').value.trim(),
+    smtp_port:      parseInt(document.getElementById('smtp-port').value, 10) || 587,
+    smtp_user:      document.getElementById('smtp-user').value.trim(),
+    smtp_from:      document.getElementById('smtp-from').value.trim() || null,
+    smtp_from_name: document.getElementById('smtp-fromname').value.trim() || 'Beit CRM',
+    smtp_use_tls:   document.getElementById('smtp-tls').checked,
+    smtp_use_ssl:   document.getElementById('smtp-ssl').checked,
+  };
+  // Пароль отправляем только если поле заполнено (иначе — не менять)
+  const pass = document.getElementById('smtp-pass').value;
+  if (pass) body.smtp_password = pass;
+  try {
+    await apiFetch('/smtp-settings/', { method: 'PATCH', body: JSON.stringify(body) });
+    toast(at('settings_saved'));
+    loadSmtp();
+  } catch(e) { toast(at('err_prefix') + e.message, true); }
+}
+
+async function testSmtp() {
+  const to = document.getElementById('smtp-test-to').value.trim();
+  const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRe.test(to)) { toast(at('smtp_test_bad'), true); return; }
+  const btn = document.getElementById('smtp-test-btn');
+  btn.disabled = true;
+  try {
+    // Сначала сохраняем текущие настройки, затем шлём тест
+    await saveSmtp();
+    await apiFetch('/smtp-settings/test', { method: 'POST', body: JSON.stringify({ to }) });
+    toast(at('smtp_test_ok'));
+  } catch(e) { toast(at('err_prefix') + e.message, true); }
+  finally { btn.disabled = false; }
+}
+
+async function saveSettings() {
+  const body = {
+    shared_properties:      document.getElementById('set-shared-props').checked,
+    shared_clients:         document.getElementById('set-shared-clients').checked,
+    birthday_reminder_days: parseInt(document.getElementById('set-bday-days').value, 10) || 0,
+    lead_unaccepted_hours:  parseInt(document.getElementById('set-lead-unacc').value, 10) || 0,
+    lead_overdue_days:      parseInt(document.getElementById('set-lead-overdue').value, 10) || 0,
+    showing_reminder_hours: parseInt(document.getElementById('set-show-rem').value, 10) || 0,
+    lease_reminder_days:    parseInt(document.getElementById('set-lease-rem').value, 10) || 0,
+    event_reminder_days:    parseInt(document.getElementById('set-event-rem').value, 10) || 0,
+  };
+  try {
+    settings = await apiFetch('/settings-admin/', { method: 'PATCH', body: JSON.stringify(body) });
+    toast(at('settings_saved'));
+  } catch(e) { toast(at('err_prefix') + e.message, true); }
+}
+
+function leaseDate(iso) {
+  if (!iso) return '—';
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : iso;
+}
+
+function leaseStatusBadge(s) {
+  const cls = { active: 'badge-active', expired: 'badge-sold', archived: 'badge-off' };
+  const lbl = { active: at('lease_st_active'), expired: at('lease_st_expired'), archived: at('lease_st_archived') };
+  return `<span class="badge ${cls[s] || 'badge-off'}">${lbl[s] || s}</span>`;
+}
+
+function filterLeases() {
+  const q = document.getElementById('leases-search').value.toLowerCase();
+  const filtered = leases.filter(l =>
+    (l.property_address || '').toLowerCase().includes(q) ||
+    (l.tenant_name || '').toLowerCase().includes(q) ||
+    (l.landlord_name || '').toLowerCase().includes(q) ||
+    (l.tenant_phone || '').includes(q) ||
+    (l.landlord_phone || '').includes(q)
+  );
+  renderLeases(filtered);
+}
+
+function setLeaseFilter(val, el) {
+  leaseFilter = val;
+  document.querySelectorAll('#leases-filters .chip').forEach(c => c.classList.remove('active'));
+  if (el) el.classList.add('active');
+  loadLeases();
+}
+
+function renderLeases(list) {
+  document.getElementById('leases-count').textContent = `(${list.length})`;
+  const tb = document.getElementById('leases-tbody');
+  if (!list.length) {
+    tb.innerHTML = `<tr><td colspan="7" class="empty">${at('empty_leases')}</td></tr>`;
+    return;
+  }
+  tb.innerHTML = list.map(l => {
+    const price = l.rent_price ? '₪' + fmtPrice(l.rent_price) : '—';
+    const muted = v => `<br><span style="font-size:11px;color:var(--text-muted)">${esc(v)}</span>`;
+    const tenant   = esc(l.tenant_name || '—')   + (l.tenant_phone ? muted(l.tenant_phone) : '');
+    const landlord = esc(l.landlord_name || '—') + (l.landlord_phone ? muted(l.landlord_phone) : '');
+    const contract = l.contract_url
+      ? `<a href="${esc(l.contract_url)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">${at('lease_open')}</a>`
+      : '—';
+    return `<tr>
+      <td><strong>${esc(l.property_address || '—')}</strong></td>
+      <td>${tenant}</td>
+      <td>${landlord}</td>
+      <td>${price}</td>
+      <td>${leaseDate(l.move_in_date)} — ${leaseDate(l.end_date)}</td>
+      <td>${leaseStatusBadge(l.status)}</td>
+      <td>${contract}</td>
+    </tr>`;
+  }).join('');
+}
+
+function populateAgentSelect() {
+  const sel = document.getElementById('p-agent-id');
+  sel.innerHTML = `<option value="">— ${at('opt_not_set').replace(/—/g,'').trim()} —</option>` +
+    agents.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+}
+
+function applyPropFilters(list) {
+  const rmin = advRoomsMin !== '' ? +advRoomsMin : null;
+  const pmin = advPriceMin !== '' ? +advPriceMin : null;
+  const pmax = advPriceMax !== '' ? +advPriceMax : null;
+  const feats = Object.keys(advFeatures).filter(k => advFeatures[k]);
+  return list.filter(p => {
+    if (dealFilter   && p.deal_type !== dealFilter) return false;
+    if (statusFilter && p.status    !== statusFilter) return false;
+    if (advCity && (p.city || '') !== advCity) return false;
+    if (advType && (p.property_type || '') !== advType) return false;
+    if (rmin !== null && !(p.rooms >= rmin)) return false;
+    if (pmin !== null && !(p.price >= pmin)) return false;
+    if (pmax !== null && !(p.price <= pmax)) return false;
+    for (const f of feats) { if (!p[f]) return false; }
+    return true;
+  });
+}
+
+function toggleAdvFilters() {
+  const panel = document.getElementById('adv-filters-panel');
+  const btn   = document.getElementById('adv-filters-toggle');
+  if (!panel) return;
+  const open = panel.style.display === 'none' || !panel.style.display;
+  panel.style.display = open ? 'grid' : 'none';
+  if (btn) btn.classList.toggle('active', open);
+}
+
+function populateAdvFacets() {
+  const cities = [...new Set(properties.map(p => p.city).filter(c => c && c !== '—'))].sort();
+  const types  = [...new Set(properties.map(p => p.property_type).filter(Boolean))].sort();
+  const citySel = document.getElementById('adv-city');
+  const typeSel = document.getElementById('adv-type');
+  if (citySel) citySel.innerHTML = `<option value="">${at('filter_city_all')}</option>` +
+    cities.map(c => `<option value="${esc(c)}"${c === advCity ? ' selected' : ''}>${esc(c)}</option>`).join('');
+  if (typeSel) typeSel.innerHTML = `<option value="">${at('filter_type_all')}</option>` +
+    types.map(ty => `<option value="${esc(ty)}"${ty === advType ? ' selected' : ''}>${esc(at('ptype_' + ty) === 'ptype_' + ty ? ty : at('ptype_' + ty))}</option>`).join('');
+}
+
+function setAdvCity(v) { advCity = v; filterProps(); }
+function setAdvType(v) { advType = v; filterProps(); }
+function onAdvNum(field, v) {
+  if (field === 'advRoomsMin') advRoomsMin = (v || '').trim();
+  else if (field === 'advPriceMin') advPriceMin = (v || '').trim();
+  else if (field === 'advPriceMax') advPriceMax = (v || '').trim();
+  clearTimeout(window._advNumTimer);
+  window._advNumTimer = setTimeout(filterProps, 300);
+}
+function toggleAdvFeature(key, el) {
+  if (advFeatures[key]) delete advFeatures[key]; else advFeatures[key] = true;
+  if (el) el.classList.toggle('active', !!advFeatures[key]);
+  filterProps();
+}
+function resetAdvFilters() {
+  advCity = ''; advType = ''; advRoomsMin = ''; advPriceMin = ''; advPriceMax = ''; advFeatures = {};
+  ['adv-city','adv-type','adv-rooms','adv-price-min','adv-price-max'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  document.querySelectorAll('#adv-feature-chips .chip').forEach(c => c.classList.remove('active'));
+  filterProps();
+}
+
+function setDealFilter(val, el) {
+  dealFilter = val;
+  document.querySelectorAll('#props-filters .chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  statusFilter = '';
+  renderProperties(applyPropFilters(properties));
+}
+
+function setStatusFilter(val, el) {
+  statusFilter = val;
+  dealFilter   = '';
+  document.querySelectorAll('#props-filters .chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderProperties(applyPropFilters(properties));
+}
+
+function filterProps() {
+  const q = document.getElementById('props-search').value.toLowerCase();
+  const filtered = applyPropFilters(properties).filter(p =>
+    (p.address || '').toLowerCase().includes(q) ||
+    (p.city    || '').toLowerCase().includes(q) ||
+    (p.neighborhood || '').toLowerCase().includes(q)
+  );
+  renderProperties(filtered);
+}
+
+function renderProperties(list) {
+  document.getElementById('props-count').textContent = `(${list.length})`;
+  const tb = document.getElementById('props-tbody');
+  if (!list.length) {
+    tb.innerHTML = `<tr><td colspan="9" class="empty"><div class="empty-icon">▣</div>${at('empty_props')}</td></tr>`;
+    return;
+  }
+  tb.innerHTML = list.map(p => {
+    const agent = agents.find(a => a.id === p.agent_id);
+    const mainPhoto = (p.photo_urls || '').split(',').map(s => s.trim()).filter(Boolean)[0];
+    const thumb = mainPhoto
+      ? `<img class="photo-thumb-sm" src="${esc(mainPhoto)}" onerror="this.style.visibility='hidden'" alt="">`
+      : `<div class="photo-thumb-sm">▣</div>`;
+    return `
+    <tr>
+      <td><div style="display:flex;align-items:center;gap:10px">${thumb}<div><strong>${esc(p.address)}</strong>${p.neighborhood ? `<br><span style="font-size:11px;color:var(--text-muted)">${esc(p.neighborhood)}</span>` : ''}</div></div></td>
+      <td>${esc(p.city || '—')}</td>
+      <td>${agent ? esc(agent.name) : '—'}</td>
+      <td><span class="badge ${p.deal_type === 'sale' ? 'badge-sale' : 'badge-rent'}">${p.deal_type === 'sale' ? at('opt_sale') : at('opt_rent')}</span></td>
+      <td>₪${fmtPrice(p.price)}</td>
+      <td>${p.rooms ?? '—'}</td>
+      <td>${p.area_sqm ?? '—'}</td>
+      <td><span class="badge ${statusBadge(p.status)}">${statusLabel(p.status)}</span></td>
+      <td class="actions">
+        <button class="btn btn-outline btn-sm" onclick="openPropertyModal('${p.id}')">${at('btn_edit')}</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteProperty('${p.id}')">${at('btn_delete')}</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Пикер владельца (клиента) — общий для модалки объекта и Yad2 ──────────────
+const _ownerTimers = {};
+function ownerSearch(prefix, q) {
+  clearTimeout(_ownerTimers[prefix]);
+  const dd = document.getElementById(prefix + '-dd');
+  document.getElementById(prefix + '-id').value = '';   // сброс выбора при ручном вводе
+  const query = (q || '').trim();
+  if (query.length < 2) { if (dd) { dd.style.display = 'none'; dd.innerHTML = ''; } return; }
+  _ownerTimers[prefix] = setTimeout(async () => {
+    try {
+      const list = await apiFetch('/clients/?q=' + encodeURIComponent(query));
+      if (!dd) return;
+      if (!list.length) {
+        dd.innerHTML = `<div style="padding:8px 10px;color:var(--text-muted);font-size:13px">${at('owner_not_found')}</div>`;
+        dd.style.display = 'block';
+        return;
+      }
+      dd.innerHTML = list.slice(0, 30).map(c => {
+        const label = esc(c.name) + (c.phone ? ' · ' + esc(c.phone) : '');
+        return `<div data-id="${c.id}" data-label="${label}" onmousedown="ownerPick(this,'${prefix}')"
+          style="padding:8px 10px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--gray-border)"
+          onmouseover="this.style.background='var(--navy-pale)'" onmouseout="this.style.background='#fff'">${label}</div>`;
+      }).join('');
+      dd.style.display = 'block';
+    } catch(e) { /* тихо */ }
+  }, 250);
+}
+function ownerPick(el, prefix) {
+  document.getElementById(prefix + '-input').value = el.dataset.label;
+  document.getElementById(prefix + '-id').value = el.dataset.id;
+  const dd = document.getElementById(prefix + '-dd');
+  if (dd) { dd.style.display = 'none'; dd.innerHTML = ''; }
+}
+function ownerBlur(prefix) {
+  setTimeout(() => { const dd = document.getElementById(prefix + '-dd'); if (dd) dd.style.display = 'none'; }, 150);
+}
+function ownerSet(prefix, id, label) {
+  document.getElementById(prefix + '-input').value = label || '';
+  document.getElementById(prefix + '-id').value = id || '';
+}
+
+function _setFeedUrls() {
+  const o = location.origin;
+  const f = document.getElementById('feed-fb-url');
+  const w = document.getElementById('feed-wa-url');
+  if (f) f.value = o + '/feed/facebook-homelistings.csv';
+  if (w) w.value = o + '/feed/whatsapp-catalog.csv';
+}
+function copyFeed(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.select();
+  const done = () => toast(at('feed_copied') || 'Ссылка скопирована');
+  try { navigator.clipboard.writeText(el.value).then(done, () => { document.execCommand('copy'); done(); }); }
+  catch(e) { try { document.execCommand('copy'); done(); } catch(_) {} }
+}
+
+function togglePropFullscreen() {
+  const m = document.getElementById('modal-property-box');
+  const ov = document.getElementById('modal-property');
+  const btn = document.getElementById('prop-fs-btn');
+  const full = !(m.dataset.fs === '1');
+  m.dataset.fs = full ? '1' : '';
+  if (full) {
+    m.style.maxWidth = 'none'; m.style.width = '100vw';
+    m.style.height = '100vh'; m.style.maxHeight = '100vh'; m.style.borderRadius = '0';
+    if (ov) ov.style.padding = '0';
+    if (btn) { btn.textContent = '⤡'; btn.title = at('restore_window') || 'Свернуть'; }
+  } else {
+    m.style.maxWidth = '680px'; m.style.width = ''; m.style.height = '';
+    m.style.maxHeight = ''; m.style.borderRadius = '';
+    if (ov) ov.style.padding = '';
+    if (btn) { btn.textContent = '⤢'; btn.title = at('fullscreen') || 'На весь экран'; }
+  }
+}
+
+function openPropertyModal(id = null) {
+  editingPropertyId = id;
+  document.getElementById('prop-modal-title').textContent = id ? at('modal_edit_prop') : at('modal_new_prop');
+  ownerSet('p-owner', '', '');   // сбросим, при редактировании заполним ниже
+  _setFeedUrls();
+
+  // reset checkboxes
+  ['elevator','parking','storage','mamad','balcony','garden','ac','solar','pool','accessible','exclusive']
+    .forEach(f => {
+      const cb = document.getElementById('p-' + (f === 'garden' ? 'garden-cb' : f));
+      if (cb) { cb.checked = false; document.getElementById('cb-' + f).classList.remove('checked'); }
+    });
+
+  if (id) {
+    const p = properties.find(x => x.id === id);
+    if (!p) return;
+    setVal('p-title',         p.title);
+    setVal('p-deal-type',     p.deal_type);
+    setVal('p-property-type', p.property_type || 'apartment');
+    setVal('p-status',        p.status);
+    setVal('p-agent-id',      p.agent_id || '');
+    setVal('p-address',       p.address);
+    setVal('p-city',          p.city);
+    setVal('p-neighborhood',  p.neighborhood || '');
+    setVal('p-address-ru',    p.address_ru   || '');
+    setVal('p-address-he',    p.address_he   || '');
+    setVal('p-city-ru',       p.city_ru      || '');
+    setVal('p-city-he',       p.city_he      || '');
+    setVal('p-price',         p.price);
+    setVal('p-entry-date',    p.entry_date || '');
+    setVal('p-arnona',        p.arnona || '');
+    setVal('p-vaad',          p.vaad_bayit || '');
+    setVal('p-rooms',         p.rooms || '');
+    setVal('p-bathrooms',     p.bathrooms || '');
+    setVal('p-area',          p.area_sqm || '');
+    setVal('p-garden',        p.garden_sqm || '');
+    setVal('p-floor',         p.floor || '');
+    setVal('p-floors',        p.total_floors || '');
+    setVal('p-year',          p.year_built || '');
+    setVal('p-condition',     p.condition || '');
+    setVal('p-furniture',     p.furniture || '');
+    setVal('p-desc',          p.description || '');
+    setPhotos(p.photo_urls || '');
+    setVal('p-guid',          p.guid_1c || '');
+    ownerSet('p-owner', p.owner_id || '', p.owner_name ? (p.owner_name + (p.owner_phone ? ' · ' + p.owner_phone : '')) : '');
+    document.getElementById('mk-active').checked   = p.marketing_active !== false;
+    document.getElementById('mk-site').checked     = p.publish_site     !== false;
+    document.getElementById('mk-facebook').checked = p.publish_facebook !== false;
+    document.getElementById('mk-whatsapp').checked = p.publish_whatsapp !== false;
+
+    setCb('elevator',  p.has_elevator);
+    setCb('parking',   p.has_parking);
+    setCb('storage',   p.has_storage);
+    setCb('mamad',     p.has_mamad);
+    setCb('balcony',   p.has_balcony);
+    setCb('garden',    p.has_garden);
+    setCb('ac',        p.has_ac);
+    setCb('solar',     p.has_solar_water);
+    setCb('pool',      p.has_pool);
+    setCb('accessible',p.accessible);
+    setCb('exclusive', p.is_exclusive);
+  } else {
+    ['p-title','p-address','p-city','p-neighborhood','p-price','p-entry-date',
+     'p-arnona','p-vaad','p-rooms','p-bathrooms','p-area','p-garden',
+     'p-floor','p-floors','p-year','p-desc','p-guid',
+     'p-address-ru','p-address-he','p-city-ru','p-city-he'].forEach(i => setVal(i, ''));
+    setPhotos('');
+    setVal('p-deal-type', 'sale');
+    setVal('p-property-type', 'apartment');
+    setVal('p-status', 'active');
+    setVal('p-condition', '');
+    setVal('p-furniture', '');
+    setVal('p-agent-id', '');
+    ['mk-active','mk-site','mk-facebook','mk-whatsapp'].forEach(id => { document.getElementById(id).checked = true; });
+  }
+  openModal('modal-property');
+  applyAdminLang();
+}
+
+async function saveProperty() {
+  const title   = document.getElementById('p-title').value.trim();
+  const address = document.getElementById('p-address').value.trim();
+  const city    = document.getElementById('p-city').value.trim();
+  const price   = parseFloat(document.getElementById('p-price').value);
+
+  if (!title || !address || !city || !price) {
+    toast(at('err_fill_prop'), true);
+    return;
+  }
+
+  const body = {
+    title,
+    deal_type:     getVal('p-deal-type'),
+    property_type: getVal('p-property-type') || null,
+    status:        getVal('p-status'),
+    agent_id:      getVal('p-agent-id') || null,
+    address, city,
+    neighborhood:  getVal('p-neighborhood') || null,
+    address_ru:    getVal('p-address-ru')    || null,
+    address_he:    getVal('p-address-he')    || null,
+    city_ru:       getVal('p-city-ru')       || null,
+    city_he:       getVal('p-city-he')       || null,
+    price,
+    entry_date:    getVal('p-entry-date')   || null,
+    arnona:        num('p-arnona'),
+    vaad_bayit:    num('p-vaad'),
+    rooms:         num('p-rooms'),
+    bathrooms:     int('p-bathrooms'),
+    area_sqm:      num('p-area'),
+    garden_sqm:    num('p-garden'),
+    floor:         int('p-floor'),
+    total_floors:  int('p-floors'),
+    year_built:    int('p-year'),
+    condition:     getVal('p-condition')    || null,
+    furniture:     getVal('p-furniture')    || null,
+    description:   getVal('p-desc')         || null,
+    photo_urls:    getPhotosCsv()            || null,
+    has_elevator:  getCb('elevator'),
+    has_parking:   getCb('parking'),
+    has_storage:   getCb('storage'),
+    has_mamad:     getCb('mamad'),
+    has_balcony:   getCb('balcony'),
+    has_garden:    getCb('garden'),
+    has_ac:        getCb('ac'),
+    has_solar_water: getCb('solar'),
+    has_pool:      getCb('pool'),
+    accessible:    getCb('accessible'),
+    is_exclusive:  getCb('exclusive'),
+    guid_1c:       getVal('p-guid') || null,
+    owner_id:      getVal('p-owner-id') || null,
+    marketing_active: document.getElementById('mk-active').checked,
+    publish_site:     document.getElementById('mk-site').checked,
+    publish_facebook: document.getElementById('mk-facebook').checked,
+    publish_whatsapp: document.getElementById('mk-whatsapp').checked,
+  };
+
+  try {
+    if (editingPropertyId) {
+      await apiFetch(`/properties-admin/${editingPropertyId}`, {
+        method: 'PATCH', body: JSON.stringify(body),
+      });
+      toast(at('toast_prop_updated'));
+    } else {
+      await apiFetch('/properties-admin/', {
+        method: 'POST', body: JSON.stringify(body),
+      });
+      toast(at('toast_prop_created'));
+    }
+    closeModal('modal-property');
+    loadProperties();
+  } catch(e) { toast(at('err_prefix') + e.message, true); }
+}
+
+// ── ИМПОРТ ПО ССЫЛКЕ (Yad2) ──────────────────────────────────────────────────
+function openYad2Modal() {
+  const inp = document.getElementById('yad2-url');
+  if (inp) inp.value = '';
+  const htmlEl = document.getElementById('yad2-html');
+  if (htmlEl) htmlEl.value = '';
+  ownerSet('y-owner', '', '');
+  const err = document.getElementById('yad2-error');
+  if (err) err.style.display = 'none';
+  openModal('modal-yad2');
+  if (inp) setTimeout(() => inp.focus(), 50);
+}
+
+async function importYad2() {
+  const raw  = document.getElementById('yad2-url').value;
+  const err  = document.getElementById('yad2-error');
+  const prog = document.getElementById('yad2-progress');
+  const btn  = document.getElementById('yad2-btn-import');
+  err.style.display = 'none';
+  const ownerId0 = getVal('y-owner-id') || null;
+
+  // Способ 2: импорт из вставленного HTML (букмарклет), один объект
+  const htmlVal = (document.getElementById('yad2-html').value || '').trim();
+  if (htmlVal) {
+    btn.disabled = true; const o = btn.textContent; btn.textContent = at('yad2_importing') || '…';
+    try {
+      await apiFetch('/properties-admin/import-yad2-html', { method: 'POST',
+        body: JSON.stringify({ html: htmlVal, source_url: raw.trim() || null, owner_id: ownerId0 }) });
+      toast(`${at('yad2_ok')}: 1`);
+      closeModal('modal-yad2');
+      document.getElementById('yad2-html').value = '';
+      await loadProperties();
+    } catch(e) {
+      err.textContent = (e && e.message) || 'error'; err.style.display = 'block';
+    } finally { btn.disabled = false; btn.textContent = o; }
+    return;
+  }
+
+  // Разбираем список ссылок (по строкам/пробелам), оставляем только yad2
+  const urls = (raw || '').split(/\s+/).map(s => s.trim())
+    .filter(s => /yad2\.co\.il/i.test(s));
+  if (!urls.length) { err.textContent = at('yad2_err_empty'); err.style.display = 'block'; return; }
+
+  const orig = btn.textContent;
+  btn.disabled = true;
+  prog.style.display = 'block';
+
+  const ownerId = getVal('y-owner-id') || null;
+  let ok = 0;
+  const fails = [];
+  for (let i = 0; i < urls.length; i++) {
+    btn.textContent = `${at('yad2_importing')} ${i + 1}/${urls.length}`;
+    prog.textContent = `${at('yad2_importing')} ${i + 1}/${urls.length} — ${urls[i].slice(0, 60)}…`;
+    try {
+      await apiFetch('/properties-admin/import-yad2', { method: 'POST', body: JSON.stringify({ url: urls[i], owner_id: ownerId }) });
+      ok++;
+    } catch (e) {
+      fails.push({ url: urls[i], msg: (e && e.message) || 'error' });
+    }
+  }
+
+  btn.disabled = false; btn.textContent = orig;
+  prog.style.display = 'none';
+  await loadProperties();
+
+  if (!fails.length) {
+    toast(`${at('yad2_ok')}: ${ok}`);
+    closeModal('modal-yad2');
+    document.getElementById('yad2-url').value = '';
+  } else {
+    toast(`${at('yad2_done')}: ${ok} · ${at('yad2_failed')}: ${fails.length}`, true);
+    err.innerHTML = `<strong>${at('yad2_done')}: ${ok} · ${at('yad2_failed')}: ${fails.length}</strong><br>` +
+      fails.map(f => `• ${esc(f.url.slice(0, 70))} — ${esc(f.msg)}`).join('<br>');
+    err.style.display = 'block';
+    // Оставляем только неудачные ссылки — для повторной попытки
+    document.getElementById('yad2-url').value = fails.map(f => f.url).join('\n');
+  }
+}
+
+async function deleteProperty(id) {
+  if (!confirm(at('confirm_delete'))) return;
+  try {
+    await apiFetch(`/properties-admin/${id}`, { method: 'DELETE' });
+    toast(at('toast_prop_deleted'));
+    loadProperties();
+  } catch(e) { toast(at('err_prefix') + e.message, true); }
+}
+
+// ── CHECKBOX HELPERS ─────────────────────────────────────────────────────────
+// Let the label natively toggle its (hidden) checkbox, then sync the visual
+// .checked class from the checkbox's real state. Using the checkbox 'change'
+// event avoids the double-toggle that happens when a click handler is placed
+// on a <label> that already wraps the input.
+document.querySelectorAll('.checkbox-item input[type=checkbox]').forEach(cb => {
+  const item = cb.closest('.checkbox-item');
+  cb.addEventListener('change', () => {
+    if (item) item.classList.toggle('checked', cb.checked);
+  });
+});
+
+function setCb(name, val) {
+  const cbId = name === 'garden' ? 'p-garden-cb' : 'p-' + name;
+  const cb   = document.getElementById(cbId);
+  const lbl  = document.getElementById('cb-' + name);
+  if (!cb || !lbl) return;
+  cb.checked = !!val;
+  if (val) lbl.classList.add('checked'); else lbl.classList.remove('checked');
+}
+
+function getCb(name) {
+  const cbId = name === 'garden' ? 'p-garden-cb' : 'p-' + name;
+  const cb   = document.getElementById(cbId);
+  return cb ? cb.checked : false;
+}
+
+// ── UTILS ────────────────────────────────────────────────────────────────────
+const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const fmtPrice = n => n ? Number(n).toLocaleString('ru') : '—';
+const initials = s => (s || '').split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
+const setVal   = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
+const getVal   = id => (document.getElementById(id)?.value || '').trim();
+const num      = id => { const v = parseFloat(getVal(id)); return isNaN(v) ? null : v; };
+const int      = id => { const v = parseInt(getVal(id));   return isNaN(v) ? null : v; };
+
+const roleLabel = r => ({ agent: at('role_agent'), manager: at('role_manager'), admin: at('role_admin') }[r] || r);
+const statusLabel = s => ({ active: at('status_active'), sold: at('status_sold'), rented: at('status_rented'), off_market: at('status_off') }[s] || s);
+const statusBadge = s => ({ active: 'badge-active', sold: 'badge-sold', rented: 'badge-sold', off_market: 'badge-off' }[s] || 'badge-off');
+
+// ── AUTH ─────────────────────────────────────────────────────────────────────
+async function adminLogin() {
+  const email = document.getElementById('admin-email').value.trim();
+  const pass  = document.getElementById('admin-pass').value;
+  const btn   = document.getElementById('admin-login-btn');
+  const err   = document.getElementById('login-error');
+  if (!email || !pass) { err.textContent = 'Введите email и пароль'; err.style.display='block'; return; }
+  btn.disabled = true; btn.textContent = 'Вход...'; err.style.display = 'none';
+  try {
+    const form = new URLSearchParams({ username: email, password: pass });
+    const res = await fetch(API + '/auth/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: form,
+    });
+    if (!res.ok) throw new Error('Неверный email или пароль');
+    const data = await res.json();
+    TOKEN = data.access_token;
+    localStorage.setItem('bf_token', TOKEN);
+    showAdminApp();
+  } catch(e) {
+    err.textContent = e.message;
+    err.style.display = 'block';
+  } finally {
+    btn.disabled = false; btn.textContent = 'Войти';
+  }
+}
+
+async function loadCurrentAdmin() {
+  try {
+    const me = await apiFetch('/auth/me');
+    const initials = (me.name || '').split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
+    const el = document.getElementById('admin-topbar-name');
+    const av = document.getElementById('admin-topbar-av');
+    if (el) el.textContent = me.name || me.email;
+    if (av) av.textContent = initials || '?';
+    // Раздел «Настройки» — только для роли admin
+    const setNav = document.getElementById('nav-item-settings');
+    if (setNav) setNav.style.display = (me.role === 'admin') ? '' : 'none';
+  } catch(e) { /* ignore */ }
+}
+
+function showAdminApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('admin-app').style.display = 'flex';
+  document.getElementById('admin-app').style.flexDirection = 'row';
+  loadCurrentAdmin();
+  loadDashboard();
+}
+
+function showLogin() {
+  TOKEN = '';
+  localStorage.removeItem('bf_token');
+  document.getElementById('admin-app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+  // Reset to LTR and translate login screen to current lang (default en)
+  document.documentElement.setAttribute('dir', 'ltr');
+  applyLoginScreenLang();
+}
+
+function applyLoginScreenLang() {
+  // Login screen always LTR regardless of interface language
+  document.documentElement.setAttribute('dir', 'ltr');
+  const sub = document.getElementById('login-subtitle');
+  const emailLbl = document.getElementById('login-email-lbl');
+  const passLbl  = document.getElementById('login-pass-lbl');
+  const loginBtn = document.getElementById('admin-login-btn');
+  if (sub)      sub.textContent      = at('login_title');
+  if (emailLbl) emailLbl.textContent = at('login_email');
+  if (passLbl)  passLbl.textContent  = at('login_pass');
+  if (loginBtn) loginBtn.textContent = at('login_btn');
+}
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+applyAdminLang();
+if (TOKEN) {
+  showAdminApp();
+} else {
+  document.getElementById('login-screen').style.display = 'flex';
+  applyLoginScreenLang();
+}
+</script>
+
+</div><!-- /#admin-app -->
+</body>
+</html>

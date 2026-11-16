@@ -1,0 +1,402 @@
+"""
+Admin endpoints — управление агентами и объектами без фильтрации по agent_id.
+Доступны только пользователям с role='admin'.
+"""
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
+from sqlalchemy import or_
+from sqlalchemy.orm import Session, joinedload
+
+from auth import get_current_agent, hash_password
+from database import get_db
+from models import Agent, Client, Interest, Lead, Lease, Property, Showing, Task
+from schemas import (
+    AgentAdminUpdate, AgentCreate, AgentOut,
+    ClientAdminCreate, ClientAdminUpdate, ClientOut,
+    PropertyCreate, PropertyOut, PropertyUpdate,
+)
+from yad2_import import Yad2Error, parse_yad2, parse_yad2_html
+
+
+def _prop_out(prop: Property) -> PropertyOut:
+    """PropertyOut + имя/телефон владельца (клиента)."""
+    out = PropertyOut.model_validate(prop)
+    if prop.owner:
+        out.owner_name = prop.owner.name
+        out.owner_phone = prop.owner.phone
+    return out
+
+
+def _client_out(c: Client, agent_names: dict) -> ClientOut:
+    out = ClientOut.model_validate(c)
+    out.agent_name = agent_names.get(c.agent_id)
+    return out
+
+router = APIRouter(tags=["admin"])
+
+
+# ── Auth guard ────────────────────────────────────────────────────────────────
+
+def require_admin(agent: Agent = Depends(get_current_agent)) -> Agent:
+    if agent.role not in ("admin", "manager"):
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return agent
+
+
+# ── AGENTS ────────────────────────────────────────────────────────────────────
+
+@router.get("/agents-admin/", response_model=list[AgentOut])
+def list_agents(
+    q: Optional[str] = Query(None, description="Search by name, email, phone"),
+    role: Optional[str] = Query(None),
+    is_active: Optional[bool] = Query(None),
+    db: Session = Depends(get_db),
+    _: Agent = Depends(require_admin),
+):
+    query = db.query(Agent)
+    if q:
+        like = f"%{q}%"
+        query = query.filter(
+            or_(Agent.name.ilike(like), Agent.email.ilike(like), Agent.phone.ilike(like))
+        )
+    if role:
+        query = query.filter(Agent.role == role)
+    if is_active is not None:
+        query = query.filter(Agent.is_active == is_active)
+    return query.order_by(Agent.created_at.desc()).all()
+
+
+@router.post("/agents-admin/", response_model=AgentOut, status_code=201)
+def create_agent(
+    data: AgentCreate,
+    db: Session = Depends(get_db),
+    _: Agent = Depends(require_admin),
+):
+    if db.query(Agent).filter(Agent.email == data.email).first():
+        raise HTTPException(status_code=400, detail="Email already registered")
+    agent = Agent(
+        name=data.name,
+        email=data.email,
+        phone=data.phone,
+        company=data.company,
+        role=data.role,
+        experience_years=data.experience_years,
+        avatar_url=data.avatar_url,
+        hashed_password=hash_password(data.password),
+    )
+    db.add(agent)
+    db.commit()
+    db.refresh(agent)
+    return agent
+
+
+@router.get("/agents-admin/{agent_id}", response_model=AgentOut)
+def get_agent(
+    agent_id: str,
+    db: Session = Depends(get_db),
+    _: Agent = Depends(require_admin),
+):
+    agent = db.get(Agent, agent_id)
+    if not agent:
+        raise HTTPException(status_code=404, detail="Agent not found")
+    return agent
+
+
+@router.patch("/agents-admin/{agent_id}", response_model=AgentOut)
+def update_agent(
+    agent_id: str,
+    data: AgentAdminUpdate,
+    db: Session = Depends(get_db),
+    _: Agent = Depends(require_admin),
+):
+    agent = db.get(Agent, agent_id)
+    if not agent:
+        raise HTTPException(status_code=404, detail="Agent not found")
+
+    payload = data.model_dump(exclude_unset=True)
+
+    # Смена email — нормализуем и проверяем уникальность
+    if "email" in payload and payload["email"]:
+        new_email = payload["email"].strip().lower()
+        existing = db.query(Agent).filter(Agent.email == new_email).first()
+        if existing and existing.id != agent.id:
+            raise HTTPException(status_code=400, detail="Email already registered")
+        payload["email"] = new_email
+
+    for field, value in payload.items():
+        setattr(agent, field, value)
+    db.commit()
+    db.refresh(agent)
+    return agent
+
+
+@router.delete("/agents-admin/{agent_id}", status_code=204)
+def delete_agent(
+    agent_id: str,
+    db: Session = Depends(get_db),
+    current: Agent = Depends(require_admin),
+):
+    if agent_id == current.id:
+        raise HTTPException(status_code=400, detail="Cannot delete yourself")
+    agent = db.get(Agent, agent_id)
+    if not agent:
+        raise HTTPException(status_code=404, detail="Agent not found")
+    db.delete(agent)
+    db.commit()
+
+
+# ── PROPERTIES ────────────────────────────────────────────────────────────────
+
+@router.get("/properties-admin/by-guid/{guid}", response_model=PropertyOut)
+def get_property_by_guid_admin(
+    guid: str,
+    db: Session = Depends(get_db),
+    _: Agent = Depends(require_admin),
+):
+    """Получить объект по GUID из evERP (admin, без фильтрации по агенту)."""
+    prop = db.query(Property).filter(Property.guid_1c == guid).first()
+    if not prop:
+        raise HTTPException(status_code=404, detail="Property with this GUID not found")
+    return _prop_out(prop)
+
+
+@router.get("/properties-admin/", response_model=list[PropertyOut])
+def list_all_properties(
+    q: Optional[str] = Query(None, description="Search by address, city, neighborhood"),
+    deal_type:     Optional[str]  = Query(None),
+    status:        Optional[str]  = Query(None),
+    agent_id:      Optional[str]  = Query(None),
+    limit:  int = Query(1000, ge=1, le=5000),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+    _: Agent = Depends(require_admin),
+):
+    query = db.query(Property).options(joinedload(Property.owner))
+    if q:
+        like = f"%{q}%"
+        query = query.filter(
+            or_(
+                Property.address.ilike(like),
+                Property.city.ilike(like),
+                Property.neighborhood.ilike(like),
+            )
+        )
+    if deal_type: query = query.filter(Property.deal_type == deal_type)
+    if status:    query = query.filter(Property.status == status)
+    if agent_id:  query = query.filter(Property.agent_id == agent_id)
+    rows = query.order_by(Property.created_at.desc()).offset(offset).limit(limit).all()
+    return [_prop_out(p) for p in rows]
+
+
+@router.post("/properties-admin/", response_model=PropertyOut, status_code=201)
+def create_property_admin(
+    data: PropertyCreate,
+    db: Session = Depends(get_db),
+    current: Agent = Depends(require_admin),
+):
+    dump = data.model_dump()
+    agent_id = dump.pop("agent_id", None) or current.id
+    if dump.get("area_sqm") and dump["area_sqm"] > 0:
+        dump["price_per_sqm"] = round(dump["price"] / dump["area_sqm"], 2)
+    prop = Property(**dump, agent_id=agent_id)
+    db.add(prop)
+    db.commit()
+    db.refresh(prop)
+    return _prop_out(prop)
+
+
+class Yad2ImportIn(BaseModel):
+    url: str
+    owner_id: Optional[str] = None
+
+
+@router.post("/properties-admin/import-yad2", response_model=PropertyOut, status_code=201)
+def import_property_from_yad2(
+    payload: Yad2ImportIn,
+    db: Session = Depends(get_db),
+    current: Agent = Depends(require_admin),
+):
+    """Импорт объекта по ссылке Yad2: парсит страницу и создаёт черновик объекта."""
+    try:
+        dump = parse_yad2(payload.url)
+    except Yad2Error as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=502, detail=f"Ошибка импорта: {exc}")
+
+    if dump.get("area_sqm") and dump.get("price") and dump["area_sqm"] > 0:
+        dump["price_per_sqm"] = round(dump["price"] / dump["area_sqm"], 2)
+    # Владелец (если выбран в модалке импорта)
+    if payload.owner_id:
+        dump["owner_id"] = payload.owner_id
+    prop = Property(**dump, agent_id=current.id)
+    db.add(prop)
+    db.commit()
+    db.refresh(prop)
+    return _prop_out(prop)
+
+
+class Yad2HtmlIn(BaseModel):
+    html: str
+    source_url: Optional[str] = None
+    owner_id: Optional[str] = None
+
+
+@router.post("/properties-admin/import-yad2-html", response_model=PropertyOut, status_code=201)
+def import_property_from_yad2_html(
+    payload: Yad2HtmlIn,
+    db: Session = Depends(get_db),
+    current: Agent = Depends(require_admin),
+):
+    """Импорт объекта из HTML страницы Yad2, снятого в браузере (букмарклет) —
+    обходит анти-бот PerimeterX, т.к. страница уже отрендерена в браузере."""
+    try:
+        dump = parse_yad2_html(payload.html, payload.source_url or "")
+    except Yad2Error as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=502, detail=f"Ошибка разбора: {exc}")
+
+    if dump.get("area_sqm") and dump.get("price") and dump["area_sqm"] > 0:
+        dump["price_per_sqm"] = round(dump["price"] / dump["area_sqm"], 2)
+    if payload.owner_id:
+        dump["owner_id"] = payload.owner_id
+    prop = Property(**dump, agent_id=current.id)
+    db.add(prop)
+    db.commit()
+    db.refresh(prop)
+    return _prop_out(prop)
+
+
+@router.get("/properties-admin/{property_id}", response_model=PropertyOut)
+def get_property_admin(
+    property_id: str,
+    db: Session = Depends(get_db),
+    _: Agent = Depends(require_admin),
+):
+    prop = db.get(Property, property_id)
+    if not prop:
+        raise HTTPException(status_code=404, detail="Property not found")
+    return _prop_out(prop)
+
+
+@router.patch("/properties-admin/{property_id}", response_model=PropertyOut)
+def update_property_admin(
+    property_id: str,
+    data: PropertyUpdate,
+    db: Session = Depends(get_db),
+    _: Agent = Depends(require_admin),
+):
+    prop = db.get(Property, property_id)
+    if not prop:
+        raise HTTPException(status_code=404, detail="Property not found")
+    for field, value in data.model_dump(exclude_unset=True).items():
+        setattr(prop, field, value)
+    if prop.area_sqm and prop.area_sqm > 0:
+        prop.price_per_sqm = round(prop.price / prop.area_sqm, 2)
+    db.commit()
+    db.refresh(prop)
+    return _prop_out(prop)
+
+
+@router.delete("/properties-admin/{property_id}", status_code=204)
+def delete_property_admin(
+    property_id: str,
+    db: Session = Depends(get_db),
+    _: Agent = Depends(require_admin),
+):
+    prop = db.get(Property, property_id)
+    if not prop:
+        raise HTTPException(status_code=404, detail="Property not found")
+    db.delete(prop)
+    db.commit()
+
+
+# ── Клиенты (admin — все, без фильтра по агенту) ──────────────────────────────
+
+@router.get("/clients-admin/", response_model=list[ClientOut])
+def list_clients_admin(
+    q: Optional[str] = Query(None, description="Поиск по имени/телефону/email"),
+    client_type: Optional[str] = Query(None, description="buyer | renter | seller"),
+    db: Session = Depends(get_db),
+    _: Agent = Depends(require_admin),
+):
+    query = db.query(Client)
+    if client_type:
+        query = query.filter(Client.client_type == client_type)
+    clients = query.order_by(Client.created_at.desc()).all()
+    if q:
+        ql = q.casefold()
+        clients = [c for c in clients
+                   if ql in (c.name or "").casefold()
+                   or ql in (c.phone or "")
+                   or ql in (c.email or "").casefold()]
+    agent_names = {a.id: a.name for a in db.query(Agent).all()}
+    return [_client_out(c, agent_names) for c in clients]
+
+
+@router.post("/clients-admin/", response_model=ClientOut, status_code=201)
+def create_client_admin(
+    data: ClientAdminCreate,
+    db: Session = Depends(get_db),
+    current: Agent = Depends(require_admin),
+):
+    payload = data.model_dump()
+    agent_id = payload.pop("agent_id", None) or current.id
+    c = Client(**payload, agent_id=agent_id)
+    db.add(c)
+    db.commit()
+    db.refresh(c)
+    return _client_out(c, {a.id: a.name for a in db.query(Agent).all()})
+
+
+@router.get("/clients-admin/{client_id}", response_model=ClientOut)
+def get_client_admin(
+    client_id: str,
+    db: Session = Depends(get_db),
+    _: Agent = Depends(require_admin),
+):
+    c = db.get(Client, client_id)
+    if not c:
+        raise HTTPException(status_code=404, detail="Client not found")
+    return _client_out(c, {a.id: a.name for a in db.query(Agent).all()})
+
+
+@router.patch("/clients-admin/{client_id}", response_model=ClientOut)
+def update_client_admin(
+    client_id: str,
+    data: ClientAdminUpdate,
+    db: Session = Depends(get_db),
+    _: Agent = Depends(require_admin),
+):
+    c = db.get(Client, client_id)
+    if not c:
+        raise HTTPException(status_code=404, detail="Client not found")
+    for field, value in data.model_dump(exclude_unset=True).items():
+        setattr(c, field, value)
+    db.commit()
+    db.refresh(c)
+    return _client_out(c, {a.id: a.name for a in db.query(Agent).all()})
+
+
+@router.delete("/clients-admin/{client_id}", status_code=204)
+def delete_client_admin(
+    client_id: str,
+    db: Session = Depends(get_db),
+    _: Agent = Depends(require_admin),
+):
+    c = db.get(Client, client_id)
+    if not c:
+        raise HTTPException(status_code=404, detail="Client not found")
+    cid = c.id
+    db.query(Property).filter(Property.owner_id == cid).update({"owner_id": None})
+    db.query(Lease).filter(Lease.landlord_id == cid).update({"landlord_id": None})
+    db.query(Lease).filter(Lease.tenant_id == cid).update({"tenant_id": None})
+    db.query(Lead).filter(Lead.client_id == cid).update({"client_id": None})
+    db.query(Task).filter(Task.client_id == cid).update({"client_id": None})
+    db.query(Interest).filter(Interest.client_id == cid).delete()
+    db.query(Showing).filter(Showing.client_id == cid).delete()
+    db.delete(c)
+    db.commit()
