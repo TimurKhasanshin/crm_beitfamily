@@ -56,6 +56,15 @@ TIMEOUT = 30
 # Код валюты → в какое поле RealtyRequest кладём цену.
 CURRENCY_PRICE_FIELD = {"USD": "price_en", "RUB": "price_ru", "ILS": "price_he"}
 
+# Распознавание валюты сайта по name/code (на сайте: «Шекель» code 421,
+# «Рубль» code 123, «USD» code USD — латинских ILS/RUB там нет).
+CURRENCY_KEYWORDS = {
+    "ILS": ["ils", "shekel", "шекель", "₪", "421"],
+    "USD": ["usd", "dollar", "доллар", "$"],
+    "RUB": ["rub", "ruble", "рубль", "руб", "₽", "123"],
+    "EUR": ["eur", "euro", "евро", "€"],
+}
+
 # Булевы признаки объекта → ключевые слова для поиска удобства в справочнике сайта
 # (ищем по name_ru / name_he / name_en, регистронезависимо, по вхождению).
 AMENITY_KEYWORDS = {
@@ -151,12 +160,10 @@ class SiteClient:
             rows = self._rows(self._req("GET", "/currencies/"))
             for row in rows:
                 rid = row.get("id")
-                # сопоставляем id по любому строковому полю, где встречается код валюты
-                for v in row.values():
-                    if isinstance(v, str):
-                        for c in ("USD", "RUB", "ILS", "EUR"):
-                            if c.lower() in v.lower():
-                                self._cur_map.setdefault(c, rid)
+                hay = " ".join(str(row.get(k) or "") for k in ("name", "code")).lower()
+                for cur, kws in CURRENCY_KEYWORDS.items():
+                    if cur not in self._cur_map and any(kw in hay for kw in kws):
+                        self._cur_map[cur] = rid
         return self._cur_map.get(code.upper())
 
     def region_id(self, *names: str) -> int | None:
