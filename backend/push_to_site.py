@@ -192,6 +192,25 @@ class SiteClient:
                     break
         return ids
 
+    def list_realty(self) -> list[dict]:
+        """Все объекты с сайта (с учётом пагинации DRF)."""
+        out: list[dict] = []
+        path = "/realty/"
+        while path:
+            r = self._req("GET", path)
+            if r.status_code != 200:
+                raise SiteError(f"GET {path} ({r.status_code}): {r.text[:300]}")
+            data = r.json()
+            if isinstance(data, dict) and "results" in data:
+                out.extend(data["results"])
+                nxt = data.get("next")
+                # next — абсолютный URL; переводим в относительный путь к self.base
+                path = nxt.replace(self.base, "") if nxt else None
+            else:
+                out.extend(data if isinstance(data, list) else [])
+                path = None
+        return out
+
     # ── CRUD объектов ────────────────────────────────────────────────────────
     def create(self, payload: dict) -> str:
         r = self._req("POST", "/realty/", json=payload)
