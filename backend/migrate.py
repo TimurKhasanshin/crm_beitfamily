@@ -31,6 +31,13 @@ MIGRATIONS = {
         "publish_whatsapp": "BOOLEAN DEFAULT 1",
         "site_external_id": "VARCHAR",
         "site_synced_at": "DATETIME",
+        "site_name_en": "VARCHAR",
+        "site_name_ru": "VARCHAR",
+        "site_name_he": "VARCHAR",
+        "site_desc_en": "TEXT",
+        "site_desc_ru": "TEXT",
+        "site_desc_he": "TEXT",
+        "site_photos": "TEXT",
     },
     "agents": {
         "preferred_lang": "VARCHAR DEFAULT 'ru'",

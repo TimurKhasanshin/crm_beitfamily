@@ -1361,8 +1361,7 @@ select.form-control { cursor: pointer; }
           <div style="font-size:11px;color:var(--text-muted);margin:4px 0 10px" id="lbl-mk-hint">Если снять — объект не публикуется ни в одном канале, даже если каналы отмечены.</div>
           <div style="display:flex;flex-direction:column;gap:8px;padding-left:4px" id="mk-channels">
             <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
-              <input type="checkbox" id="mk-site" style="width:16px;height:16px"> <span id="lbl-mk-site">Сайт</span>
-              <span style="font-size:11px;color:var(--text-muted)" id="lbl-mk-site-api">(API — позже)</span>
+              <input type="checkbox" id="mk-site" style="width:16px;height:16px"> <span id="lbl-mk-site">Сайт beitfamily.co.il</span>
             </label>
             <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
               <input type="checkbox" id="mk-facebook" style="width:16px;height:16px"> <span id="lbl-mk-fb">Facebook Marketplace</span>
@@ -1371,6 +1370,42 @@ select.form-control { cursor: pointer; }
               <input type="checkbox" id="mk-whatsapp" style="width:16px;height:16px"> <span id="lbl-mk-wa">Каталог WhatsApp</span>
             </label>
           </div>
+
+          <details id="site-pub-block" open style="margin-top:14px;background:var(--gray-bg);border-radius:8px;padding:10px 12px">
+            <summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--navy)" id="lbl-site-pub">Публикация на сайте — контент и фото</summary>
+            <div style="font-size:11px;color:var(--text-muted);margin:6px 0 10px" id="lbl-site-pub-hint">Отдельный «красивый» текст и выбор фото именно для сайта. Если оставить пустым — на сайт уйдёт внутреннее описание и все фото объекта.</div>
+            <div style="display:grid;grid-template-columns:1fr;gap:8px">
+              <div>
+                <label style="font-size:11px;color:var(--text-muted)" id="lbl-site-name-ru">Название для сайта (RU)</label>
+                <input class="form-control" id="site-name-ru" placeholder="Напр. Светлый дуплекс в центре">
+              </div>
+              <div>
+                <label style="font-size:11px;color:var(--text-muted)" id="lbl-site-name-he">Название для сайта (HE)</label>
+                <input class="form-control" id="site-name-he" dir="rtl">
+              </div>
+              <div>
+                <label style="font-size:11px;color:var(--text-muted)" id="lbl-site-name-en">Название для сайта (EN)</label>
+                <input class="form-control" id="site-name-en">
+              </div>
+              <div>
+                <label style="font-size:11px;color:var(--text-muted)" id="lbl-site-desc-ru">Описание для сайта (RU)</label>
+                <textarea class="form-control" id="site-desc-ru" rows="3"></textarea>
+              </div>
+              <div>
+                <label style="font-size:11px;color:var(--text-muted)" id="lbl-site-desc-he">Описание для сайта (HE)</label>
+                <textarea class="form-control" id="site-desc-he" rows="3" dir="rtl"></textarea>
+              </div>
+              <div>
+                <label style="font-size:11px;color:var(--text-muted)" id="lbl-site-desc-en">Описание для сайта (EN)</label>
+                <textarea class="form-control" id="site-desc-en" rows="3"></textarea>
+              </div>
+            </div>
+            <div style="margin-top:12px">
+              <div style="font-size:11px;font-weight:600;color:var(--navy);margin-bottom:6px" id="lbl-site-photos">Фото на сайт (☑ — публиковать, ★ — главная/обложка)</div>
+              <div id="site-photos-box" style="display:flex;flex-direction:column;gap:6px"></div>
+              <div style="font-size:11px;color:var(--text-muted);margin-top:4px" id="lbl-site-photos-empty">Сначала добавьте фото объекта в разделе выше.</div>
+            </div>
+          </details>
 
           <div style="margin-top:14px;background:var(--gray-bg);border-radius:8px;padding:10px 12px">
             <div style="font-size:12px;font-weight:600;color:var(--navy);margin-bottom:8px" id="lbl-feed-title">Ссылки на фиды для каталогов</div>
@@ -1678,11 +1713,18 @@ const ADMIN_TRANSLATIONS = {
     ls_eventrem_lbl: 'Напоминание о событии — за',
     ls_eventrem_desc: 'За столько дней до даты будущего события (из 1С) ответственному ставится напоминание «Скоро событие».',
     sec_marketing: 'Маркетинг', lbl_mk_active: 'Объект активен (работают все выгрузки)',
-    lbl_mk_site: 'Сайт', lbl_mk_fb: 'Facebook Marketplace', lbl_mk_wa: 'Каталог WhatsApp',
+    lbl_mk_site: 'Сайт beitfamily.co.il', lbl_mk_fb: 'Facebook Marketplace', lbl_mk_wa: 'Каталог WhatsApp',
     lbl_feed_title: 'Ссылки на фиды для каталогов', lbl_feed_how: 'Как добавить фид в Facebook (Meta Commerce Manager)',
     btn_copy: 'Копировать', feed_copied: 'Ссылка скопирована',
     mk_hint: 'Если снять — объект не публикуется ни в одном канале, даже если каналы отмечены.',
     mk_site_api: '(API — позже)',
+    site_pub: 'Публикация на сайте — контент и фото',
+    site_pub_hint: 'Отдельный «красивый» текст и выбор фото именно для сайта. Если оставить пустым — на сайт уйдёт внутреннее описание и все фото объекта.',
+    site_name_ru: 'Название для сайта (RU)', site_name_he: 'Название для сайта (HE)', site_name_en: 'Название для сайта (EN)',
+    site_desc_ru: 'Описание для сайта (RU)', site_desc_he: 'Описание для сайта (HE)', site_desc_en: 'Описание для сайта (EN)',
+    site_photos: 'Фото на сайт (☑ — публиковать, ★ — главная/обложка)',
+    site_photos_empty: 'Сначала добавьте фото объекта в разделе выше.',
+    site_main: 'Сделать главным фото на сайте',
     feed_step_1: 'Откройте business.facebook.com/commerce и создайте каталог типа «Properties / Home Listings» (для недвижимости).',
     feed_step_2: 'В каталоге: Data sources → Add items → Data feed → Use a URL (Scheduled feed).',
     feed_step_3: 'Нажмите «Копировать» у Facebook-ссылки выше и вставьте её в поле URL фида.',
@@ -1939,11 +1981,18 @@ const ADMIN_TRANSLATIONS = {
     ls_eventrem_lbl: 'Event reminder — before',
     ls_eventrem_desc: 'This many days before a future event (from 1C), the owner gets a “Event soon” reminder.',
     sec_marketing: 'Marketing', lbl_mk_active: 'Listing active (all exports run)',
-    lbl_mk_site: 'Website', lbl_mk_fb: 'Facebook Marketplace', lbl_mk_wa: 'WhatsApp catalog',
+    lbl_mk_site: 'beitfamily.co.il website', lbl_mk_fb: 'Facebook Marketplace', lbl_mk_wa: 'WhatsApp catalog',
     lbl_feed_title: 'Catalog feed URLs', lbl_feed_how: 'How to add the feed to Facebook (Meta Commerce Manager)',
     btn_copy: 'Copy', feed_copied: 'Link copied',
     mk_hint: 'If unchecked — the listing is not published in any channel, even if channels are ticked.',
     mk_site_api: '(API — later)',
+    site_pub: 'Website publication — content and photos',
+    site_pub_hint: 'A separate polished text and photo selection just for the website. Leave empty to send the internal description and all photos.',
+    site_name_ru: 'Website title (RU)', site_name_he: 'Website title (HE)', site_name_en: 'Website title (EN)',
+    site_desc_ru: 'Website description (RU)', site_desc_he: 'Website description (HE)', site_desc_en: 'Website description (EN)',
+    site_photos: 'Photos for the website (☑ — publish, ★ — cover)',
+    site_photos_empty: 'Add object photos in the section above first.',
+    site_main: 'Set as website cover photo',
     feed_step_1: 'Open business.facebook.com/commerce and create a catalog of type “Properties / Home Listings”.',
     feed_step_2: 'In the catalog: Data sources → Add items → Data feed → Use a URL (Scheduled feed).',
     feed_step_3: 'Click “Copy” on the Facebook link above and paste it into the feed URL field.',
@@ -2200,11 +2249,18 @@ const ADMIN_TRANSLATIONS = {
     ls_eventrem_lbl: 'תזכורת לאירוע — לפני',
     ls_eventrem_desc: 'מספר ימים זה לפני אירוע עתידי (מ-1C) — האחראי מקבל תזכורת «אירוע בקרוב».',
     sec_marketing: 'שיווק', lbl_mk_active: 'הנכס פעיל (כל הייצואים פועלים)',
-    lbl_mk_site: 'אתר', lbl_mk_fb: 'Facebook Marketplace', lbl_mk_wa: 'קטלוג WhatsApp',
+    lbl_mk_site: 'אתר beitfamily.co.il', lbl_mk_fb: 'Facebook Marketplace', lbl_mk_wa: 'קטלוג WhatsApp',
     lbl_feed_title: 'קישורי פיד לקטלוגים', lbl_feed_how: 'איך להוסיף פיד לפייסבוק (Meta Commerce Manager)',
     btn_copy: 'העתק', feed_copied: 'הקישור הועתק',
     mk_hint: 'אם מוסר — הנכס לא מתפרסם באף ערוץ, גם אם הערוצים מסומנים.',
     mk_site_api: '(API — בהמשך)',
+    site_pub: 'פרסום באתר — תוכן ותמונות',
+    site_pub_hint: 'טקסט נפרד ותמונות נבחרות במיוחד לאתר. אם משאירים ריק — לאתר יישלחו התיאור הפנימי וכל התמונות.',
+    site_name_ru: 'כותרת לאתר (RU)', site_name_he: 'כותרת לאתר (HE)', site_name_en: 'כותרת לאתר (EN)',
+    site_desc_ru: 'תיאור לאתר (RU)', site_desc_he: 'תיאור לאתר (HE)', site_desc_en: 'תיאור לאתר (EN)',
+    site_photos: 'תמונות לאתר (☑ — לפרסם, ★ — תמונה ראשית)',
+    site_photos_empty: 'הוסיפו קודם תמונות נכס בחלק שלמעלה.',
+    site_main: 'הגדר כתמונה ראשית באתר',
     feed_step_1: 'פתחו את business.facebook.com/commerce וצרו קטלוג מסוג “Properties / Home Listings”.',
     feed_step_2: 'בקטלוג: Data sources → Add items → Data feed → Use a URL (Scheduled feed).',
     feed_step_3: 'לחצו “העתק” על קישור הפייסבוק למעלה והדביקו בשדה כתובת הפיד.',
@@ -2527,7 +2583,16 @@ function applyAdminLang() {
   _at('btn-copy-fb',    'btn_copy');
   _at('btn-copy-wa',    'btn_copy');
   _at('lbl-mk-hint',    'mk_hint');
-  _at('lbl-mk-site-api','mk_site_api');
+  _at('lbl-site-pub',       'site_pub');
+  _at('lbl-site-pub-hint',  'site_pub_hint');
+  _at('lbl-site-name-ru',   'site_name_ru');
+  _at('lbl-site-name-he',   'site_name_he');
+  _at('lbl-site-name-en',   'site_name_en');
+  _at('lbl-site-desc-ru',   'site_desc_ru');
+  _at('lbl-site-desc-he',   'site_desc_he');
+  _at('lbl-site-desc-en',   'site_desc_en');
+  _at('lbl-site-photos',    'site_photos');
+  _at('lbl-site-photos-empty', 'site_photos_empty');
   _at('feed-wa-note',   'feed_wa_note');
   for (let i = 1; i <= 6; i++) _at('feed-step-' + i, 'feed_step_' + i);
   _atp('p-owner-input', at('owner_search_ph'));
@@ -2587,6 +2652,9 @@ let settings     = null;
 let photoList = [];       // list of URL strings (order as entered)
 let photoMainIdx = 0;     // index in photoList marked as the main photo
 let photoPreviewIdx = 0;  // index within the ordered (main-first) preview list
+// ── SITE PUBLICATION PHOTOS ──────────────────────────────────────────────────
+let siteSel = {};         // url -> bool: публиковать фото на сайте
+let siteMainUrl = '';     // url выбранного главного фото (обложка) для сайта
 
 function setPhotos(csv) {
   photoList = (csv || '').split(',').map(s => s.trim()).filter(Boolean).slice(0, 10);
@@ -2654,6 +2722,7 @@ function refreshPhotoPreview() {
   box.classList.toggle('on-main', photoPreviewIdx === 0);
   img.src = ordered[photoPreviewIdx];
   ctr.textContent = (photoPreviewIdx + 1) + ' / ' + ordered.length;
+  renderSitePhotos();
 }
 function photoPreviewNav(dir) {
   const ordered = orderedPhotos();
@@ -2662,6 +2731,73 @@ function photoPreviewNav(dir) {
   refreshPhotoPreview();
 }
 function getPhotosCsv() { return orderedPhotos().join(', '); }
+
+// ── SITE PHOTO PICKER ─────────────────────────────────────────────────────────
+function sitePhotoUrls() {
+  const seen = new Set(), out = [];
+  photoList.forEach(u => {
+    const t = (u || '').trim();
+    if (t && !seen.has(t)) { seen.add(t); out.push(t); }
+  });
+  return out;
+}
+function renderSitePhotos() {
+  const box = document.getElementById('site-photos-box');
+  if (!box) return;
+  const urls = sitePhotoUrls();
+  urls.forEach(u => { if (!(u in siteSel)) siteSel[u] = true; });       // новые фото — по умолчанию на сайт
+  Object.keys(siteSel).forEach(u => { if (!urls.includes(u)) delete siteSel[u]; });
+  const selected = urls.filter(u => siteSel[u]);
+  if (!selected.includes(siteMainUrl)) siteMainUrl = selected[0] || '';
+  const empty = document.getElementById('lbl-site-photos-empty');
+  if (empty) empty.style.display = urls.length ? 'none' : '';
+  box.innerHTML = urls.map(u => {
+    const e = encodeURIComponent(u);
+    return `<div style="display:flex;align-items:center;gap:8px;font-size:12px">
+      <input type="checkbox" ${siteSel[u] ? 'checked' : ''} style="width:15px;height:15px;flex-shrink:0"
+             onchange="toggleSitePhoto('${e}', this.checked)">
+      <button type="button" class="pr-main ${u === siteMainUrl ? 'active' : ''}" title="${at('site_main')}"
+              onclick="setSiteMainPhoto('${e}')" ${siteSel[u] ? '' : 'disabled'}
+              style="flex-shrink:0;opacity:${siteSel[u] ? 1 : 0.3}">★</button>
+      <img src="${esc(u)}" style="width:34px;height:34px;object-fit:cover;border-radius:4px;flex-shrink:0"
+           onerror="this.style.visibility='hidden'">
+      <span style="color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${esc(u)}</span>
+    </div>`;
+  }).join('');
+}
+function toggleSitePhoto(enc, checked) {
+  const u = decodeURIComponent(enc);
+  siteSel[u] = checked;
+  if (!checked && u === siteMainUrl) siteMainUrl = '';
+  renderSitePhotos();
+}
+function setSiteMainPhoto(enc) {
+  const u = decodeURIComponent(enc);
+  if (!siteSel[u]) return;
+  siteMainUrl = u;
+  renderSitePhotos();
+}
+function getSitePhotosCsv() {
+  const urls = sitePhotoUrls().filter(u => siteSel[u]);
+  if (!urls.length) return '';
+  const ordered = [];
+  if (siteMainUrl && siteSel[siteMainUrl]) ordered.push(siteMainUrl);
+  urls.forEach(u => { if (u !== siteMainUrl) ordered.push(u); });
+  return ordered.join(', ');
+}
+function loadSitePhotos(csv) {
+  const list = (csv || '').split(',').map(s => s.trim()).filter(Boolean);
+  siteSel = {};
+  if (list.length) {
+    sitePhotoUrls().forEach(u => { siteSel[u] = list.includes(u); });
+    list.forEach(u => { siteSel[u] = true; });
+    siteMainUrl = list[0] || '';
+  } else {
+    sitePhotoUrls().forEach(u => { siteSel[u] = true; });   // пусто → по умолчанию все фото на сайт
+    siteMainUrl = sitePhotoUrls()[0] || '';
+  }
+  renderSitePhotos();
+}
 
 // ── API HELPERS ─────────────────────────────────────────────────────────────
 async function apiFetch(path, opts = {}) {
@@ -3640,6 +3776,13 @@ function openPropertyModal(id = null) {
     setVal('p-furniture',     p.furniture || '');
     setVal('p-desc',          p.description || '');
     setPhotos(p.photo_urls || '');
+    setVal('site-name-ru',    p.site_name_ru || '');
+    setVal('site-name-he',    p.site_name_he || '');
+    setVal('site-name-en',    p.site_name_en || '');
+    setVal('site-desc-ru',    p.site_desc_ru || '');
+    setVal('site-desc-he',    p.site_desc_he || '');
+    setVal('site-desc-en',    p.site_desc_en || '');
+    loadSitePhotos(p.site_photos || '');
     setVal('p-guid',          p.guid_1c || '');
     ownerSet('p-owner', p.owner_id || '', p.owner_name ? (p.owner_name + (p.owner_phone ? ' · ' + p.owner_phone : '')) : '');
     document.getElementById('mk-active').checked   = p.marketing_active !== false;
@@ -3662,8 +3805,11 @@ function openPropertyModal(id = null) {
     ['p-title','p-address','p-city','p-neighborhood','p-price','p-entry-date',
      'p-arnona','p-vaad','p-rooms','p-bathrooms','p-area','p-garden',
      'p-floor','p-floors','p-year','p-desc','p-guid',
-     'p-address-ru','p-address-he','p-city-ru','p-city-he'].forEach(i => setVal(i, ''));
+     'p-address-ru','p-address-he','p-city-ru','p-city-he',
+     'site-name-ru','site-name-he','site-name-en',
+     'site-desc-ru','site-desc-he','site-desc-en'].forEach(i => setVal(i, ''));
     setPhotos('');
+    siteSel = {}; siteMainUrl = ''; loadSitePhotos('');
     setVal('p-deal-type', 'sale');
     setVal('p-property-type', 'apartment');
     setVal('p-status', 'active');
@@ -3714,6 +3860,13 @@ async function saveProperty() {
     furniture:     getVal('p-furniture')    || null,
     description:   getVal('p-desc')         || null,
     photo_urls:    getPhotosCsv()            || null,
+    site_name_ru:  getVal('site-name-ru')   || null,
+    site_name_he:  getVal('site-name-he')   || null,
+    site_name_en:  getVal('site-name-en')   || null,
+    site_desc_ru:  getVal('site-desc-ru')   || null,
+    site_desc_he:  getVal('site-desc-he')   || null,
+    site_desc_en:  getVal('site-desc-en')   || null,
+    site_photos:   getSitePhotosCsv()        || null,
     has_elevator:  getCb('elevator'),
     has_parking:   getCb('parking'),
     has_storage:   getCb('storage'),

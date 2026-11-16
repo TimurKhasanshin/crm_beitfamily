@@ -145,6 +145,14 @@ class PropertyCreate(BaseModel):
     publish_whatsapp: bool = True
     description: Optional[str] = None
     photo_urls: Optional[str] = None      # comma-separated URLs
+    # Контент для сайта (отдельный от внутреннего, на трёх языках)
+    site_name_en: Optional[str] = None
+    site_name_ru: Optional[str] = None
+    site_name_he: Optional[str] = None
+    site_desc_en: Optional[str] = None
+    site_desc_ru: Optional[str] = None
+    site_desc_he: Optional[str] = None
+    site_photos: Optional[str] = None     # выбранные для сайта фото (первая — главная)
 
 
 class PropertyUpdate(BaseModel):
@@ -193,6 +201,13 @@ class PropertyUpdate(BaseModel):
     publish_whatsapp: Optional[bool] = None
     description: Optional[str] = None
     photo_urls: Optional[str] = None
+    site_name_en: Optional[str] = None
+    site_name_ru: Optional[str] = None
+    site_name_he: Optional[str] = None
+    site_desc_en: Optional[str] = None
+    site_desc_ru: Optional[str] = None
+    site_desc_he: Optional[str] = None
+    site_photos: Optional[str] = None
 
 
 class PropertyOut(PropertyCreate):
@@ -200,6 +215,8 @@ class PropertyOut(PropertyCreate):
     agent_id: str
     status: str
     price_per_sqm: Optional[float] = None   # computed: price / area_sqm
+    site_external_id: Optional[str] = None  # uuid на сайте (если выгружен)
+    site_synced_at: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
     # Ответственный агент по объекту (заполняется в детальном эндпоинте)

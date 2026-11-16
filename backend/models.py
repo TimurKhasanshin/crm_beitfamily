@@ -132,6 +132,16 @@ class Property(Base):
     # uuid объекта на сайте beitfamily.co.il (выдаётся сайтом при создании через API)
     site_synced_at: Mapped[datetime] = mapped_column(DateTime, nullable=True)
     # когда объект последний раз успешно выгружен на сайт
+    # ── Контент для сайта (отдельный от внутреннего, на трёх языках) ──────────
+    site_name_en: Mapped[str] = mapped_column(String, nullable=True)   # заголовок для сайта (EN)
+    site_name_ru: Mapped[str] = mapped_column(String, nullable=True)   # заголовок для сайта (RU)
+    site_name_he: Mapped[str] = mapped_column(String, nullable=True)   # заголовок для сайта (HE)
+    site_desc_en: Mapped[str] = mapped_column(Text, nullable=True)     # описание для сайта (EN)
+    site_desc_ru: Mapped[str] = mapped_column(Text, nullable=True)     # описание для сайта (RU)
+    site_desc_he: Mapped[str] = mapped_column(Text, nullable=True)     # описание для сайта (HE)
+    site_photos: Mapped[str] = mapped_column(Text, nullable=True)
+    # выбранные для сайта фото (через запятую, первая — главная/обложка).
+    # Пусто → на сайт уходят все фото объекта (photo_urls).
     description: Mapped[str] = mapped_column(Text, nullable=True)
     photo_urls: Mapped[str] = mapped_column(Text, nullable=True)         # comma-separated URLs
 

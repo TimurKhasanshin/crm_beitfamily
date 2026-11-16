@@ -240,29 +240,45 @@ def _site_uuid(p: Property) -> str | None:
 
 
 def _name(p: Property, lang: str) -> str:
-    """Заголовок объекта для сайта (имя у нас одно — title; дополняем городом)."""
-    city = {
-        "ru": p.city_ru or p.city,
-        "he": p.city_he or p.city,
-        "en": p.city,
-    }.get(lang) or p.city or ""
+    """Заголовок для сайта: отдельное site_name_<lang>, иначе общий title + город."""
+    site = {"ru": p.site_name_ru, "he": p.site_name_he, "en": p.site_name_en}.get(lang)
+    if site and site.strip():
+        return site.strip()[:100]
     base = (p.title or "").strip()
-    name = base or city or "Объект"
-    return name[:100]
+    city = {"ru": p.city_ru or p.city, "he": p.city_he or p.city, "en": p.city}.get(lang)
+    return (base or city or "Объект")[:100]
+
+
+def _desc(p: Property, lang: str, default: str | None) -> str | None:
+    """Описание для сайта: отдельное site_desc_<lang>, иначе privacy-safe описание."""
+    site = {"ru": p.site_desc_ru, "he": p.site_desc_he, "en": p.site_desc_en}.get(lang)
+    if site and site.strip():
+        return site.strip()
+    return default
+
+
+def _site_photos(p: Property) -> list[str]:
+    """Фото для сайта: выбранные (site_photos, первая — главная) либо все фото."""
+    if p.site_photos and p.site_photos.strip():
+        urls = [u.strip() for u in p.site_photos.split(",") if u.strip()]
+        urls = [u for u in urls if u.lower().startswith(("http://", "https://"))]
+        if urls:
+            return urls
+    return _photos(p)
 
 
 def build_payload(p: Property, client: SiteClient | None) -> dict:
     """Собрать тело RealtyRequest. Если client=None (dry-run) — id справочников
     не резолвятся (currency/region/amenities оставляем как есть для показа)."""
-    desc = (_safe_desc(p) or "").strip() or None
+    default_desc = (_safe_desc(p) or "").strip() or None
 
     payload: dict = {
         "name_en": _name(p, "en"),
         "name_ru": _name(p, "ru"),
         "name_he": _name(p, "he"),
-        "description_en": desc,
-        "description_ru": desc,
-        "description_he": desc,
+        "description_en": _desc(p, "en", default_desc),
+        "description_ru": _desc(p, "ru", default_desc),
+        "description_he": _desc(p, "he", default_desc),
         "type": p.deal_type if p.deal_type in ("sale", "rent") else "sale",
         "is_available": (p.status == "active"),
     }
@@ -334,7 +350,7 @@ def push_one(db: Session, client: SiteClient, p: Property, with_images: bool) ->
         ext = client.create(payload)
         action = "создан"
         if with_images:
-            for url in _photos(p):
+            for url in _site_photos(p):
                 client.upload_image(ext, url)
     # сохраняем связь и отметку времени
     p.site_external_id = ext
