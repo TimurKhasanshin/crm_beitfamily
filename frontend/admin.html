@@ -299,6 +299,22 @@ select.form-control { cursor: pointer; }
   grid-column: span 2;
 }
 
+/* ── Вкладки карточки объекта ─────────────────────────────────────────── */
+.prop-tabs {
+  display: flex; gap: 2px; flex-wrap: wrap;
+  padding: 0 20px; margin-top: -4px;
+  border-bottom: 1px solid var(--gray-border);
+}
+.prop-tab {
+  appearance: none; background: none; border: none; cursor: pointer;
+  padding: 10px 14px; font-size: 13px; font-weight: 600;
+  color: var(--text-muted); border-bottom: 2px solid transparent;
+  margin-bottom: -1px; white-space: nowrap;
+}
+.prop-tab:hover { color: var(--navy); }
+.prop-tab.active { color: var(--navy); border-bottom-color: var(--gold, #c9a227); }
+.prop-tab-panel[hidden] { display: none; }
+
 .checkbox-group {
   display: flex; flex-wrap: wrap; gap: 8px;
   grid-column: span 2;
@@ -1156,10 +1172,17 @@ select.form-control { cursor: pointer; }
         <button class="modal-close" onclick="closeModal('modal-property')">✕</button>
       </div>
     </div>
+    <div class="prop-tabs" id="prop-tabs">
+      <button type="button" class="prop-tab active" data-ptab="basic"   onclick="propTab('basic')"   id="ptab-basic">Основное</button>
+      <button type="button" class="prop-tab"        data-ptab="params"  onclick="propTab('params')"  id="ptab-params">Параметры</button>
+      <button type="button" class="prop-tab"        data-ptab="media"   onclick="propTab('media')"   id="ptab-media">Описание и фото</button>
+      <button type="button" class="prop-tab"        data-ptab="publish" onclick="propTab('publish')" id="ptab-publish">Публикация</button>
+    </div>
     <div class="modal-body">
+      <div class="prop-tab-panel" data-ptab="basic">
       <div class="form-grid">
 
-        <div class="section-divider" id="sec-basic">Основное</div>
+        <div class="section-divider" id="sec-basic" style="display:none">Основное</div>
 
         <div class="form-group span2">
           <label id="lbl-p-title">Название / заголовок *</label>
@@ -1249,6 +1272,10 @@ select.form-control { cursor: pointer; }
           <input class="form-control" id="p-neighborhood" placeholder="Центр">
         </div>
 
+      </div><!-- /form-grid basic -->
+      </div><!-- /panel basic -->
+      <div class="prop-tab-panel" data-ptab="params" hidden>
+      <div class="form-grid">
         <div class="section-divider" id="sec-price">Цена</div>
 
         <div class="form-group">
@@ -1334,7 +1361,11 @@ select.form-control { cursor: pointer; }
           <label class="checkbox-item" id="cb-exclusive"><input type="checkbox" id="p-exclusive"> ⭐ Эксклюзив</label>
         </div>
 
-        <div class="section-divider" id="sec-desc">Описание</div>
+      </div><!-- /form-grid params -->
+      </div><!-- /panel params -->
+      <div class="prop-tab-panel" data-ptab="media" hidden>
+      <div class="form-grid">
+        <div class="section-divider" id="sec-desc" style="display:none">Описание</div>
 
         <div class="form-group span2">
           <label id="lbl-p-desc">Описание</label>
@@ -1353,7 +1384,11 @@ select.form-control { cursor: pointer; }
           <button type="button" class="btn btn-outline btn-sm" id="photo-add-btn" onclick="addPhotoRow()" style="margin-top:8px">+ Фото</button>
         </div>
 
-        <div class="section-divider span2" id="sec-marketing">Маркетинг</div>
+      </div><!-- /form-grid media -->
+      </div><!-- /panel media -->
+      <div class="prop-tab-panel" data-ptab="publish" hidden>
+      <div class="form-grid">
+        <div class="section-divider span2" id="sec-marketing" style="display:none">Маркетинг</div>
         <div class="form-group span2">
           <label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600">
             <input type="checkbox" id="mk-active" style="width:18px;height:18px"> <span id="lbl-mk-active">Объект активен (работают все выгрузки)</span>
@@ -1433,7 +1468,8 @@ select.form-control { cursor: pointer; }
             </details>
           </div>
         </div>
-      </div>
+      </div><!-- /form-grid publish -->
+      </div><!-- /panel publish -->
     </div>
     <div class="modal-footer">
       <button class="btn btn-outline" id="prop-btn-cancel" onclick="closeModal('modal-property')">Отмена</button>
@@ -1718,6 +1754,7 @@ const ADMIN_TRANSLATIONS = {
     btn_copy: 'Копировать', feed_copied: 'Ссылка скопирована',
     mk_hint: 'Если снять — объект не публикуется ни в одном канале, даже если каналы отмечены.',
     mk_site_api: '(API — позже)',
+    ptab_basic: 'Основное', ptab_params: 'Параметры', ptab_media: 'Описание и фото', ptab_publish: 'Публикация',
     site_pub: 'Публикация на сайте — контент и фото',
     site_pub_hint: 'Отдельный «красивый» текст и выбор фото именно для сайта. Если оставить пустым — на сайт уйдёт внутреннее описание и все фото объекта.',
     site_name_ru: 'Название для сайта (RU)', site_name_he: 'Название для сайта (HE)', site_name_en: 'Название для сайта (EN)',
@@ -1986,6 +2023,7 @@ const ADMIN_TRANSLATIONS = {
     btn_copy: 'Copy', feed_copied: 'Link copied',
     mk_hint: 'If unchecked — the listing is not published in any channel, even if channels are ticked.',
     mk_site_api: '(API — later)',
+    ptab_basic: 'Basics', ptab_params: 'Details', ptab_media: 'Description & photos', ptab_publish: 'Publishing',
     site_pub: 'Website publication — content and photos',
     site_pub_hint: 'A separate polished text and photo selection just for the website. Leave empty to send the internal description and all photos.',
     site_name_ru: 'Website title (RU)', site_name_he: 'Website title (HE)', site_name_en: 'Website title (EN)',
@@ -2254,6 +2292,7 @@ const ADMIN_TRANSLATIONS = {
     btn_copy: 'העתק', feed_copied: 'הקישור הועתק',
     mk_hint: 'אם מוסר — הנכס לא מתפרסם באף ערוץ, גם אם הערוצים מסומנים.',
     mk_site_api: '(API — בהמשך)',
+    ptab_basic: 'כללי', ptab_params: 'מאפיינים', ptab_media: 'תיאור ותמונות', ptab_publish: 'פרסום',
     site_pub: 'פרסום באתר — תוכן ותמונות',
     site_pub_hint: 'טקסט נפרד ותמונות נבחרות במיוחד לאתר. אם משאירים ריק — לאתר יישלחו התיאור הפנימי וכל התמונות.',
     site_name_ru: 'כותרת לאתר (RU)', site_name_he: 'כותרת לאתר (HE)', site_name_en: 'כותרת לאתר (EN)',
@@ -2583,6 +2622,10 @@ function applyAdminLang() {
   _at('btn-copy-fb',    'btn_copy');
   _at('btn-copy-wa',    'btn_copy');
   _at('lbl-mk-hint',    'mk_hint');
+  _at('ptab-basic',   'ptab_basic');
+  _at('ptab-params',  'ptab_params');
+  _at('ptab-media',   'ptab_media');
+  _at('ptab-publish', 'ptab_publish');
   _at('lbl-site-pub',       'site_pub');
   _at('lbl-site-pub-hint',  'site_pub_hint');
   _at('lbl-site-name-ru',   'site_name_ru');
@@ -3714,6 +3757,14 @@ function copyFeed(id) {
   catch(e) { try { document.execCommand('copy'); done(); } catch(_) {} }
 }
 
+function propTab(name) {
+  document.querySelectorAll('#modal-property .prop-tab').forEach(b =>
+    b.classList.toggle('active', b.dataset.ptab === name));
+  document.querySelectorAll('#modal-property .prop-tab-panel').forEach(p => {
+    p.hidden = p.dataset.ptab !== name;
+  });
+}
+
 function togglePropFullscreen() {
   const m = document.getElementById('modal-property-box');
   const ov = document.getElementById('modal-property');
@@ -3818,6 +3869,7 @@ function openPropertyModal(id = null) {
     setVal('p-agent-id', '');
     ['mk-active','mk-site','mk-facebook','mk-whatsapp'].forEach(id => { document.getElementById(id).checked = true; });
   }
+  propTab('basic');
   openModal('modal-property');
   applyAdminLang();
 }
