@@ -3041,8 +3041,9 @@ function toast(msg, isError = false) {
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 function openModal(id)  { document.getElementById(id).classList.add('open'); }
 
-// close on overlay click
+// close on overlay click (кроме карточки объекта — чтобы не терять правки по случайному клику)
 document.querySelectorAll('.overlay').forEach(o => {
+  if (o.id === 'modal-property') return;
   o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
 });
 
