@@ -3994,9 +3994,13 @@ async function saveProperty() {
   const title   = document.getElementById('p-title').value.trim();
   const address = document.getElementById('p-address').value.trim();
   const city    = document.getElementById('p-city').value.trim();
-  const price   = parseFloat(document.getElementById('p-price').value);
+  const priceVal = parseFloat(document.getElementById('p-price').value);
+  const hasPrice = !isNaN(priceVal);
 
-  if (!title || !address || !city || !price) {
+  // Заголовок/адрес/город — всегда обязательны. Цена обязательна только для нового
+  // объекта; при редактировании её можно оставить пустой (например, у объектов с сайта
+  // цена ещё не проставлена) — тогда существующее значение не меняется.
+  if (!title || !address || !city || (!editingPropertyId && !hasPrice)) {
     toast(at('err_fill_prop'), true);
     return;
   }
@@ -4013,7 +4017,7 @@ async function saveProperty() {
     address_he:    getVal('p-address-he')    || null,
     city_ru:       getVal('p-city-ru')       || null,
     city_he:       getVal('p-city-he')       || null,
-    price,
+    ...(hasPrice ? { price: priceVal } : {}),
     entry_date:    getVal('p-entry-date')   || null,
     arnona:        num('p-arnona'),
     vaad_bayit:    num('p-vaad'),
