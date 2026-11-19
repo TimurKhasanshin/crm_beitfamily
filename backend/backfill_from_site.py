@@ -94,6 +94,14 @@ def main():
                     p.price_currency = pr[1]
                     price_set += 1
 
+            # три цены сайта (USD/RUB/ILS) — переносим как есть
+            for fld, key in (("site_price_usd", "price_en"),
+                             ("site_price_rub", "price_ru"),
+                             ("site_price_ils", "price_he")):
+                v = row.get(key)
+                if v and (args.force_price or not getattr(p, fld)):
+                    setattr(p, fld, int(v))
+
             touched_content = False
             for lang in ("en", "ru", "he"):
                 nm = row.get(f"name_{lang}")

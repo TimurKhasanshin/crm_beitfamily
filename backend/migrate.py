@@ -38,6 +38,9 @@ MIGRATIONS = {
         "site_desc_ru": "TEXT",
         "site_desc_he": "TEXT",
         "site_photos": "TEXT",
+        "site_price_usd": "INTEGER",
+        "site_price_rub": "INTEGER",
+        "site_price_ils": "INTEGER",
     },
     "agents": {
         "preferred_lang": "VARCHAR DEFAULT 'ru'",

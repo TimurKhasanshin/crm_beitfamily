@@ -153,6 +153,9 @@ class PropertyCreate(BaseModel):
     site_desc_ru: Optional[str] = None
     site_desc_he: Optional[str] = None
     site_photos: Optional[str] = None     # выбранные для сайта фото (первая — главная)
+    site_price_usd: Optional[int] = None
+    site_price_rub: Optional[int] = None
+    site_price_ils: Optional[int] = None
 
 
 class PropertyUpdate(BaseModel):
@@ -208,6 +211,9 @@ class PropertyUpdate(BaseModel):
     site_desc_ru: Optional[str] = None
     site_desc_he: Optional[str] = None
     site_photos: Optional[str] = None
+    site_price_usd: Optional[int] = None
+    site_price_rub: Optional[int] = None
+    site_price_ils: Optional[int] = None
 
 
 class PropertyOut(PropertyCreate):

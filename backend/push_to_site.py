@@ -316,12 +316,22 @@ def build_payload(p: Property, client: SiteClient | None) -> dict:
         "is_available": (p.status == "active"),
     }
 
-    # цена кладётся в поле валюты (price_en=USD, price_ru=RUB, price_he=ILS)
-    for f in ("price_en", "price_ru", "price_he"):
-        payload[f] = 0
-    cur = (p.price_currency or settings.site_default_currency_code or "ILS").upper()
-    field = CURRENCY_PRICE_FIELD.get(cur, "price_he")
-    payload[field] = int(p.price or 0)
+    # Цены сайта в трёх валютах (price_en=USD, price_ru=RUB, price_he=ILS).
+    # Источник — явные поля site_price_*. Если шекелёвая цена не задана отдельно,
+    # берём основную цену объекта (в карточке она в ₪) — это убирает баг, когда
+    # шекель попадал в долларовое поле из-за price_currency='USD'.
+    usd = int(p.site_price_usd or 0)
+    rub = int(p.site_price_rub or 0)
+    ils = int(p.site_price_ils or 0)
+    if not ils:
+        # основная цена объекта в карточке вводится в ₪ — трактуем её как шекели
+        ils = int(p.price or 0)
+    payload["price_en"] = usd
+    payload["price_ru"] = rub
+    payload["price_he"] = ils
+
+    # Основная валюта карточки на сайте: ILS, если есть шекелёвая цена; иначе USD/RUB.
+    primary = "ILS" if ils else ("USD" if usd else ("RUB" if rub else "ILS"))
 
     if p.area_sqm is not None:
         payload["area"] = int(round(p.area_sqm))
@@ -338,14 +348,14 @@ def build_payload(p: Property, client: SiteClient | None) -> dict:
 
     # обязательные справочные поля
     if client is not None:
-        cur_id = client.currency_id(cur) or client.currency_id(
+        cur_id = client.currency_id(primary) or client.currency_id(
             settings.site_default_currency_code
         )
         payload["currency"] = cur_id
         payload["region"] = client.region_id(p.city_ru, p.city_he, p.city, p.neighborhood)
         payload["amenities"] = client.amenity_ids(p)
     else:
-        payload["currency"] = f"<{cur}>"        # dry-run: показываем код, не id
+        payload["currency"] = f"<{primary}>"    # dry-run: показываем код, не id
         payload["region"] = f"<{p.city or ''}>"
         payload["amenities"] = "<по признакам объекта>"
     return payload

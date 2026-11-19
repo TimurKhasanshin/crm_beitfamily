@@ -142,6 +142,10 @@ class Property(Base):
     site_photos: Mapped[str] = mapped_column(Text, nullable=True)
     # выбранные для сайта фото (через запятую, первая — главная/обложка).
     # Пусто → на сайт уходят все фото объекта (photo_urls).
+    # Цены для сайта в трёх валютах (на сайте три отдельных поля цены).
+    site_price_usd: Mapped[int] = mapped_column(Integer, nullable=True)   # $ → price_en
+    site_price_rub: Mapped[int] = mapped_column(Integer, nullable=True)   # ₽ → price_ru
+    site_price_ils: Mapped[int] = mapped_column(Integer, nullable=True)   # ₪ → price_he
     description: Mapped[str] = mapped_column(Text, nullable=True)
     photo_urls: Mapped[str] = mapped_column(Text, nullable=True)         # comma-separated URLs
 
