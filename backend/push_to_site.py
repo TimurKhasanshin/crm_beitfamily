@@ -239,6 +239,41 @@ class SiteClient:
                 f"DELETE /realty/{external_id}/ ({r.status_code}): {r.text[:400]}"
             )
 
+    def list_images(self, external_id: str) -> list[dict]:
+        """Фото объекта на сайте (фильтр по realty==external_id, с учётом пагинации)."""
+        out: list[dict] = []
+        path = "/realty-images/"
+        while path:
+            r = self._req("GET", path)
+            if r.status_code != 200:
+                raise SiteError(f"GET {path} ({r.status_code}): {r.text[:200]}")
+            data = r.json()
+            if isinstance(data, dict) and "results" in data:
+                rows = data["results"]
+                nxt = data.get("next")
+                path = nxt.replace(self.base, "") if nxt else None
+            else:
+                rows = data if isinstance(data, list) else []
+                path = None
+            out.extend(x for x in rows if str(x.get("realty")) == str(external_id))
+        return out
+
+    def delete_image(self, image_id) -> bool:
+        r = self._req("DELETE", f"/realty-images/{image_id}/")
+        return r.status_code in (200, 202, 204)
+
+    def sync_images(self, external_id: str, urls: list[str], watermark: bool = True) -> int:
+        """Привести фото на сайте в соответствие с CRM: удалить старые, залить текущие.
+
+        Так правки фото (удаление/добавление) после первой публикации долетают до сайта."""
+        for img in self.list_images(external_id):
+            self.delete_image(img.get("id"))
+        ok = 0
+        for url in urls:
+            if self.upload_image(external_id, url, watermark=watermark):
+                ok += 1
+        return ok
+
     def upload_image(self, external_id: str, url: str, watermark: bool = True) -> bool:
         if not url.lower().startswith(("http://", "https://")):
             return False
@@ -392,9 +427,11 @@ def push_one(db: Session, client: SiteClient, p: Property, with_images: bool) ->
     else:
         ext = client.create(payload)
         action = "создан"
-        if with_images:
-            for url in _site_photos(p):
-                client.upload_image(ext, url)
+    # Фото синхронизируем для ОБОИХ случаев (создание и обновление): удаляем
+    # старые на сайте и заливаем текущие из CRM — иначе правки фото после первой
+    # публикации не долетают до сайта.
+    if with_images:
+        client.sync_images(ext, _site_photos(p), watermark=True)
     # сохраняем связь и отметку времени
     p.site_external_id = ext
     p.site_synced_at = datetime.utcnow()
