@@ -156,6 +156,7 @@ class PropertyCreate(BaseModel):
     site_price_usd: Optional[int] = None
     site_price_rub: Optional[int] = None
     site_price_ils: Optional[int] = None
+    site_amenities: Optional[str] = None
 
 
 class PropertyUpdate(BaseModel):
@@ -214,6 +215,7 @@ class PropertyUpdate(BaseModel):
     site_price_usd: Optional[int] = None
     site_price_rub: Optional[int] = None
     site_price_ils: Optional[int] = None
+    site_amenities: Optional[str] = None
 
 
 class PropertyOut(PropertyCreate):

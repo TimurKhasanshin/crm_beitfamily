@@ -20,7 +20,8 @@ from schemas import (
     PropertyCreate, PropertyOut, PropertyUpdate,
 )
 from photos import photos_out
-from push_to_site import SiteError, publish_one_property, site_link
+from config import settings
+from push_to_site import SiteClient, SiteError, publish_one_property, site_link
 from yad2_import import Yad2Error, parse_yad2, parse_yad2_html
 
 
@@ -412,6 +413,24 @@ def delete_property_photo(
     db.commit()
     db.refresh(prop)
     return _prop_out(prop)
+
+
+# ── Справочник удобств сайта (для мультиселекта в карточке) ───────────────────
+
+@router.get("/site-amenities")
+def list_site_amenities(_: Agent = Depends(require_admin)):
+    """Список удобств с сайта beitfamily.co.il: [{id, name_ru, name_he, name_en}]."""
+    client = SiteClient(settings.site_api_base, settings.site_api_user, settings.site_api_pass)
+    try:
+        client.login()
+        rows = client.list_amenities()
+    except SiteError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return [
+        {"id": r.get("id"), "name_ru": r.get("name_ru"),
+         "name_he": r.get("name_he"), "name_en": r.get("name_en")}
+        for r in rows if r.get("id") is not None
+    ]
 
 
 # ── Публикация объекта на сайт beitfamily.co.il ───────────────────────────────

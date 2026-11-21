@@ -181,6 +181,12 @@ class SiteClient:
                 return self._region_map[n.strip().lower()]
         return None
 
+    def list_amenities(self) -> list[dict]:
+        """Справочник удобств сайта (id + названия на 3 языках)."""
+        if self._amenity_rows is None:
+            self._amenity_rows = self._rows(self._req("GET", "/amenities/"))
+        return self._amenity_rows
+
     def amenity_ids(self, prop: Property) -> list[int]:
         if self._amenity_rows is None:
             self._amenity_rows = self._rows(self._req("GET", "/amenities/"))
@@ -404,6 +410,9 @@ def build_payload(p: Property, client: SiteClient | None) -> dict:
         payload["total_floors"] = int(p.total_floors)
     payload["has_elevator"] = bool(p.has_elevator)
 
+    # Удобства: явный выбор из справочника сайта (site_amenities), иначе авто-подбор.
+    explicit = _explicit_amenity_ids(p)
+
     # обязательные справочные поля
     if client is not None:
         cur_id = client.currency_id(primary) or client.currency_id(
@@ -411,12 +420,20 @@ def build_payload(p: Property, client: SiteClient | None) -> dict:
         )
         payload["currency"] = cur_id
         payload["region"] = client.region_id(p.city_ru, p.city_he, p.city, p.neighborhood)
-        payload["amenities"] = client.amenity_ids(p)
+        payload["amenities"] = explicit if explicit is not None else client.amenity_ids(p)
     else:
         payload["currency"] = f"<{primary}>"    # dry-run: показываем код, не id
         payload["region"] = f"<{p.city or ''}>"
-        payload["amenities"] = "<по признакам объекта>"
+        payload["amenities"] = explicit if explicit is not None else "<авто по признакам>"
     return payload
+
+
+def _explicit_amenity_ids(p: Property):
+    """Список id удобств сайта из site_amenities, либо None если не задано."""
+    if p.site_amenities and p.site_amenities.strip():
+        ids = [int(x) for x in p.site_amenities.split(",") if x.strip().isdigit()]
+        return ids
+    return None
 
 
 # ── Логика выгрузки ───────────────────────────────────────────────────────────

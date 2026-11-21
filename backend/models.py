@@ -146,6 +146,9 @@ class Property(Base):
     site_price_usd: Mapped[int] = mapped_column(Integer, nullable=True)   # $ → price_en
     site_price_rub: Mapped[int] = mapped_column(Integer, nullable=True)   # ₽ → price_ru
     site_price_ils: Mapped[int] = mapped_column(Integer, nullable=True)   # ₪ → price_he
+    site_amenities: Mapped[str] = mapped_column(Text, nullable=True)
+    # выбранные удобства сайта (id через запятую из справочника /api/amenities/).
+    # Пусто → авто-подбор по ключевым словам (старое поведение).
     description: Mapped[str] = mapped_column(Text, nullable=True)
     photo_urls: Mapped[str] = mapped_column(Text, nullable=True)         # comma-separated URLs
 
