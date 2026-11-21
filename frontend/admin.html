@@ -2846,6 +2846,7 @@ let agents     = [];
 let properties = [];
 let editingAgentId    = null;
 let editingPropertyId = null;
+let savingProperty    = false;   // флаг «идёт сохранение объекта» (защита от дублей)
 let dealFilter   = '';
 let statusFilter = '';
 let advCity = '', advType = '', advRoomsMin = '', advPriceMin = '', advPriceMax = '';
@@ -4087,6 +4088,10 @@ async function saveProperty() {
     publish_whatsapp: document.getElementById('mk-whatsapp').checked,
   };
 
+  if (savingProperty) return;          // защита от двойной отправки (двойной клик)
+  savingProperty = true;
+  const saveBtn = document.getElementById('prop-btn-save');
+  if (saveBtn) saveBtn.disabled = true;
   try {
     if (editingPropertyId) {
       await apiFetch(`/properties-admin/${editingPropertyId}`, {
@@ -4094,14 +4099,20 @@ async function saveProperty() {
       });
       toast(at('toast_prop_updated'));
     } else {
-      await apiFetch('/properties-admin/', {
+      const created = await apiFetch('/properties-admin/', {
         method: 'POST', body: JSON.stringify(body),
       });
+      if (created && created.id) editingPropertyId = created.id;   // повторный Save не продублирует
       toast(at('toast_prop_created'));
     }
     closeModal('modal-property');
     loadProperties();
-  } catch(e) { toast(at('err_prefix') + e.message, true); }
+  } catch(e) {
+    toast(at('err_prefix') + e.message, true);
+  } finally {
+    savingProperty = false;
+    if (saveBtn) saveBtn.disabled = false;
+  }
 }
 
 // ── ИМПОРТ ПО ССЫЛКЕ (Yad2) ──────────────────────────────────────────────────
