@@ -417,7 +417,7 @@ def delete_property_photo(
 
 # ── Справочник удобств сайта (для мультиселекта в карточке) ───────────────────
 
-@router.get("/site-amenities")
+@router.get("/properties-admin/site-amenities")
 def list_site_amenities(_: Agent = Depends(require_admin)):
     """Список удобств с сайта beitfamily.co.il: [{id, name_ru, name_he, name_en}]."""
     client = SiteClient(settings.site_api_base, settings.site_api_user, settings.site_api_pass)

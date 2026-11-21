@@ -411,7 +411,11 @@ def build_payload(p: Property, client: SiteClient | None) -> dict:
     payload["has_elevator"] = bool(p.has_elevator)
 
     # Удобства — ТОЛЬКО явно отмеченные в карточке (никакого авто-подбора).
-    payload["amenities"] = _explicit_amenity_ids(p)
+    # Сайт отклоняет пустой список ("may not be empty"), поэтому если ничего не
+    # выбрано — НЕ отправляем поле вовсе (при обновлении сайт сохранит текущие).
+    amen = _explicit_amenity_ids(p)
+    if amen:
+        payload["amenities"] = amen
 
     # обязательные справочные поля
     if client is not None:
