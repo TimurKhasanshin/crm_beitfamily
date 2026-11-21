@@ -1857,7 +1857,7 @@ const ADMIN_TRANSLATIONS = {
     lbl_publish_btn: 'Опубликовать на сайте', lbl_site_link: 'Ссылка на сайте:',
     publish_need_save: 'Сначала сохраните объект.',
     site_photos_note: 'Выбор фото для сайта и главного — на вкладке «Описание и фото» (значки 🌐 и ★ у каждого фото).',
-    pub_running: 'Публикуем…', pub_created: '✅ Создано на сайте', pub_updated: '✅ Обновлено на сайте', pub_error: 'Ошибка публикации',
+    pub_photos: 'фото', pub_running: 'Публикуем…', pub_created: '✅ Создано на сайте', pub_updated: '✅ Обновлено на сайте', pub_error: 'Ошибка публикации',
     feed_step_1: 'Откройте business.facebook.com/commerce и создайте каталог типа «Properties / Home Listings» (для недвижимости).',
     feed_step_2: 'В каталоге: Data sources → Add items → Data feed → Use a URL (Scheduled feed).',
     feed_step_3: 'Нажмите «Копировать» у Facebook-ссылки выше и вставьте её в поле URL фида.',
@@ -2137,7 +2137,7 @@ const ADMIN_TRANSLATIONS = {
     lbl_publish_btn: 'Publish to website', lbl_site_link: 'Website link:',
     publish_need_save: 'Save the property first.',
     site_photos_note: 'Choose website photos and the cover on the “Description & photos” tab (🌐 and ★ on each photo).',
-    pub_running: 'Publishing…', pub_created: '✅ Created on website', pub_updated: '✅ Updated on website', pub_error: 'Publish error',
+    pub_photos: 'photos', pub_running: 'Publishing…', pub_created: '✅ Created on website', pub_updated: '✅ Updated on website', pub_error: 'Publish error',
     feed_step_1: 'Open business.facebook.com/commerce and create a catalog of type “Properties / Home Listings”.',
     feed_step_2: 'In the catalog: Data sources → Add items → Data feed → Use a URL (Scheduled feed).',
     feed_step_3: 'Click “Copy” on the Facebook link above and paste it into the feed URL field.',
@@ -2417,7 +2417,7 @@ const ADMIN_TRANSLATIONS = {
     lbl_publish_btn: 'פרסם באתר', lbl_site_link: 'קישור באתר:',
     publish_need_save: 'קודם שמרו את הנכס.',
     site_photos_note: 'בחירת תמונות לאתר והראשית — בלשונית «תיאור ותמונות» (סמלי 🌐 ו-★ ליד כל תמונה).',
-    pub_running: 'מפרסם…', pub_created: '✅ נוצר באתר', pub_updated: '✅ עודכן באתר', pub_error: 'שגיאת פרסום',
+    pub_photos: 'תמונות', pub_running: 'מפרסם…', pub_created: '✅ נוצר באתר', pub_updated: '✅ עודכן באתר', pub_error: 'שגיאת פרסום',
     feed_step_1: 'פתחו את business.facebook.com/commerce וצרו קטלוג מסוג “Properties / Home Listings”.',
     feed_step_2: 'בקטלוג: Data sources → Add items → Data feed → Use a URL (Scheduled feed).',
     feed_step_3: 'לחצו “העתק” על קישור הפייסבוק למעלה והדביקו בשדה כתובת הפיד.',
@@ -2974,7 +2974,11 @@ async function publishToSite() {
   if (st) st.textContent = at('pub_running');
   try {
     const data = await apiFetch(`/properties-admin/${editingPropertyId}/publish-to-site`, { method: 'POST' });
-    if (st) st.textContent = (data.action === 'создан' ? at('pub_created') : at('pub_updated'));
+    let msg = (data.action === 'создан' ? at('pub_created') : at('pub_updated'));
+    if (typeof data.photos_total === 'number') {
+      msg += ` · ${at('pub_photos')} ${data.photos_ok}/${data.photos_total}`;
+    }
+    if (st) st.textContent = msg;
     showSiteLink(data.link);
     const mk = document.getElementById('mk-site'); if (mk) mk.checked = true;
   } catch (e) {

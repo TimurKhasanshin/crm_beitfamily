@@ -428,10 +428,14 @@ def publish_property_to_site(
         raise HTTPException(status_code=404, detail="Property not found")
     prop.publish_site = True
     try:
-        action, ext = publish_one_property(db, prop)
+        res = publish_one_property(db, prop)
     except SiteError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    return {"ok": True, "action": action, "external_id": ext, "link": site_link(ext)}
+    ext = res["external_id"]
+    return {
+        "ok": True, "action": res["action"], "external_id": ext, "link": site_link(ext),
+        "photos_ok": res["photos_ok"], "photos_total": res["photos_total"],
+    }
 
 
 # ── Клиенты (admin — все, без фильтра по агенту) ──────────────────────────────

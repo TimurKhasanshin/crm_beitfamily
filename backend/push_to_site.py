@@ -71,7 +71,7 @@ AMENITY_KEYWORDS = {
     "has_elevator":   ["лифт", "elevator", "מעלית"],
     "has_parking":    ["парков", "parking", "חניה"],
     "has_storage":    ["махсан", "кладов", "storage", "מחסן"],
-    "has_mamad":      ["мамад", "убежищ", "safe room", "ממ"],
+    "has_mamad":      ["мамад", "убежищ", "safe room", "shelter", "מקלט", "ממ\"ד"],
     "has_balcony":    ["балкон", "balcony", "מרפסת"],
     "has_garden":     ["сад", "двор", "garden", "גינה"],
     "has_ac":         ["кондицион", "air condition", "מיזוג"],
@@ -192,7 +192,8 @@ class SiteClient:
                 hay = " ".join(
                     str(row.get(k) or "") for k in ("name_ru", "name_he", "name_en")
                 ).lower()
-                if any(kw.lower() in hay for kw in keywords):
+                # игнорируем слишком короткие ключи (<3) — они дают ложные совпадения
+                if any(len(kw) >= 3 and kw.lower() in hay for kw in keywords):
                     rid = row.get("id")
                     if rid is not None and rid not in ids:
                         ids.append(rid)
@@ -262,8 +263,9 @@ class SiteClient:
         r = self._req("DELETE", f"/realty-images/{image_id}/")
         return r.status_code in (200, 202, 204)
 
-    def sync_images(self, external_id: str, urls: list[str], watermark: bool = True) -> int:
+    def sync_images(self, external_id: str, urls: list[str], watermark: bool = True) -> tuple[int, int]:
         """Привести фото на сайте в соответствие с CRM: удалить старые, залить текущие.
+        Возвращает (сколько залито, сколько всего пытались).
 
         Так правки фото (удаление/добавление) после первой публикации долетают до сайта."""
         for img in self.list_images(external_id):
@@ -272,7 +274,28 @@ class SiteClient:
         for url in urls:
             if self.upload_image(external_id, url, watermark=watermark):
                 ok += 1
-        return ok
+        return ok, len(urls)
+
+    def set_icon(self, external_id: str, url: str, watermark: bool = True) -> bool:
+        """Главное фото (обложка) объекта на сайте = поле icon. Шлём как multipart PATCH."""
+        if not url.lower().startswith(("http://", "https://")):
+            return False
+        try:
+            img = self.session.get(url, timeout=TIMEOUT)
+            if img.status_code != 200 or not img.content:
+                return False
+        except requests.RequestException:
+            return False
+        content = img.content
+        if watermark:
+            try:
+                import images
+                content = images.watermark_image(content)
+            except Exception:
+                content = img.content
+        files = {"icon": ("cover.jpg", content, "image/jpeg")}
+        r = self._req("PATCH", f"/realty/{external_id}/", files=files)
+        return r.status_code in (200, 202)
 
     def upload_image(self, external_id: str, url: str, watermark: bool = True) -> bool:
         if not url.lower().startswith(("http://", "https://")):
@@ -429,14 +452,18 @@ def push_one(db: Session, client: SiteClient, p: Property, with_images: bool) ->
         action = "создан"
     # Фото синхронизируем для ОБОИХ случаев (создание и обновление): удаляем
     # старые на сайте и заливаем текущие из CRM — иначе правки фото после первой
-    # публикации не долетают до сайта.
+    # публикации не долетают до сайта. Главное фото дополнительно ставим как icon.
+    photos_ok = photos_total = 0
     if with_images:
-        client.sync_images(ext, _site_photos(p), watermark=True)
+        urls = _site_photos(p)
+        photos_ok, photos_total = client.sync_images(ext, urls, watermark=True)
+        if urls:
+            client.set_icon(ext, urls[0], watermark=True)   # первая — главная/обложка
     # сохраняем связь и отметку времени
     p.site_external_id = ext
     p.site_synced_at = datetime.utcnow()
     db.commit()
-    return action
+    return action, photos_ok, photos_total
 
 
 def site_link(external_id: str) -> str:
@@ -444,14 +471,18 @@ def site_link(external_id: str) -> str:
     return f"{base}/realty/{external_id}/"
 
 
-def publish_one_property(db: Session, prop: Property, upload_images: bool = True) -> tuple[str, str]:
-    """Опубликовать один объект на сайт (для кнопки в админке). Вернёт (действие, external_id).
+def publish_one_property(db: Session, prop: Property, upload_images: bool = True) -> dict:
+    """Опубликовать один объект на сайт (для кнопки в админке).
+    Возвращает {action, external_id, photos_ok, photos_total}.
 
     Бросает SiteError при проблемах (нет учётки, ошибка API, валюта и т.п.)."""
     client = SiteClient(settings.site_api_base, settings.site_api_user, settings.site_api_pass)
     client.login()
-    action = push_one(db, client, prop, with_images=upload_images)
-    return action, prop.site_external_id
+    action, photos_ok, photos_total = push_one(db, client, prop, with_images=upload_images)
+    return {
+        "action": action, "external_id": prop.site_external_id,
+        "photos_ok": photos_ok, "photos_total": photos_total,
+    }
 
 
 def main():
@@ -509,11 +540,12 @@ def main():
         ok = created = updated = failed = 0
         for p in props:
             try:
-                action = push_one(db, client, p, args.with_images)
+                action, ph_ok, ph_total = push_one(db, client, p, args.with_images)
                 ok += 1
                 created += action == "создан"
                 updated += action == "обновлён"
-                print(f"✅ {p.id} — {action} ({p.site_external_id})")
+                ph = f", фото {ph_ok}/{ph_total}" if args.with_images else ""
+                print(f"✅ {p.id} — {action} ({p.site_external_id}){ph}")
             except SiteError as e:
                 failed += 1
                 print(f"⚠️  {p.id} — пропущен: {e}")
