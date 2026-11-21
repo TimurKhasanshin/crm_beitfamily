@@ -410,8 +410,8 @@ def build_payload(p: Property, client: SiteClient | None) -> dict:
         payload["total_floors"] = int(p.total_floors)
     payload["has_elevator"] = bool(p.has_elevator)
 
-    # Удобства: явный выбор из справочника сайта (site_amenities), иначе авто-подбор.
-    explicit = _explicit_amenity_ids(p)
+    # Удобства — ТОЛЬКО явно отмеченные в карточке (никакого авто-подбора).
+    payload["amenities"] = _explicit_amenity_ids(p)
 
     # обязательные справочные поля
     if client is not None:
@@ -420,20 +420,17 @@ def build_payload(p: Property, client: SiteClient | None) -> dict:
         )
         payload["currency"] = cur_id
         payload["region"] = client.region_id(p.city_ru, p.city_he, p.city, p.neighborhood)
-        payload["amenities"] = explicit if explicit is not None else client.amenity_ids(p)
     else:
         payload["currency"] = f"<{primary}>"    # dry-run: показываем код, не id
         payload["region"] = f"<{p.city or ''}>"
-        payload["amenities"] = explicit if explicit is not None else "<авто по признакам>"
     return payload
 
 
-def _explicit_amenity_ids(p: Property):
-    """Список id удобств сайта из site_amenities, либо None если не задано."""
+def _explicit_amenity_ids(p: Property) -> list[int]:
+    """Список id удобств сайта из site_amenities (пусто → []). Без авто-подбора."""
     if p.site_amenities and p.site_amenities.strip():
-        ids = [int(x) for x in p.site_amenities.split(",") if x.strip().isdigit()]
-        return ids
-    return None
+        return [int(x) for x in p.site_amenities.split(",") if x.strip().isdigit()]
+    return []
 
 
 # ── Логика выгрузки ───────────────────────────────────────────────────────────
