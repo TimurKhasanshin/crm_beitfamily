@@ -380,22 +380,15 @@ def build_payload(p: Property, client: SiteClient | None) -> dict:
         "is_available": (p.status == "active"),
     }
 
-    # Цены сайта в трёх валютах (price_en=USD, price_ru=RUB, price_he=ILS).
-    # Источник — явные поля site_price_*. Если шекелёвая цена не задана отдельно,
-    # берём основную цену объекта (в карточке она в ₪) — это убирает баг, когда
-    # шекель попадал в долларовое поле из-за price_currency='USD'.
-    usd = int(p.site_price_usd or 0)
-    rub = int(p.site_price_rub or 0)
+    # Цена на сайт — только в шекелях (price_he). Остальные валюты не используем.
     ils = int(p.site_price_ils or 0)
     if not ils:
         # основная цена объекта в карточке вводится в ₪ — трактуем её как шекели
         ils = int(p.price or 0)
-    payload["price_en"] = usd
-    payload["price_ru"] = rub
+    payload["price_en"] = 0
+    payload["price_ru"] = 0
     payload["price_he"] = ils
-
-    # Основная валюта карточки на сайте: ILS, если есть шекелёвая цена; иначе USD/RUB.
-    primary = "ILS" if ils else ("USD" if usd else ("RUB" if rub else "ILS"))
+    primary = "ILS"
 
     if p.area_sqm is not None:
         payload["area"] = int(round(p.area_sqm))

@@ -1447,22 +1447,9 @@ select.form-control { cursor: pointer; }
             <summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--navy)" id="lbl-site-pub">Публикация на сайте — контент и фото</summary>
             <div style="font-size:11px;color:var(--text-muted);margin:6px 0 10px" id="lbl-site-pub-hint">Отдельный «красивый» текст и выбор фото именно для сайта. Если оставить пустым — на сайт уйдёт внутреннее описание и все фото объекта.</div>
             <div style="margin-bottom:10px">
-              <div style="font-size:11px;font-weight:600;color:var(--navy);margin-bottom:5px" id="lbl-site-prices">Цены для сайта (три валюты)</div>
-              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
-                <div>
-                  <label style="font-size:11px;color:var(--text-muted)">₪ ILS</label>
-                  <input class="form-control" id="site-price-ils" type="number" min="0" placeholder="0">
-                </div>
-                <div>
-                  <label style="font-size:11px;color:var(--text-muted)">$ USD</label>
-                  <input class="form-control" id="site-price-usd" type="number" min="0" placeholder="0">
-                </div>
-                <div>
-                  <label style="font-size:11px;color:var(--text-muted)">₽ RUB</label>
-                  <input class="form-control" id="site-price-rub" type="number" min="0" placeholder="0">
-                </div>
-              </div>
-              <div style="font-size:11px;color:var(--text-muted);margin-top:4px" id="lbl-site-prices-hint">Заполняйте те валюты, что нужны на сайте. Если ₪ пусто — возьмётся основная цена объекта.</div>
+              <div style="font-size:11px;font-weight:600;color:var(--navy);margin-bottom:5px" id="lbl-site-prices">Цена для сайта (₪)</div>
+              <input class="form-control" id="site-price-ils" type="number" min="0" placeholder="0">
+              <div style="font-size:11px;color:var(--text-muted);margin-top:4px" id="lbl-site-prices-hint">Если пусто — возьмётся основная цена объекта.</div>
             </div>
             <div style="margin-bottom:10px">
               <div style="font-size:11px;font-weight:600;color:var(--navy);margin-bottom:5px" id="lbl-site-amen">Удобства для сайта</div>
@@ -1832,7 +1819,7 @@ const ADMIN_TRANSLATIONS = {
     ptab_basic: 'Основное', ptab_params: 'Параметры', ptab_media: 'Описание и фото', ptab_publish: 'Публикация',
     site_pub: 'Публикация на сайте — контент и фото',
     site_amen: 'Удобства для сайта', site_amen_hint: 'Отмечайте удобства из списка сайта. Чего нет в списке — опишите в тексте.', site_amen_none: 'Список удобств недоступен (проверьте доступ к API сайта).',
-    site_prices: 'Цены для сайта (три валюты)', site_prices_hint: 'Заполняйте те валюты, что нужны на сайте. Если ₪ пусто — возьмётся основная цена объекта.',
+    site_prices: 'Цена для сайта (₪)', site_prices_hint: 'Если пусто — возьмётся основная цена объекта.',
     site_pub_hint: 'Отдельный «красивый» текст и выбор фото именно для сайта. Если оставить пустым — на сайт уйдёт внутреннее описание и все фото объекта.',
     site_name_ru: 'Название для сайта (RU)', site_name_he: 'Название для сайта (HE)', site_name_en: 'Название для сайта (EN)',
     site_desc_ru: 'Описание для сайта (RU)', site_desc_he: 'Описание для сайта (HE)', site_desc_en: 'Описание для сайта (EN)',
@@ -2116,7 +2103,7 @@ const ADMIN_TRANSLATIONS = {
     ptab_basic: 'Basics', ptab_params: 'Details', ptab_media: 'Description & photos', ptab_publish: 'Publishing',
     site_pub: 'Website publication — content and photos',
     site_amen: 'Website amenities', site_amen_hint: 'Tick amenities from the website list. Anything missing — describe it in the text.', site_amen_none: 'Amenity list unavailable (check website API access).',
-    site_prices: 'Website prices (three currencies)', site_prices_hint: 'Fill only the currencies the website needs. If ₪ is empty, the main price is used.',
+    site_prices: 'Website price (₪)', site_prices_hint: 'If empty, the main price is used.',
     site_pub_hint: 'A separate polished text and photo selection just for the website. Leave empty to send the internal description and all photos.',
     site_name_ru: 'Website title (RU)', site_name_he: 'Website title (HE)', site_name_en: 'Website title (EN)',
     site_desc_ru: 'Website description (RU)', site_desc_he: 'Website description (HE)', site_desc_en: 'Website description (EN)',
@@ -2400,7 +2387,7 @@ const ADMIN_TRANSLATIONS = {
     ptab_basic: 'כללי', ptab_params: 'מאפיינים', ptab_media: 'תיאור ותמונות', ptab_publish: 'פרסום',
     site_pub: 'פרסום באתר — תוכן ותמונות',
     site_amen: 'מתקנים לאתר', site_amen_hint: 'סמנו מתקנים מרשימת האתר. מה שאין ברשימה — תארו בטקסט.', site_amen_none: 'רשימת המתקנים לא זמינה (בדקו גישה ל-API של האתר).',
-    site_prices: 'מחירים לאתר (שלושה מטבעות)', site_prices_hint: 'מלאו רק את המטבעות הנחוצים לאתר. אם ₪ ריק — יילקח המחיר הראשי.',
+    site_prices: 'מחיר לאתר (₪)', site_prices_hint: 'אם ריק — יילקח המחיר הראשי.',
     site_pub_hint: 'טקסט נפרד ותמונות נבחרות במיוחד לאתר. אם משאירים ריק — לאתר יישלחו התיאור הפנימי וכל התמונות.',
     site_name_ru: 'כותרת לאתר (RU)', site_name_he: 'כותרת לאתר (HE)', site_name_en: 'כותרת לאתר (EN)',
     site_desc_ru: 'תיאור לאתר (RU)', site_desc_he: 'תיאור לאתר (HE)', site_desc_en: 'תיאור לאתר (EN)',
@@ -4030,8 +4017,6 @@ function openPropertyModal(id = null) {
     setDesc('site-desc-he',   p.site_desc_he || '');
     setDesc('site-desc-en',   p.site_desc_en || '');
     setVal('site-price-ils',  p.site_price_ils ?? '');
-    setVal('site-price-usd',  p.site_price_usd ?? '');
-    setVal('site-price-rub',  p.site_price_rub ?? '');
     loadSiteAmenities(p.site_amenities || '');
     loadPhotos(p.photos || []);
     setupPublishBox(p);
@@ -4058,7 +4043,7 @@ function openPropertyModal(id = null) {
      'p-floor','p-floors','p-year','p-desc','p-guid',
      'p-address-ru','p-address-he','p-city-ru','p-city-he',
      'site-name-ru','site-name-he','site-name-en',
-     'site-price-ils','site-price-usd','site-price-rub'].forEach(i => setVal(i, ''));
+     'site-price-ils'].forEach(i => setVal(i, ''));
     setDesc('site-desc-ru', ''); setDesc('site-desc-he', ''); setDesc('site-desc-en', '');
     loadSiteAmenities('');
     loadPhotos([]);
@@ -4124,8 +4109,8 @@ async function saveProperty() {
     site_desc_he:  getDesc('site-desc-he')  || null,
     site_desc_en:  getDesc('site-desc-en')  || null,
     site_price_ils: int('site-price-ils'),
-    site_price_usd: int('site-price-usd'),
-    site_price_rub: int('site-price-rub'),
+    site_price_usd: null,
+    site_price_rub: null,
     site_amenities: getSiteAmenitiesCsv() || null,
     has_elevator:  getCb('elevator'),
     has_parking:   getCb('parking'),

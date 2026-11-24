@@ -179,7 +179,7 @@ def whatsapp_catalog(request: Request, db: Session = Depends(get_db)):
         if not _feed_ready(p):
             continue
         photos = _photos(p)
-        price = f"{int(p.price)} {p.price_currency or 'ILS'}"
+        price = f"{int(p.price)} ILS"   # WhatsApp-каталог — только шекели
         addr = ", ".join([x for x in [(p.address_he or p.address), (p.city_he or p.city)] if x])
         w.writerow([
             p.id,
