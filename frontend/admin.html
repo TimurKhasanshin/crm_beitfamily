@@ -1425,9 +1425,6 @@ select.form-control { cursor: pointer; }
               <input type="checkbox" id="mk-site" style="width:16px;height:16px"> <span id="lbl-mk-site">Сайт beitfamily.co.il</span>
             </label>
             <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
-              <input type="checkbox" id="mk-facebook" style="width:16px;height:16px"> <span id="lbl-mk-fb">Facebook Marketplace</span>
-            </label>
-            <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
               <input type="checkbox" id="mk-whatsapp" style="width:16px;height:16px"> <span id="lbl-mk-wa">Каталог WhatsApp</span>
             </label>
           </div>
@@ -1533,29 +1530,12 @@ select.form-control { cursor: pointer; }
           </details>
 
           <div style="margin-top:14px;background:var(--gray-bg);border-radius:8px;padding:10px 12px">
-            <div style="font-size:12px;font-weight:600;color:var(--navy);margin-bottom:8px" id="lbl-feed-title">Ссылки на фиды для каталогов</div>
-            <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">
-              <span style="font-size:12px;width:90px;flex-shrink:0">Facebook:</span>
-              <input class="form-control" id="feed-fb-url" readonly onclick="this.select()" style="font-size:11px;font-family:monospace">
-              <button type="button" class="btn btn-outline btn-sm" onclick="copyFeed('feed-fb-url')" id="btn-copy-fb">Копировать</button>
-            </div>
+            <div style="font-size:12px;font-weight:600;color:var(--navy);margin-bottom:8px" id="lbl-feed-title">Ссылка на фид каталога</div>
             <div style="display:flex;gap:6px;align-items:center">
               <span style="font-size:12px;width:90px;flex-shrink:0">WhatsApp:</span>
               <input class="form-control" id="feed-wa-url" readonly onclick="this.select()" style="font-size:11px;font-family:monospace">
               <button type="button" class="btn btn-outline btn-sm" onclick="copyFeed('feed-wa-url')" id="btn-copy-wa">Копировать</button>
             </div>
-            <details style="margin-top:10px">
-              <summary style="cursor:pointer;font-size:12px;color:var(--navy);font-weight:600" id="lbl-feed-how">Как добавить фид в Facebook (Meta Commerce Manager)</summary>
-              <ol style="font-size:12px;color:var(--text-muted);line-height:1.7;margin:8px 0;padding-left:18px">
-                <li id="feed-step-1">Откройте business.facebook.com/commerce и создайте каталог типа «Properties / Home Listings» (для недвижимости).</li>
-                <li id="feed-step-2">В каталоге: Data sources → Add items → Data feed → Use a URL (Scheduled feed).</li>
-                <li id="feed-step-3">Нажмите «Копировать» у Facebook-ссылки выше и вставьте её в поле URL фида.</li>
-                <li id="feed-step-4">Задайте расписание (например, ежедневно), валюту и часовой пояс → Upload.</li>
-                <li id="feed-step-5">Проверьте загрузку во вкладке Diagnostics. Обновления из CRM подтянутся по расписанию.</li>
-                <li id="feed-step-6">В каталог попадают только объекты со статусом «Активен», отмеченным каналом «Facebook Marketplace» и хотя бы одним фото.</li>
-              </ol>
-              <div style="font-size:12px;color:var(--text-muted);line-height:1.6" id="feed-wa-note">Для каталога WhatsApp — тот же путь, но тип каталога «Products» и WhatsApp-ссылка выше.</div>
-            </details>
           </div>
         </div>
       </div><!-- /form-grid publish -->
@@ -1840,7 +1820,7 @@ const ADMIN_TRANSLATIONS = {
     ls_eventrem_desc: 'За столько дней до даты будущего события (из 1С) ответственному ставится напоминание «Скоро событие».',
     sec_marketing: 'Маркетинг', lbl_mk_active: 'Объект активен (работают все выгрузки)',
     lbl_mk_site: 'Сайт beitfamily.co.il', lbl_mk_fb: 'Facebook Marketplace', lbl_mk_wa: 'Каталог WhatsApp',
-    lbl_feed_title: 'Ссылки на фиды для каталогов', lbl_feed_how: 'Как добавить фид в Facebook (Meta Commerce Manager)',
+    lbl_feed_title: 'Ссылка на фид каталога', lbl_feed_how: 'Как добавить фид в Facebook (Meta Commerce Manager)',
     btn_copy: 'Копировать', feed_copied: 'Ссылка скопирована',
     mk_hint: 'Если снять — объект не публикуется ни в одном канале, даже если каналы отмечены.',
     mk_site_api: '(API — позже)',
@@ -2121,7 +2101,7 @@ const ADMIN_TRANSLATIONS = {
     ls_eventrem_desc: 'This many days before a future event (from 1C), the owner gets a “Event soon” reminder.',
     sec_marketing: 'Marketing', lbl_mk_active: 'Listing active (all exports run)',
     lbl_mk_site: 'beitfamily.co.il website', lbl_mk_fb: 'Facebook Marketplace', lbl_mk_wa: 'WhatsApp catalog',
-    lbl_feed_title: 'Catalog feed URLs', lbl_feed_how: 'How to add the feed to Facebook (Meta Commerce Manager)',
+    lbl_feed_title: 'Catalog feed URL', lbl_feed_how: 'How to add the feed to Facebook (Meta Commerce Manager)',
     btn_copy: 'Copy', feed_copied: 'Link copied',
     mk_hint: 'If unchecked — the listing is not published in any channel, even if channels are ticked.',
     mk_site_api: '(API — later)',
@@ -2402,7 +2382,7 @@ const ADMIN_TRANSLATIONS = {
     ls_eventrem_desc: 'מספר ימים זה לפני אירוע עתידי (מ-1C) — האחראי מקבל תזכורת «אירוע בקרוב».',
     sec_marketing: 'שיווק', lbl_mk_active: 'הנכס פעיל (כל הייצואים פועלים)',
     lbl_mk_site: 'אתר beitfamily.co.il', lbl_mk_fb: 'Facebook Marketplace', lbl_mk_wa: 'קטלוג WhatsApp',
-    lbl_feed_title: 'קישורי פיד לקטלוגים', lbl_feed_how: 'איך להוסיף פיד לפייסבוק (Meta Commerce Manager)',
+    lbl_feed_title: 'קישור פיד לקטלוג', lbl_feed_how: 'איך להוסיף פיד לפייסבוק (Meta Commerce Manager)',
     btn_copy: 'העתק', feed_copied: 'הקישור הועתק',
     mk_hint: 'אם מוסר — הנכס לא מתפרסם באף ערוץ, גם אם הערוצים מסומנים.',
     mk_site_api: '(API — בהמשך)',
@@ -2741,11 +2721,8 @@ function applyAdminLang() {
   _at('sec-marketing',  'sec_marketing');
   _at('lbl-mk-active',  'lbl_mk_active');
   _at('lbl-mk-site',    'lbl_mk_site');
-  _at('lbl-mk-fb',      'lbl_mk_fb');
   _at('lbl-mk-wa',      'lbl_mk_wa');
   _at('lbl-feed-title', 'lbl_feed_title');
-  _at('lbl-feed-how',   'lbl_feed_how');
-  _at('btn-copy-fb',    'btn_copy');
   _at('btn-copy-wa',    'btn_copy');
   _at('lbl-mk-hint',    'mk_hint');
   _at('ptab-basic',   'ptab_basic');
@@ -2774,8 +2751,6 @@ function applyAdminLang() {
   _at('lbl-publish-btn',    'lbl_publish_btn');
   _at('lbl-site-link',      'lbl_site_link');
   _at('publish-need-save',  'publish_need_save');
-  _at('feed-wa-note',   'feed_wa_note');
-  for (let i = 1; i <= 6; i++) _at('feed-step-' + i, 'feed_step_' + i);
   _atp('p-owner-input', at('owner_search_ph'));
   _atp('y-owner-input', at('owner_search_ph'));
   _at('lbl-p-title',   'lbl_title_prop');
@@ -3937,9 +3912,7 @@ function ownerSet(prefix, id, label) {
 
 function _setFeedUrls() {
   const o = location.origin;
-  const f = document.getElementById('feed-fb-url');
   const w = document.getElementById('feed-wa-url');
-  if (f) f.value = o + '/feed/facebook-homelistings.csv';
   if (w) w.value = o + '/feed/whatsapp-catalog.csv';
 }
 function copyFeed(id) {
@@ -4036,7 +4009,6 @@ function openPropertyModal(id = null) {
     ownerSet('p-owner', p.owner_id || '', p.owner_name ? (p.owner_name + (p.owner_phone ? ' · ' + p.owner_phone : '')) : '');
     document.getElementById('mk-active').checked   = p.marketing_active !== false;
     document.getElementById('mk-site').checked     = p.publish_site     !== false;
-    document.getElementById('mk-facebook').checked = p.publish_facebook !== false;
     document.getElementById('mk-whatsapp').checked = p.publish_whatsapp !== false;
 
     setCb('elevator',  p.has_elevator);
@@ -4067,7 +4039,7 @@ function openPropertyModal(id = null) {
     setVal('p-condition', '');
     setVal('p-furniture', '');
     setVal('p-agent-id', '');
-    ['mk-active','mk-site','mk-facebook','mk-whatsapp'].forEach(id => { document.getElementById(id).checked = true; });
+    ['mk-active','mk-site','mk-whatsapp'].forEach(id => { document.getElementById(id).checked = true; });
   }
   propTab('basic');
   openModal('modal-property');
@@ -4140,7 +4112,7 @@ async function saveProperty() {
     owner_id:      getVal('p-owner-id') || null,
     marketing_active: document.getElementById('mk-active').checked,
     publish_site:     document.getElementById('mk-site').checked,
-    publish_facebook: document.getElementById('mk-facebook').checked,
+    publish_facebook: false,
     publish_whatsapp: document.getElementById('mk-whatsapp').checked,
   };
 
