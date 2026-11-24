@@ -1628,25 +1628,36 @@ function openClientModal(id = null) {
   _setText('lbl-client-interests', t('client_interests'));
   _setText('lbl-client-objects', t('client_objects'));
   const histGroup = document.getElementById('client-history-group');
+  if (editing && _editingClientId) {
+    if (histGroup) { histGroup.style.display = ''; _loadClientHistory(_editingClientId); }
+  } else if (histGroup) {
+    histGroup.style.display = 'none';
+  }
+  _clientObjLoaded = false; _clientIntLoaded = false;
+  updateClientRoleBlocks();
+}
+
+// Блоки «Объекты клиента» / «Интересы» зависят от ролей и обновляются сразу
+// при переключении ролей, без сохранения. Данные грузим только при первом показе.
+let _clientObjLoaded = false, _clientIntLoaded = false;
+function updateClientRoleBlocks() {
   const intGroup = document.getElementById('client-interests-group');
   const objGroup = document.getElementById('client-objects-group');
-  if (editing && _editingClientId) {
-    // Продавец/арендодатель → его объекты; покупатель/арендатор → интересы.
-    const showObjects   = _clientRoles.has('seller') || _clientRoles.has('landlord');
-    const showInterests = _clientRoles.has('buyer')  || _clientRoles.has('renter') || !showObjects;
-    if (histGroup) { histGroup.style.display = ''; _loadClientHistory(_editingClientId); }
-    if (objGroup) {
-      objGroup.style.display = showObjects ? '' : 'none';
-      if (showObjects) _loadClientObjects(_editingClientId);
-    }
-    if (intGroup) {
-      intGroup.style.display = showInterests ? '' : 'none';
-      if (showInterests) { _initCintCombo(); _loadClientInterests(_editingClientId); }
-    }
-  } else {
-    if (histGroup) histGroup.style.display = 'none';
-    if (intGroup)  intGroup.style.display = 'none';
-    if (objGroup)  objGroup.style.display = 'none';
+  const editing = !!_editingClientId;
+  if (!editing) {
+    if (intGroup) intGroup.style.display = 'none';
+    if (objGroup) objGroup.style.display = 'none';
+    return;
+  }
+  const showObjects   = _clientRoles.has('seller') || _clientRoles.has('landlord');
+  const showInterests = _clientRoles.has('buyer')  || _clientRoles.has('renter') || !showObjects;
+  if (objGroup) {
+    objGroup.style.display = showObjects ? '' : 'none';
+    if (showObjects && !_clientObjLoaded) { _clientObjLoaded = true; _loadClientObjects(_editingClientId); }
+  }
+  if (intGroup) {
+    intGroup.style.display = showInterests ? '' : 'none';
+    if (showInterests && !_clientIntLoaded) { _clientIntLoaded = true; _initCintCombo(); _loadClientInterests(_editingClientId); }
   }
 }
 
@@ -1852,6 +1863,7 @@ function setClientType(type, el) {
   if (_clientRoles.has(type)) _clientRoles.delete(type);   // переключатель: вкл/выкл
   else _clientRoles.add(type);
   _applyClientTypeButtons();
+  updateClientRoleBlocks();   // блоки объектов/интересов меняются сразу
 }
 
 function _clientBody() {
