@@ -241,8 +241,11 @@ def run_import():
             if existing:
                 # Update
                 for k, v in fields.items():
-                    if k not in ("guid_1c", "agent_id"):
-                        setattr(existing, k, v)
+                    if k in ("guid_1c", "agent_id"):
+                        continue
+                    if k == "owner_id" and v is None:
+                        continue   # не затираем ранее проставленного владельца
+                    setattr(existing, k, v)
                 updated += 1
                 print(f"  ↻ Обновлён: {fields['title']}")
             else:

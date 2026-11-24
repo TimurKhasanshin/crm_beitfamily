@@ -723,9 +723,10 @@ select.form-control { cursor: pointer; }
       <div style="padding:12px 20px;border-bottom:1px solid var(--gray-border)">
         <div class="filters" id="clients-filters">
           <button class="chip active" onclick="setClientAdmFilter('',this)">Все</button>
-          <button class="chip" onclick="setClientAdmFilter('buyer',this)">Покупатели</button>
-          <button class="chip" onclick="setClientAdmFilter('renter',this)">Арендаторы</button>
-          <button class="chip" onclick="setClientAdmFilter('seller',this)">Продавцы</button>
+          <button class="chip" id="cf-buyer" onclick="setClientAdmFilter('buyer',this)">Покупатели</button>
+          <button class="chip" id="cf-renter" onclick="setClientAdmFilter('renter',this)">Арендаторы</button>
+          <button class="chip" id="cf-seller" onclick="setClientAdmFilter('seller',this)">Продавцы</button>
+          <button class="chip" id="cf-landlord" onclick="setClientAdmFilter('landlord',this)">Арендодатели</button>
         </div>
       </div>
       <table>
@@ -952,12 +953,13 @@ select.form-control { cursor: pointer; }
           <input class="form-control" id="cadm-phones" type="text" placeholder="+972 ..., +972 ...">
         </div>
         <div class="form-group">
-          <label>Тип *</label>
-          <select class="form-control" id="cadm-type">
-            <option value="buyer">Покупатель</option>
-            <option value="renter">Арендатор</option>
-            <option value="seller">Продавец</option>
-          </select>
+          <label id="lbl-cadm-roles">Роли (можно несколько) *</label>
+          <div id="cadm-roles" style="display:flex;flex-wrap:wrap;gap:6px 14px">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" class="cadm-role" value="buyer" style="width:15px;height:15px"> <span data-role-lbl="buyer">Покупатель</span></label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" class="cadm-role" value="seller" style="width:15px;height:15px"> <span data-role-lbl="seller">Продавец</span></label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" class="cadm-role" value="renter" style="width:15px;height:15px"> <span data-role-lbl="renter">Арендатор</span></label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" class="cadm-role" value="landlord" style="width:15px;height:15px"> <span data-role-lbl="landlord">Арендодатель</span></label>
+          </div>
         </div>
         <div class="form-group">
           <label>Ответственный агент</label>
@@ -1661,7 +1663,9 @@ const ADMIN_TRANSLATIONS = {
     nav_leases:     'Договоры',
     nav_leads:      'Лиды',
     nav_clients:    'Клиенты',
-    ctype_buyer:    'Покупатель', ctype_renter: 'Арендатор', ctype_seller: 'Продавец',
+    ctype_buyer:    'Покупатель', ctype_renter: 'Арендатор', ctype_seller: 'Продавец', ctype_landlord: 'Арендодатель',
+    lbl_cadm_roles: 'Роли (можно несколько) *', err_client_role: 'Выберите хотя бы одну роль',
+    cf_buyer: 'Покупатели', cf_renter: 'Арендаторы', cf_seller: 'Продавцы', cf_landlord: 'Арендодатели',
     opt_admin:      'Администратор', empty_clients: 'Клиентов нет',
     client_new:     'Новый клиент', client_saved: 'Клиент сохранён', client_deleted: 'Клиент удалён',
     client_del_confirm: 'Удалить клиента?', err_client_name: 'Укажите имя',
@@ -1946,7 +1950,9 @@ const ADMIN_TRANSLATIONS = {
     nav_leases:     'Leases',
     nav_leads:      'Leads',
     nav_clients:    'Clients',
-    ctype_buyer:    'Buyer', ctype_renter: 'Renter', ctype_seller: 'Seller',
+    ctype_buyer:    'Buyer', ctype_renter: 'Tenant', ctype_seller: 'Seller', ctype_landlord: 'Landlord',
+    lbl_cadm_roles: 'Roles (one or more) *', err_client_role: 'Select at least one role',
+    cf_buyer: 'Buyers', cf_renter: 'Tenants', cf_seller: 'Sellers', cf_landlord: 'Landlords',
     opt_admin:      'Administrator', empty_clients: 'No clients',
     client_new:     'New client', client_saved: 'Client saved', client_deleted: 'Client deleted',
     client_del_confirm: 'Delete client?', err_client_name: 'Enter a name',
@@ -2228,7 +2234,9 @@ const ADMIN_TRANSLATIONS = {
     nav_leases:     'חוזים',
     nav_leads:      'לידים',
     nav_clients:    'לקוחות',
-    ctype_buyer:    'קונה', ctype_renter: 'שוכר', ctype_seller: 'מוכר',
+    ctype_buyer:    'קונה', ctype_renter: 'שוכר', ctype_seller: 'מוכר', ctype_landlord: 'משכיר',
+    lbl_cadm_roles: 'תפקידים (אפשר כמה) *', err_client_role: 'בחרו לפחות תפקיד אחד',
+    cf_buyer: 'קונים', cf_renter: 'שוכרים', cf_seller: 'מוכרים', cf_landlord: 'משכירים',
     opt_admin:      'מנהל', empty_clients: 'אין לקוחות',
     client_new:     'לקוח חדש', client_saved: 'הלקוח נשמר', client_deleted: 'הלקוח נמחק',
     client_del_confirm: 'למחוק את הלקוח?', err_client_name: 'הזן שם',
@@ -2736,6 +2744,9 @@ function applyAdminLang() {
   _at('lbl-site-pub-hint',  'site_pub_hint');
   _at('lbl-site-amen',       'site_amen');
   _at('lbl-site-amen-hint',  'site_amen_hint');
+  _at('lbl-cadm-roles', 'lbl_cadm_roles');
+  _at('cf-buyer', 'cf_buyer'); _at('cf-renter', 'cf_renter'); _at('cf-seller', 'cf_seller'); _at('cf-landlord', 'cf_landlord');
+  document.querySelectorAll('[data-role-lbl]').forEach(el => { el.textContent = at('ctype_' + el.dataset.roleLbl); });
   _at('lbl-site-prices',     'site_prices');
   _at('lbl-site-prices-hint','site_prices_hint');
   _at('lbl-site-name-ru',   'site_name_ru');
@@ -3082,11 +3093,22 @@ document.querySelectorAll('.overlay').forEach(o => {
 // ── CLIENTS (admin) ───────────────────────────────────────────────────────────
 let clientsAdm = [];
 let clientAdmTypeFilter = '';
-const _cadmType = { buyer: 'Покупатель', renter: 'Арендатор', seller: 'Продавец' };
+const _cadmType = { buyer: 'Покупатель', renter: 'Арендатор', seller: 'Продавец', landlord: 'Арендодатель' };
 function cadmTypeLabel(t) { return at('ctype_' + t) || _cadmType[t] || t; }
 function cadmTypeBadge(t) {
-  const cls = { buyer: 'badge-rent', renter: 'badge-sale', seller: 'badge-active' }[t] || 'badge-off';
+  const cls = { buyer: 'badge-rent', renter: 'badge-sale', seller: 'badge-active', landlord: 'badge-sold' }[t] || 'badge-off';
   return `<span class="badge ${cls}">${esc(cadmTypeLabel(t))}</span>`;
+}
+function cadmRolesBadges(c) {
+  const roles = (c.roles || c.client_type || '').split(',').map(s => s.trim()).filter(Boolean);
+  return roles.length ? roles.map(cadmTypeBadge).join(' ') : '—';
+}
+function cadmSetRoles(csv) {
+  const set = new Set((csv || '').split(',').map(s => s.trim()).filter(Boolean));
+  document.querySelectorAll('.cadm-role').forEach(cb => { cb.checked = set.has(cb.value); });
+}
+function cadmGetRoles() {
+  return [...document.querySelectorAll('.cadm-role:checked')].map(cb => cb.value);
 }
 
 async function loadClientsAdm() {
@@ -3126,7 +3148,7 @@ function renderClientsAdm(list) {
       <td><strong>${esc(c.name)}</strong></td>
       <td>${esc(c.phone || '—')}</td>
       <td>${esc(c.email || '—')}</td>
-      <td>${cadmTypeBadge(c.client_type)}</td>
+      <td>${cadmRolesBadges(c)}</td>
       <td>${esc(c.agent_name || '—')}</td>
       <td class="actions"><button class="btn btn-outline btn-sm" onclick="event.stopPropagation();openClientAdm('${c.id}')">${at('btn_edit')}</button></td>
     </tr>`).join('');
@@ -3145,7 +3167,7 @@ function openClientAdm(id) {
   if (!id) {
     document.getElementById('cadm-title').textContent = at('client_new') || 'Новый клиент';
     ['cadm-id','cadm-name','cadm-phone','cadm-phones','cadm-email','cadm-budget','cadm-rooms','cadm-city','cadm-birth','cadm-notes'].forEach(x => V(x, ''));
-    V('cadm-type', 'buyer'); V('cadm-agent', '');
+    cadmSetRoles('buyer'); V('cadm-agent', '');
     del.style.display = 'none';
     openModal('modal-client-adm');
     return;
@@ -3154,7 +3176,7 @@ function openClientAdm(id) {
   if (!c) return;
   document.getElementById('cadm-title').textContent = esc(c.name);
   V('cadm-id', c.id); V('cadm-name', c.name); V('cadm-phone', c.phone || ''); V('cadm-phones', c.phones_extra || ''); V('cadm-email', c.email || '');
-  V('cadm-type', c.client_type || 'buyer'); V('cadm-agent', c.agent_id || '');
+  cadmSetRoles(c.roles || c.client_type || 'buyer'); V('cadm-agent', c.agent_id || '');
   V('cadm-budget', c.budget_max || ''); V('cadm-rooms', c.rooms_needed || '');
   V('cadm-city', c.city_preference || ''); V('cadm-birth', c.birth_date || ''); V('cadm-notes', c.notes || '');
   del.style.display = '';
@@ -3165,8 +3187,10 @@ async function saveClientAdm() {
   const g = el => (document.getElementById(el).value || '').trim();
   const name = g('cadm-name');
   if (!name) { toast(at('err_client_name') || 'Укажите имя', true); return; }
+  const roles = cadmGetRoles();
+  if (!roles.length) { toast(at('err_client_role') || 'Выберите хотя бы одну роль', true); return; }
   const body = {
-    name, client_type: document.getElementById('cadm-type').value,
+    name, roles: roles.join(','), client_type: roles[0],
     phone: g('cadm-phone') || null, phones_extra: g('cadm-phones') || null, email: g('cadm-email') || null,
     agent_id: document.getElementById('cadm-agent').value || null,
     budget_max: g('cadm-budget') ? +g('cadm-budget') : null,

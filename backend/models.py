@@ -196,7 +196,10 @@ class Client(Base):
     email: Mapped[str] = mapped_column(String, nullable=True)
     guid_1c: Mapped[str] = mapped_column(String, nullable=True, unique=True, index=True)  # Ref_Key из 1С (дедуп импорта)
 
-    client_type: Mapped[str] = mapped_column(String, nullable=False)  # buyer | renter | seller
+    client_type: Mapped[str] = mapped_column(String, nullable=False)  # основная роль (для совместимости)
+    roles: Mapped[str] = mapped_column(String, nullable=True)
+    # все роли клиента через запятую: buyer, seller, renter (арендатор), landlord (арендодатель).
+    # Клиент может совмещать несколько (напр. «seller,renter»). Пусто → = client_type.
     budget_max: Mapped[float] = mapped_column(Float, nullable=True)
     rooms_needed: Mapped[int] = mapped_column(Integer, nullable=True)
     city_preference: Mapped[str] = mapped_column(String, nullable=True)

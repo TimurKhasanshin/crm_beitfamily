@@ -266,7 +266,8 @@ class ClientCreate(BaseModel):
     phone: Optional[str] = None
     phones_extra: Optional[str] = None
     email: Optional[str] = None
-    client_type: str                 # buyer | renter | seller
+    client_type: str                 # основная роль
+    roles: Optional[str] = None       # все роли через запятую
     budget_max: Optional[float] = None
     rooms_needed: Optional[int] = None
     city_preference: Optional[str] = None
@@ -279,7 +280,8 @@ class ClientUpdate(BaseModel):
     phone: Optional[str] = None
     phones_extra: Optional[str] = None
     email: Optional[str] = None
-    client_type: Optional[str] = None       # buyer | renter | seller
+    client_type: Optional[str] = None       # основная роль
+    roles: Optional[str] = None
     budget_max: Optional[float] = None
     rooms_needed: Optional[int] = None
     city_preference: Optional[str] = None

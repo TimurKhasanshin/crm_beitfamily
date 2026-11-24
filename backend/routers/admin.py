@@ -38,6 +38,8 @@ def _prop_out(prop: Property) -> PropertyOut:
 def _client_out(c: Client, agent_names: dict) -> ClientOut:
     out = ClientOut.model_validate(c)
     out.agent_name = agent_names.get(c.agent_id)
+    if not out.roles:                 # старые клиенты без ролей → берём основную
+        out.roles = c.client_type
     return out
 
 router = APIRouter(tags=["admin"])
@@ -468,7 +470,10 @@ def list_clients_admin(
 ):
     query = db.query(Client)
     if client_type:
-        query = query.filter(Client.client_type == client_type)
+        query = query.filter(or_(
+            Client.client_type == client_type,
+            Client.roles.like(f"%{client_type}%"),
+        ))
     clients = query.order_by(Client.created_at.desc()).all()
     if q:
         ql = q.casefold()

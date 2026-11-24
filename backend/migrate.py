@@ -15,6 +15,7 @@ import models  # noqa: F401  — регистрирует все таблицы 
 # Таблица → {колонка: SQL-тип}
 MIGRATIONS = {
     "clients": {
+        "roles": "VARCHAR",
         "birth_date": "VARCHAR",
         "guid_1c": "VARCHAR",
         "phones_extra": "VARCHAR",
