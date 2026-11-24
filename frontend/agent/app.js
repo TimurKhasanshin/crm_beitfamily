@@ -2639,6 +2639,21 @@ function onLangChange() {
 
 window._onLangChange = null;
 /* ── INIT ────────────────────────────────────────────────────────────────── */
+// Отключаем автоподстановку браузера (контакты/адреса) на текстовых полях.
+// Chrome игнорирует autocomplete="off" для «контактных» полей, поэтому ставим
+// new-password — его он уважает и не показывает подсказки контактов/адресов.
+function killBrowserAutofill() {
+  const skip = new Set(['password','checkbox','radio','date','file','hidden','range','color','number','submit','button','datetime-local','time']);
+  document.querySelectorAll('input, textarea').forEach(el => {
+    const ty = (el.getAttribute('type') || 'text').toLowerCase();
+    if (skip.has(ty)) return;
+    el.setAttribute('autocomplete', 'new-password');
+    el.setAttribute('autocorrect', 'off');
+    el.setAttribute('autocapitalize', 'off');
+    el.setAttribute('spellcheck', 'false');
+  });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   // Topbar date
   const d = new Date();
@@ -2658,6 +2673,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   applyLang();
+  killBrowserAutofill();
 
   // Ссылка восстановления пароля из письма: /app/agent/?reset=<token>
   const resetToken = new URLSearchParams(window.location.search).get('reset');

@@ -4360,6 +4360,19 @@ function applyLoginScreenLang() {
 }
 
 // ── INIT ─────────────────────────────────────────────────────────────────────
+// Отключаем автоподстановку браузера (контакты/адреса) на текстовых полях:
+// Chrome игнорирует autocomplete="off" для таких полей, new-password он уважает.
+(function killBrowserAutofill() {
+  const skip = new Set(['password','checkbox','radio','date','file','hidden','range','color','number','submit','button','datetime-local','time']);
+  document.querySelectorAll('input, textarea').forEach(el => {
+    const ty = (el.getAttribute('type') || 'text').toLowerCase();
+    if (skip.has(ty)) return;
+    el.setAttribute('autocomplete', 'new-password');
+    el.setAttribute('autocorrect', 'off');
+    el.setAttribute('autocapitalize', 'off');
+    el.setAttribute('spellcheck', 'false');
+  });
+})();
 applyAdminLang();
 if (TOKEN) {
   showAdminApp();
