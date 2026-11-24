@@ -53,14 +53,18 @@ def list_properties(
     # Sorting
     sort_by:  str = Query("created_at", description="created_at | price | price_asc | rooms | area_sqm | floor"),
     # Pagination
+    owner_id: Optional[str] = Query(None, description="Объекты конкретного владельца (клиента)"),
     limit:  int = Query(500, ge=1, le=2000),
     offset: int = Query(0,   ge=0),
     db: Session = Depends(get_db),
     agent: Agent = Depends(get_current_agent),
 ):
-    # Видимость объектов: общий фонд (настройка) или только свои
+    # Видимость объектов: общий фонд (настройка) или только свои.
+    # Если запрошены объекты конкретного владельца — показываем их все (портфель клиента).
     query = db.query(Property)
-    if not get_settings(db).shared_properties and agent.role not in ("admin", "manager"):
+    if owner_id:
+        query = query.filter(Property.owner_id == owner_id)
+    elif not get_settings(db).shared_properties and agent.role not in ("admin", "manager"):
         query = query.filter(Property.agent_id == agent.id)
 
     # ── Exact / enum filters ──────────────────────────────────────────────────

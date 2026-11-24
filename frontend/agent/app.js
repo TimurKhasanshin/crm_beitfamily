@@ -1626,15 +1626,52 @@ function openClientModal(id = null) {
   App._editingClientId = _editingClientId;
   _setText('lbl-client-history', t('client_history'));
   _setText('lbl-client-interests', t('client_interests'));
+  _setText('lbl-client-objects', t('client_objects'));
   const histGroup = document.getElementById('client-history-group');
   const intGroup = document.getElementById('client-interests-group');
+  const objGroup = document.getElementById('client-objects-group');
   if (editing && _editingClientId) {
+    // Продавец/арендодатель → его объекты; покупатель/арендатор → интересы.
+    const showObjects   = _clientRoles.has('seller') || _clientRoles.has('landlord');
+    const showInterests = _clientRoles.has('buyer')  || _clientRoles.has('renter') || !showObjects;
     if (histGroup) { histGroup.style.display = ''; _loadClientHistory(_editingClientId); }
-    if (intGroup)  { intGroup.style.display = '';  _initCintCombo(); _loadClientInterests(_editingClientId); }
+    if (objGroup) {
+      objGroup.style.display = showObjects ? '' : 'none';
+      if (showObjects) _loadClientObjects(_editingClientId);
+    }
+    if (intGroup) {
+      intGroup.style.display = showInterests ? '' : 'none';
+      if (showInterests) { _initCintCombo(); _loadClientInterests(_editingClientId); }
+    }
   } else {
     if (histGroup) histGroup.style.display = 'none';
     if (intGroup)  intGroup.style.display = 'none';
+    if (objGroup)  objGroup.style.display = 'none';
   }
+}
+
+async function _loadClientObjects(clientId) {
+  const box = document.getElementById('client-objects-list');
+  if (!box) return;
+  box.innerHTML = `<div style="color:var(--muted);font-size:12px">${t('loading') || '…'}</div>`;
+  try {
+    const list = await apiFetch('/properties/?owner_id=' + clientId);
+    if (!list.length) { box.innerHTML = `<div style="color:var(--muted);font-size:12px">${t('client_objects_empty')}</div>`; return; }
+    box.innerHTML = list.map(p => {
+      const addr = (p['address_' + state.addrLang] || p.address || '—')
+        + (p.city ? ', ' + (p['city_' + state.addrLang] || p.city) : '');
+      const sub = [p.rooms ? p.rooms + ' ' + t('rooms') : null, p.price ? '₪' + fmtPrice(p.price) : null,
+        p.deal_type === 'rent' ? t('badge_rent') : t('badge_sale')].filter(Boolean).join(' · ');
+      return `<div style="display:flex;gap:8px;align-items:center;background:var(--gray-bg);border-radius:8px;padding:7px 9px;cursor:pointer"
+                   onclick="App.openProperty('${p.id}')">
+        <i class="ti ti-building" style="color:var(--navy)"></i>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:13px;color:var(--navy);font-weight:500">${esc(addr)}</div>
+          <div style="font-size:12px;color:var(--muted)">${esc(sub)}</div>
+        </div>
+      </div>`;
+    }).join('');
+  } catch(e) { box.innerHTML = `<div style="color:var(--muted);font-size:12px">${esc(e.message)}</div>`; }
 }
 
 async function _loadClientHistory(clientId) {

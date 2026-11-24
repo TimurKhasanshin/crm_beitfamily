@@ -315,6 +315,10 @@ select.form-control { cursor: pointer; }
 .prop-tab.active { color: var(--navy); border-bottom-color: var(--gold, #c9a227); }
 .prop-tab-panel[hidden] { display: none; }
 
+.addr-lang-btn { border: 1px solid var(--gray-border); background: #fff; color: var(--text-muted);
+  border-radius: 5px; padding: 2px 7px; font-size: 11px; cursor: pointer; font-family: inherit; }
+.addr-lang-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
 /* ── Фотоменеджер объекта ──────────────────────────────────────────────── */
 .photo-card { position: relative; width: 120px; height: 90px; border-radius: 8px;
   overflow: hidden; border: 2px solid var(--gray-border); background: #f4f4f4; }
@@ -589,7 +593,13 @@ select.form-control { cursor: pointer; }
       <div class="card-header">
         <span class="card-title">Объекты <span id="props-count" style="color:var(--text-muted);font-weight:400"></span></span>
         <div class="card-tools">
-          <input class="search-input" id="props-search" placeholder="Адрес, город, р-н..." placeholder="Адрес, город, р-н..." oninput="filterProps()">
+          <span style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--text-muted)">
+            <span id="lbl-addr-lang">Адрес:</span>
+            <button type="button" class="addr-lang-btn" data-al="ru" onclick="setAddrLang('ru')">РУ</button>
+            <button type="button" class="addr-lang-btn" data-al="he" onclick="setAddrLang('he')">עב</button>
+            <button type="button" class="addr-lang-btn" data-al="en" onclick="setAddrLang('en')">EN</button>
+          </span>
+          <input class="search-input" id="props-search" placeholder="Адрес, город, р-н..." oninput="filterProps()">
           <button class="btn btn-outline" id="btn-import-yad2" onclick="openYad2Modal()">🔗 Добавить по ссылке</button>
           <button class="btn btn-gold" id="btn-add-prop" onclick="openPropertyModal()">+ Добавить объект</button>
         </div>
@@ -1685,7 +1695,7 @@ const ADMIN_TRANSLATIONS = {
     lead_src_referral:  'Рекомендация',
     lead_src_other:     'Другое',
     col_l_addr:     'Адрес',
-    open_client: 'Открыть клиента', open_object: 'Открыть объект',
+    open_client: 'Открыть клиента', open_object: 'Открыть объект', addr_lang_lbl: 'Адрес:',
     col_l_tenant:   'Арендатор',
     col_l_landlord: 'Арендодатель',
     col_l_price:    'Аренда ₪',
@@ -1972,7 +1982,7 @@ const ADMIN_TRANSLATIONS = {
     lead_src_referral:  'Referral',
     lead_src_other:     'Other',
     col_l_addr:     'Address',
-    open_client: 'Open client', open_object: 'Open object',
+    open_client: 'Open client', open_object: 'Open object', addr_lang_lbl: 'Address:',
     col_l_tenant:   'Tenant',
     col_l_landlord: 'Landlord',
     col_l_price:    'Rent ₪',
@@ -2256,7 +2266,7 @@ const ADMIN_TRANSLATIONS = {
     lead_src_referral:  'המלצה',
     lead_src_other:     'אחר',
     col_l_addr:     'כתובת',
-    open_client: 'פתח לקוח', open_object: 'פתח נכס',
+    open_client: 'פתח לקוח', open_object: 'פתח נכס', addr_lang_lbl: 'כתובת:',
     col_l_tenant:   'שוכר',
     col_l_landlord: 'משכיר',
     col_l_price:    'שכירות ₪',
@@ -2426,6 +2436,22 @@ function setAdminLangCookie(lang) {
   document.cookie = 'bf_admin_lang=' + lang + ';path=/;max-age=31536000';
 }
 let adminLang = getAdminLangCookie();
+
+// Язык отображения адреса в списке объектов (отдельно от языка интерфейса)
+let adminAddrLang = localStorage.getItem('bf_admin_addr_lang') || adminLang || 'ru';
+function getAddrAdmin(p, field) {
+  if (adminAddrLang === 'en') return p[field] || '';
+  return p[field + '_' + adminAddrLang] || p[field] || '';
+}
+function _markAddrLangBtns() {
+  document.querySelectorAll('.addr-lang-btn').forEach(b => b.classList.toggle('active', b.dataset.al === adminAddrLang));
+}
+function setAddrLang(l) {
+  adminAddrLang = l;
+  localStorage.setItem('bf_admin_addr_lang', l);
+  _markAddrLangBtns();
+  if (typeof properties !== 'undefined' && properties) renderProperties(applyPropFilters(properties));
+}
 
 function at(key) {
   return (ADMIN_TRANSLATIONS[adminLang] || ADMIN_TRANSLATIONS.ru)[key] ?? key;
@@ -2732,6 +2758,7 @@ function applyAdminLang() {
   _at('lbl-site-amen',       'site_amen');
   _at('lbl-site-amen-hint',  'site_amen_hint');
   _at('lbl-cadm-roles', 'lbl_cadm_roles');
+  _at('lbl-addr-lang', 'addr_lang_lbl');
   _at('cf-buyer', 'cf_buyer'); _at('cf-renter', 'cf_renter'); _at('cf-seller', 'cf_seller'); _at('cf-landlord', 'cf_landlord');
   document.querySelectorAll('[data-role-lbl]').forEach(el => { el.textContent = at('ctype_' + el.dataset.roleLbl); });
   _at('lbl-site-prices',     'site_prices');
@@ -3848,9 +3875,8 @@ function setStatusFilter(val, el) {
 function filterProps() {
   const q = document.getElementById('props-search').value.toLowerCase();
   const filtered = applyPropFilters(properties).filter(p =>
-    (p.address || '').toLowerCase().includes(q) ||
-    (p.city    || '').toLowerCase().includes(q) ||
-    (p.neighborhood || '').toLowerCase().includes(q)
+    [p.address, p.address_ru, p.address_he, p.city, p.city_ru, p.city_he, p.neighborhood]
+      .some(v => (v || '').toLowerCase().includes(q))
   );
   renderProperties(filtered);
 }
@@ -3870,8 +3896,8 @@ function renderProperties(list) {
       : `<div class="photo-thumb-sm">▣</div>`;
     return `
     <tr>
-      <td><div style="display:flex;align-items:center;gap:10px">${thumb}<div><strong>${esc(p.address)}</strong>${p.neighborhood ? `<br><span style="font-size:11px;color:var(--text-muted)">${esc(p.neighborhood)}</span>` : ''}</div></div></td>
-      <td>${esc(p.city || '—')}</td>
+      <td><div style="display:flex;align-items:center;gap:10px">${thumb}<div><strong>${esc(getAddrAdmin(p,'address') || '—')}</strong>${p.neighborhood ? `<br><span style="font-size:11px;color:var(--text-muted)">${esc(p.neighborhood)}</span>` : ''}</div></div></td>
+      <td>${esc(getAddrAdmin(p,'city') || '—')}</td>
       <td>${agent ? esc(agent.name) : '—'}</td>
       <td><span class="badge ${p.deal_type === 'sale' ? 'badge-sale' : 'badge-rent'}">${p.deal_type === 'sale' ? at('opt_sale') : at('opt_rent')}</span></td>
       <td>₪${fmtPrice(p.price)}</td>
@@ -4360,6 +4386,7 @@ function applyLoginScreenLang() {
 }
 
 // ── INIT ─────────────────────────────────────────────────────────────────────
+_markAddrLangBtns();
 // Отключаем автоподстановку браузера (контакты/адреса) на текстовых полях:
 // Chrome игнорирует autocomplete="off" для таких полей, new-password он уважает.
 (function killBrowserAutofill() {
