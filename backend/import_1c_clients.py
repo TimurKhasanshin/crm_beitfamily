@@ -52,13 +52,16 @@ def _phones(rec: dict):
         blob = (rec.get("НомерТелефонаДляПоиска") or "").replace(" ", "")
         # израильские: +972XXXXXXXXX (972 + 8-9 цифр) или 0XXXXXXXXX
         found = _re.findall(r"(?:\+?972\d{8,9}|0\d{8,9})", blob)
+    # нормализация: убрать дефисы/пробелы и прочее форматирование, оставить + и цифры;
     # дедуп по цифрам, сохраняя порядок
     seen, res = set(), []
     for v in found:
         key = _re.sub(r"\D", "", v)
-        if key and key not in seen:
-            seen.add(key)
-            res.append(v.strip())
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        clean = ("+" if v.strip().startswith("+") else "") + key
+        res.append(clean)
     return res
 
 

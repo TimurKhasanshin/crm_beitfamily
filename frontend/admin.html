@@ -1694,6 +1694,7 @@ const ADMIN_TRANSLATIONS = {
     lead_src_referral:  'Рекомендация',
     lead_src_other:     'Другое',
     col_l_addr:     'Адрес',
+    open_client: 'Открыть клиента', open_object: 'Открыть объект',
     col_l_tenant:   'Арендатор',
     col_l_landlord: 'Арендодатель',
     col_l_price:    'Аренда ₪',
@@ -1978,6 +1979,7 @@ const ADMIN_TRANSLATIONS = {
     lead_src_referral:  'Referral',
     lead_src_other:     'Other',
     col_l_addr:     'Address',
+    open_client: 'Open client', open_object: 'Open object',
     col_l_tenant:   'Tenant',
     col_l_landlord: 'Landlord',
     col_l_price:    'Rent ₪',
@@ -2259,6 +2261,7 @@ const ADMIN_TRANSLATIONS = {
     lead_src_referral:  'המלצה',
     lead_src_other:     'אחר',
     col_l_addr:     'כתובת',
+    open_client: 'פתח לקוח', open_object: 'פתח נכס',
     col_l_tenant:   'שוכר',
     col_l_landlord: 'משכיר',
     col_l_price:    'שכירות ₪',
@@ -3727,16 +3730,19 @@ function renderLeases(list) {
     tb.innerHTML = `<tr><td colspan="7" class="empty">${at('empty_leases')}</td></tr>`;
     return;
   }
+  const openBtn = (fn, id, title) => id
+    ? ` <button class="btn btn-outline btn-sm" style="padding:0 7px;line-height:20px;font-size:13px" title="${title}" onclick="${fn}('${id}')">↗</button>`
+    : '';
   tb.innerHTML = list.map(l => {
     const price = l.rent_price ? '₪' + fmtPrice(l.rent_price) : '—';
     const muted = v => `<br><span style="font-size:11px;color:var(--text-muted)">${esc(v)}</span>`;
-    const tenant   = esc(l.tenant_name || '—')   + (l.tenant_phone ? muted(l.tenant_phone) : '');
-    const landlord = esc(l.landlord_name || '—') + (l.landlord_phone ? muted(l.landlord_phone) : '');
+    const tenant   = esc(l.tenant_name || '—')   + openBtn('openClientAdm', l.tenant_id, at('open_client'))   + (l.tenant_phone ? muted(l.tenant_phone) : '');
+    const landlord = esc(l.landlord_name || '—') + openBtn('openClientAdm', l.landlord_id, at('open_client')) + (l.landlord_phone ? muted(l.landlord_phone) : '');
     const contract = l.contract_url
       ? `<a href="${esc(l.contract_url)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">${at('lease_open')}</a>`
       : '—';
     return `<tr>
-      <td><strong>${esc(l.property_address || '—')}</strong></td>
+      <td><strong>${esc(l.property_address || '—')}</strong>${openBtn('openPropertyModal', l.property_id, at('open_object'))}</td>
       <td>${tenant}</td>
       <td>${landlord}</td>
       <td>${price}</td>
