@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Beit CRM · Агент</title>
 <!-- PWA -->
-<link rel="manifest" href="manifest.json?v=20">
+<link rel="manifest" href="manifest.json?v=21">
 <meta name="theme-color" content="#1A2E4A">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
-<link rel="stylesheet" href="app.css?v=20">
+<link rel="stylesheet" href="app.css?v=21">
 <style>
 .lang-btn.active { background: var(--navy-pale) !important; border-color: var(--navy) !important; color: var(--navy) !important; }
 [dir="rtl"] .sidebar { left: auto; right: 0; }
@@ -369,6 +369,16 @@
   <!-- ── CALENDAR ── -->
   <div class="page" id="page-calendar">
     <div class="page-body">
+
+      <div class="card" id="cal-search-card">
+        <div class="card-body" style="display:flex;gap:8px;align-items:center">
+          <i class="ti ti-search" style="color:var(--muted)"></i>
+          <input id="cal-client-search" type="search" placeholder="Поиск по клиенту" data-i18n-ph="cal_client_search"
+                 oninput="App.calClientSearch(this.value)"
+                 style="flex:1;border:none;outline:none;background:transparent;font-size:14px;color:inherit">
+          <button class="btn btn-outline btn-sm" id="cal-client-clear" style="display:none" onclick="App.calClientClear()">✕</button>
+        </div>
+      </div>
 
       <div class="card">
         <div class="card-head">
@@ -1386,8 +1396,8 @@
 <!-- TOAST -->
 <div class="toast" id="toast"><span id="toast-msg"></span></div>
 
-<script src="i18n.js?v=20"></script>
-<script src="app.js?v=20"></script>
+<script src="i18n.js?v=21"></script>
+<script src="app.js?v=21"></script>
 <script>
   // Регистрация service worker (нужно для установки PWA и сборки APK через PWABuilder)
   if ('serviceWorker' in navigator) {

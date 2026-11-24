@@ -5,13 +5,14 @@ const TRANSLATIONS = {
     nav_home:     'Главная',
     nav_objects:  'Объекты',
     nav_clients:  'Клиенты',
-    nav_calendar: 'Показы',
+    nav_calendar: 'Календарь',
     nav_profile:  'Профиль',
     // Topbar
     topbar_home:     'Главная',
     topbar_objects:  'Объекты',
     topbar_clients:  'Клиенты',
-    topbar_calendar: 'Показы',
+    topbar_calendar: 'Календарь',
+    cal_client_search: 'Поиск по клиенту', cal_client_events: 'События клиента', cal_client_clear: 'Сбросить',
     topbar_profile:  'Профиль',
     // Home
     hero_sub:       'Нагария',
@@ -373,12 +374,13 @@ const TRANSLATIONS = {
     nav_home:     'Home',
     nav_objects:  'Properties',
     nav_clients:  'Clients',
-    nav_calendar: 'Showings',
+    nav_calendar: 'Calendar',
     nav_profile:  'Profile',
     topbar_home:     'Home',
     topbar_objects:  'Properties',
     topbar_clients:  'Clients',
-    topbar_calendar: 'Showings',
+    topbar_calendar: 'Calendar',
+    cal_client_search: 'Search by client', cal_client_events: 'Client events', cal_client_clear: 'Clear',
     topbar_profile:  'Profile',
     hero_sub:       'Nahariya',
     pill_properties:'Properties',
@@ -718,12 +720,13 @@ const TRANSLATIONS = {
     nav_home:     'ראשי',
     nav_objects:  'נכסים',
     nav_clients:  'לקוחות',
-    nav_calendar: 'הצגות',
+    nav_calendar: 'יומן',
     nav_profile:  'פרופיל',
     topbar_home:     'ראשי',
     topbar_objects:  'נכסים',
     topbar_clients:  'לקוחות',
-    topbar_calendar: 'הצגות',
+    topbar_calendar: 'יומן',
+    cal_client_search: 'חיפוש לפי לקוח', cal_client_events: 'אירועי לקוח', cal_client_clear: 'ניקוי',
     topbar_profile:  'פרופיל',
     hero_sub:       'נהריה',
     pill_properties:'נכסים',
@@ -1088,6 +1091,11 @@ function applyLang() {
   document.querySelectorAll('[data-i18n]').forEach(el => {
     const key = el.dataset.i18n;
     if (key) el.textContent = t(key);
+  });
+  // placeholder-переводы
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+    const key = el.dataset.i18nPh;
+    if (key) el.setAttribute('placeholder', t(key));
   });
 
   // ── Nav items ──

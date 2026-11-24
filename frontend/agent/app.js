@@ -557,7 +557,107 @@ function goToday() {
 }
 
 function selectDay(dateStr) {
+  _calClearClientSearch();      // выбор дня выходит из режима поиска по клиенту
   loadCalendar(dateStr);
+}
+
+// ── Поиск/отбор событий по клиенту ───────────────────────────────────────────
+let _calSearchTimer = null;
+function _calClearClientSearch() {
+  state.calClient = '';
+  const inp = document.getElementById('cal-client-search');
+  if (inp) inp.value = '';
+  const clr = document.getElementById('cal-client-clear');
+  if (clr) clr.style.display = 'none';
+}
+function calClientSearch(v) {
+  state.calClient = (v || '').trim();
+  const clr = document.getElementById('cal-client-clear');
+  if (clr) clr.style.display = state.calClient ? '' : 'none';
+  clearTimeout(_calSearchTimer);
+  _calSearchTimer = setTimeout(() => {
+    if (state.calClient) loadClientEvents();
+    else loadCalendar(state.selectedDate);
+  }, 300);
+}
+function calClientClear() {
+  _calClearClientSearch();
+  loadCalendar(state.selectedDate);
+}
+
+async function loadClientEvents() {
+  const q = state.calClient.toLowerCase();
+  setLoading('showings-list', true);
+  try {
+    const [shows, tasks] = await Promise.all([
+      apiFetch('/showings/'),
+      apiFetch('/tasks/').catch(() => []),
+    ]);
+    const ev = [];
+    (shows || []).forEach(s => {
+      if ((s.client_name || '').toLowerCase().includes(q))
+        ev.push({ type: 'show', dt: s.scheduled_at, data: s });
+    });
+    (tasks || []).forEach(x => {
+      if (x.due_date && (x.client_name || '').toLowerCase().includes(q))
+        ev.push({ type: 'task', dt: x.due_date, data: x });
+    });
+    ev.sort((a, b) => (a.dt || '').localeCompare(b.dt || ''));
+    renderClientEvents(ev);
+  } catch (e) { toast(e.message, true); }
+}
+
+function _showRowHtml(s) {
+  const statusMap = { confirmed: ['ss-confirmed', t('status_confirmed')], pending: ['ss-pending', t('status_pending')], done: ['ss-done', t('status_done')], cancelled: ['ss-cancelled', t('status_cancelled')] };
+  const [cls, lbl] = statusMap[s.status] || ['ss-pending', '—'];
+  const sub = [s.client_name,
+    s.property_rooms ? s.property_rooms + ' ' + t('rooms') : null,
+    s.property_price ? '₪' + fmtPrice(s.property_price) : null].filter(Boolean).join(' · ');
+  return `<div class="show-row" onclick="App.openShowingDetail('${s.id}')" style="cursor:pointer">
+    <div class="show-time">${fmtTime(s.scheduled_at)}</div>
+    <div class="show-vline"></div>
+    <div class="show-info">
+      <div class="show-title">${esc(s['property_address_' + state.addrLang] || s.property_address || '—')}${s.property_city ? ', ' + esc(s['property_city_' + state.addrLang] || s.property_city) : ''}</div>
+      <div class="show-sub">${esc(sub)}</div>
+    </div>
+    <span class="show-status ${cls}">${lbl}</span>
+  </div>`;
+}
+function _taskRowHtml(x) {
+  const tm = x.due_date ? fmtTime(x.due_date) : '';
+  const icon = x.is_done ? 'ti-check' : 'ti-phone';
+  const col = x.is_done ? 'var(--muted)' : 'var(--gold)';
+  const sub = [x.client_name, x.notes].filter(Boolean).join(' · ');
+  return `<div class="show-row" onclick="App.openTaskDetail('${x.id}')" style="cursor:pointer">
+    <div class="show-time">${tm || '<i class="ti ti-flag"></i>'}</div>
+    <div class="show-vline" style="background:${col}"></div>
+    <div class="show-info">
+      <div class="show-title"><i class="ti ${icon}" style="color:${col};font-size:13px"></i> ${esc(x.title)}</div>
+      ${sub ? `<div class="show-sub">${esc(sub)}</div>` : ''}
+    </div>
+  </div>`;
+}
+function renderClientEvents(ev) {
+  const list = document.getElementById('showings-list');
+  if (!list) return;
+  const title = document.getElementById('cal-today-title');
+  if (title) title.textContent = t('cal_client_events');
+  const cnt = document.getElementById('showings-count');
+  if (cnt) cnt.textContent = ev.length + ' ' + t('showings_count_suffix', ev.length);
+  if (!ev.length) {
+    list.innerHTML = `<div class="empty-state">${t('no_showings')}</div>`;
+    return;
+  }
+  let html = '', lastDate = '';
+  ev.forEach(e => {
+    const d = (e.dt || '').slice(0, 10);
+    if (d !== lastDate) {
+      lastDate = d;
+      html += `<div class="cal-date-head" style="font-size:12px;font-weight:600;color:var(--gold);padding:10px 0 4px">${esc(fmtDate(e.dt))}</div>`;
+    }
+    html += e.type === 'show' ? _showRowHtml(e.data) : _taskRowHtml(e.data);
+  });
+  list.innerHTML = html;
 }
 
 async function loadProfile() {
@@ -2489,6 +2589,8 @@ const App = {
   nextWeek,
   goToday,
   selectDay,
+  calClientSearch,
+  calClientClear,
   openShowingDetail,
   changeShowingStatus,
   _currentPhotos: [],
