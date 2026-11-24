@@ -937,13 +937,23 @@ function renderClients() {
     list.innerHTML = `<div class="empty-state">${t('no_clients')}</div>`;
     return;
   }
-  const typeColors = { buyer: '#EEF2F8', renter: '#FAF4E0', seller: '#EAF5EE' };
+  const typeColors = { buyer: '#EEF2F8', renter: '#FAF4E0', seller: '#EAF5EE', landlord: '#EEF2F8' };
+  const roleMeta = {
+    buyer:    [t('type_buyer'),    'type-buyer'],
+    renter:   [t('type_renter'),   'type-renter'],
+    seller:   [t('type_seller'),   'type-seller'],
+    landlord: [t('type_landlord'), 'type-buyer'],
+  };
   list.innerHTML = state.clients.map(c => {
-    const bg = typeColors[c.client_type] || '#EEF2F8';
-    const typeLabel = { buyer: t('type_buyer'), renter: t('type_renter'), seller: t('type_seller') }[c.client_type] || c.client_type;
-    const typeClass  = { buyer: 'type-buyer', renter: 'type-renter', seller: 'type-seller' }[c.client_type] || 'type-buyer';
+    const roleList = (c.roles || c.client_type || '').split(',').map(s => s.trim()).filter(Boolean);
+    const first = roleList[0] || 'buyer';
+    const bg = typeColors[first] || '#EEF2F8';
+    const badges = roleList.map(r => {
+      const [lbl, cls] = roleMeta[r] || [r, 'type-buyer'];
+      return `<span class="type-badge ${cls}">${esc(lbl)}</span>`;
+    }).join('');
     const sub = [
-      typeLabel === t('type_buyer') ? t('verb_buys') : typeLabel === t('type_renter') ? t('verb_rents') : t('verb_sells'),
+      first === 'buyer' ? t('verb_buys') : first === 'renter' ? t('verb_rents') : first === 'seller' ? t('verb_sells') : (roleMeta[first] || [''])[0],
       c.rooms_needed ? c.rooms_needed + ' ' + t('rooms') : null,
       c.budget_max   ? 'до ₪' + fmtPrice(c.budget_max) : null,
       c.city_preference || null,
@@ -956,7 +966,7 @@ function renderClients() {
         <div class="client-sub">${esc(sub)}</div>
         ${c.agent_name ? `<div class="client-sub" style="color:var(--navy);margin-top:2px"><i class="ti ti-user"></i> ${esc(c.agent_name)}</div>` : ''}
       </div>
-      <span class="type-badge ${typeClass}">${typeLabel}</span>
+      <div style="display:flex;flex-direction:column;gap:3px;align-items:flex-end">${badges}</div>
       <div class="client-acts">
         <button class="btn-icon" onclick="event.stopPropagation();App.openEventForClient('${c.id}')" title="${esc(t('event_new'))}"><i class="ti ti-calendar-plus"></i></button>
         <button class="btn-icon" onclick="App.openClientModal('${c.id}')" title="${esc(t('btn_edit'))}"><i class="ti ti-edit"></i></button>
@@ -1513,18 +1523,20 @@ function openEventForClient(id) {
 }
 
 /* ── CLIENT MODAL ─────────────────────────────────────────────────────────── */
-let _clientType = 'buyer';
+let _clientRoles = new Set(['buyer']);   // роли клиента (можно несколько)
 let _editingClientId = null;
 
+const _CT_COLORS = {
+  buyer:    { bg: 'var(--navy-pale)', color: 'var(--navy)',      border: 'var(--navy)' },
+  renter:   { bg: 'var(--gold-pale)', color: 'var(--navy-dark)', border: 'var(--gold)' },
+  seller:   { bg: 'var(--green-bg)',  color: 'var(--green)',     border: 'var(--green)' },
+  landlord: { bg: 'var(--navy-pale)', color: 'var(--navy)',      border: 'var(--navy)' },
+};
 function _applyClientTypeButtons() {
-  const colors = {
-    buyer:  { bg: 'var(--navy-pale)', color: 'var(--navy)',      border: 'var(--navy)' },
-    renter: { bg: 'var(--gold-pale)', color: 'var(--navy-dark)', border: 'var(--gold)' },
-    seller: { bg: 'var(--green-bg)',  color: 'var(--green)',     border: 'var(--green)' },
-  };
   document.querySelectorAll('.client-type-btn').forEach(btn => {
-    const active = btn.dataset.ctype === _clientType;
-    const c = active ? colors[_clientType] : {};
+    const active = _clientRoles.has(btn.dataset.ctype);
+    const c = active ? (_CT_COLORS[btn.dataset.ctype] || _CT_COLORS.buyer) : {};
+    btn.classList.toggle('active', active);
     btn.style.background  = active ? c.bg     : 'transparent';
     btn.style.color       = active ? c.color  : 'var(--muted)';
     btn.style.borderColor = active ? c.border : 'var(--border)';
@@ -1536,7 +1548,9 @@ function openClientModal(id = null) {
   const editing = !!_editingClientId;
   const c = editing ? (state.clients.find(x => x.id === _editingClientId) || null) : null;
 
-  _clientType = c ? (c.client_type || 'buyer') : 'buyer';
+  const rolesCsv = c ? (c.roles || c.client_type || 'buyer') : 'buyer';
+  _clientRoles = new Set(rolesCsv.split(',').map(s => s.trim()).filter(Boolean));
+  if (!_clientRoles.size) _clientRoles.add('buyer');
   const setV = (elId, v) => { const el = document.getElementById(elId); if (el) el.value = v ?? ''; };
   setV('client-name',   c ? c.name : '');
   setV('client-phone',  c ? c.phone : '');
@@ -1566,6 +1580,7 @@ function openClientModal(id = null) {
   _setText('lbl-ctype-buyer',    t('type_buyer'));
   _setText('lbl-ctype-renter',   t('type_renter'));
   _setText('lbl-ctype-seller',   t('type_seller'));
+  _setText('lbl-ctype-landlord', t('type_landlord'));
   _setText('lbl-client-phone',   t('client_phone_lbl'));
   _setText('lbl-client-email',   t('client_email_lbl'));
   _setText('lbl-client-budget',  t('client_budget_lbl'));
@@ -1768,15 +1783,18 @@ async function addPropInterest() {
 }
 
 function setClientType(type, el) {
-  _clientType = type;
+  if (_clientRoles.has(type)) _clientRoles.delete(type);   // переключатель: вкл/выкл
+  else _clientRoles.add(type);
   _applyClientTypeButtons();
 }
 
 function _clientBody() {
   const val = id => (document.getElementById(id).value || '').trim();
+  const roles = [..._clientRoles];
   return {
     name:            val('client-name'),
-    client_type:     _clientType,
+    roles:           roles.join(','),
+    client_type:     roles[0] || 'buyer',
     phone:           val('client-phone') || null,
     phones_extra:    val('client-phones') || null,
     email:           val('client-email') || null,
@@ -1797,6 +1815,7 @@ function _refreshClientsAfterSave() {
 async function saveClient() {
   const body = _clientBody();
   if (!body.name) { toast(t('err_client_name'), true); document.getElementById('client-name').focus(); return; }
+  if (!_clientRoles.size) { toast(t('err_client_role') || 'Выберите хотя бы одну роль', true); return; }
   try {
     if (_editingClientId) {
       await apiFetch('/clients/' + _editingClientId, { method: 'PATCH', body: JSON.stringify(body) });
