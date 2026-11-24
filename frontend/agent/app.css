@@ -580,6 +580,29 @@ select.form-control   { cursor: pointer; }
   .detail-panel  { width: 100%; }
 }
 
+/* ── Мобильное меню-гамбургер (off-canvas) ──────────────────────────────── */
+.hamburger { display: none; background: none; border: none; color: var(--navy); font-size: 22px;
+  cursor: pointer; padding: 2px 4px; line-height: 1; align-items: center; }
+.sidebar-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 150; }
+.sidebar-overlay.show { display: block; }
+
+@media (max-width: 860px) {
+  .hamburger { display: inline-flex; }
+  .sidebar {
+    position: fixed; top: 0; bottom: 0; left: 0; width: 240px; z-index: 200;
+    transform: translateX(-100%); transition: transform 0.25s ease;
+  }
+  .sidebar.open { transform: translateX(0); }
+  [dir="rtl"] .sidebar { left: auto; right: 0; transform: translateX(100%); }
+  [dir="rtl"] .sidebar.open { transform: translateX(0); }
+  .main { margin-left: 0 !important; margin-right: 0 !important; }
+  /* в выезжающем меню возвращаем полные подписи */
+  .brand-sub, .brand-name span, .s-agent-name, .s-agent-role, .nav-item span { display: inline !important; }
+  .brand-name { font-size: 20px; }
+  .nav-item { justify-content: flex-start; padding: 12px 20px; }
+  .nav-item i { width: 20px; }
+}
+
 /* ── PROPERTY FILTER PANEL ──────────────────────────────────────────────────── */
 .filter-lbl { display:block; font-size:11px; color:var(--muted); margin-bottom:5px; text-transform:uppercase; letter-spacing:0.3px; }
 #prop-filters-panel .form-control { width:100%; }

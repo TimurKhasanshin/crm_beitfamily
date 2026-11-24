@@ -174,7 +174,36 @@ function PAGE_TITLES(s) {
   return t(map[s] || s);
 }
 
+// ── Мобильное меню-гамбургер ──────────────────────────────────────────────────
+function toggleSidebar() {
+  document.querySelector('.sidebar')?.classList.toggle('open');
+  document.getElementById('sidebar-overlay')?.classList.toggle('show');
+}
+function closeSidebar() {
+  document.querySelector('.sidebar')?.classList.remove('open');
+  document.getElementById('sidebar-overlay')?.classList.remove('show');
+}
+
+// ── Принудительное обновление (сброс кэша PWA + перезагрузка) ──────────────────
+async function forceUpdate() {
+  try {
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.update().catch(() => {})));
+    }
+    if (window.caches) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+  } catch (e) { /* ignore */ }
+  // bust HTTP-кэш и перезагрузить
+  const u = new URL(location.href);
+  u.searchParams.set('_r', Date.now());
+  location.replace(u.toString());
+}
+
 function navTo(section) {
+  closeSidebar();
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('page-' + section)?.classList.add('active');
@@ -2610,6 +2639,9 @@ const App = {
   selectDay,
   calClientSearch,
   calClientClear,
+  toggleSidebar,
+  closeSidebar,
+  forceUpdate,
   openShowingDetail,
   changeShowingStatus,
   _currentPhotos: [],
