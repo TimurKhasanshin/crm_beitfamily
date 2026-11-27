@@ -102,6 +102,25 @@ _SKIP_RE = re.compile(
     re.I,
 )
 
+# Коды формы в человекочитаемый вид (в письме приходит, напр., «Тип сделки: buy»).
+_DEAL_LABEL_RE = re.compile(r"^(Тип сделки|Deal type|סוג עסקה)\s*[:\-]\s*(.+)$", re.I)
+_DEAL_VALUES = {
+    "buy": "Покупка", "purchase": "Покупка",
+    "sale": "Продажа", "sell": "Продажа",
+    "rent": "Аренда", "rental": "Аренда", "lease": "Аренда",
+}
+
+
+def _humanize_line(line: str) -> str:
+    """Переводит коды значений формы в читаемый вид (пока — тип сделки)."""
+    m = _DEAL_LABEL_RE.match(line)
+    if m:
+        val = m.group(2).strip()
+        human = _DEAL_VALUES.get(val.lower())
+        if human:
+            return f"{m.group(1)}: {human}"
+    return line
+
 
 def parse_lead(body: str) -> dict:
     """
@@ -138,7 +157,7 @@ def parse_lead(body: str) -> dict:
         if key in seen:               # дедуп одинаковых строк
             continue
         seen.add(key)
-        detail_lines.append(line)
+        detail_lines.append(_humanize_line(line))
 
     if detail_lines:
         data["answers"] = "\n".join(detail_lines)
