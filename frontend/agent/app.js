@@ -1572,6 +1572,58 @@ function _applyClientTypeButtons() {
   });
 }
 
+// ── Импорт клиентов из контактов телефона (Contact Picker API) ────────────────
+function _contactsSupported() {
+  return 'contacts' in navigator && 'ContactsManager' in window;
+}
+function _normPhone(v) {
+  if (!v) return '';
+  const s = String(v).trim();
+  const digits = s.replace(/\D/g, '');
+  return digits ? ((s.startsWith('+') ? '+' : '') + digits) : '';
+}
+async function importFromContacts() {
+  if (!_contactsSupported()) { toast(t('contacts_unsupported'), true); return; }
+  let picked;
+  try {
+    picked = await navigator.contacts.select(['name', 'tel'], { multiple: true });
+  } catch (e) {
+    toast(t('contacts_cancelled'), true);
+    return;
+  }
+  if (!picked || !picked.length) return;
+
+  // текущие телефоны для дедупа
+  let existingPhones = new Set();
+  try {
+    const cur = await apiFetch('/clients/');
+    (cur || []).forEach(c => {
+      [c.phone, ...(String(c.phones_extra || '').split(','))].forEach(p => {
+        const n = _normPhone(p); if (n) existingPhones.add(n);
+      });
+    });
+  } catch (e) { /* не критично */ }
+
+  let added = 0, skipped = 0, failed = 0;
+  for (const c of picked) {
+    const name = (c.name && c.name[0] || '').trim();
+    const phone = _normPhone(c.tel && c.tel[0]);
+    if (!name) { skipped++; continue; }
+    if (phone && existingPhones.has(phone)) { skipped++; continue; }
+    try {
+      await apiFetch('/clients/', { method: 'POST', body: JSON.stringify({
+        name, phone: phone || null,
+        client_type: 'buyer', roles: 'buyer',
+        notes: t('contacts_import_note'),
+      }) });
+      if (phone) existingPhones.add(phone);
+      added++;
+    } catch (e) { failed++; }
+  }
+  toast(t('contacts_done', added, skipped, failed));
+  loadClients();
+}
+
 function openClientModal(id = null) {
   _editingClientId = id || null;
   const editing = !!_editingClientId;
@@ -2691,6 +2743,7 @@ const App = {
   toggleSidebar,
   closeSidebar,
   forceUpdate,
+  importFromContacts,
   openShowingDetail,
   changeShowingStatus,
   _currentPhotos: [],
@@ -2755,6 +2808,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   applyLang();
   killBrowserAutofill();
+
+  // Кнопка «Из контактов» — только при поддержке Contact Picker API (Chrome/Android)
+  if (_contactsSupported()) {
+    const btn = document.getElementById('btn-import-contacts');
+    if (btn) btn.style.display = '';
+  }
 
   // Ссылка восстановления пароля из письма: /app/agent/?reset=<token>
   const resetToken = new URLSearchParams(window.location.search).get('reset');
