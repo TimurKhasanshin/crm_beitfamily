@@ -1071,6 +1071,10 @@ select.form-control { cursor: pointer; }
           <label id="lbl-lead-campaign">Рекл. кампания</label>
           <input class="form-control" id="lead-campaign" type="text">
         </div>
+        <div class="form-group" id="lead-answers-group" style="grid-column:1 / -1;display:none">
+          <label id="lbl-lead-answers">Содержимое заявки</label>
+          <div id="lead-answers" style="white-space:pre-wrap;background:var(--gray-bg,#f6f6f4);border:1px solid var(--gray-border);border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.5"></div>
+        </div>
         <div class="form-group" style="grid-column:1 / -1">
           <label id="lbl-lead-notes">Заметки</label>
           <textarea class="form-control" id="lead-notes" rows="2"></textarea>
@@ -3560,6 +3564,7 @@ async function openLeadModal(id) {
     document.getElementById('lead-qual').value = '';
     document.getElementById('lead-outcome').value = '';
     document.getElementById('lead-agent').value = '';
+    document.getElementById('lead-answers-group').style.display = 'none';
     commentsWrap.style.display = 'none';
     delBtn.style.display = 'none';
     openModal('modal-lead');
@@ -3579,6 +3584,13 @@ async function openLeadModal(id) {
     document.getElementById('lead-qual').value     = l.qualification || '';
     document.getElementById('lead-outcome').value  = l.outcome || '';
     document.getElementById('lead-agent').value    = l.agent_id || '';
+    const ansGroup = document.getElementById('lead-answers-group');
+    if (l.answers && l.answers.trim()) {
+      document.getElementById('lead-answers').textContent = l.answers;
+      ansGroup.style.display = '';
+    } else {
+      ansGroup.style.display = 'none';
+    }
     renderLeadComments(l.comments || []);
     commentsWrap.style.display = '';
     delBtn.style.display = '';

@@ -82,19 +82,67 @@ def _body_text(msg) -> str:
     return html
 
 
+# Контактные поля — попадают в собственные колонки лида.
 _LABELS = {
     "name":  r"(?:Имя|Name|שם)",
     "phone": r"(?:Телефон|Phone|טלפון|Тел)",
     "email": r"(?:Email|E-?mail|Почта|מייל|אימייל)",
 }
 
+# Ярлыки контактных полей — не дублируем их в «ответы заявки».
+_CONTACT_RE = re.compile(
+    r"^\s*(?:Имя|Name|שם|Телефон|Phone|טלפון|Тел|Email|E-?mail|Почта|מייל|אימייל)\s*[:\-]",
+    re.I,
+)
+
+# Строки, которые не нужно тащить в лид (служебный «мусор» формы/письма).
+_SKIP_RE = re.compile(
+    r"(политик\w* конфиденциальн|privacy polic|מדיניות הפרטיות|"
+    r"отправляя заявку|подобрать вариант|unsubscribe|отписаться)",
+    re.I,
+)
+
 
 def parse_lead(body: str) -> dict:
-    data = {}
+    """
+    Разбирает письмо-заявку с сайта.
+
+    Возвращает:
+      name / phone / email — для колонок лида;
+      answers — всё остальное содержимое формы одним читаемым блоком
+                (бюджет, комнаты, тип сделки, параметры/галочки, описание…).
+    """
+    data: dict = {}
+
+    # 1) контактные поля в собственные колонки
     for field, label in _LABELS.items():
         m = re.search(label + r"\s*[:\-]\s*(.+)", body, re.I)
         if m:
             data[field] = m.group(1).strip().split("\n")[0].strip()
+
+    # 2) всё остальное содержимое заявки → answers (ничего не теряем)
+    detail_lines: list[str] = []
+    seen: set[str] = set()
+    for raw in body.splitlines():
+        line = raw.strip()
+        # нормализуем неразрывные пробелы и повторяющиеся разделители
+        line = line.replace("\xa0", " ")
+        line = re.sub(r"[ \t]{2,}", " ", line).strip()
+        if not line:
+            continue
+        if _CONTACT_RE.match(line):   # имя/телефон/почта уже в колонках
+            continue
+        if _SKIP_RE.search(line):     # служебные строки
+            continue
+        key = line.lower()
+        if key in seen:               # дедуп одинаковых строк
+            continue
+        seen.add(key)
+        detail_lines.append(line)
+
+    if detail_lines:
+        data["answers"] = "\n".join(detail_lines)
+
     return data
 
 
@@ -113,7 +161,7 @@ def run_import():
     ids = data[0].split() if data and data[0] else []
     print(f"   Писем от {settings.lead_mail_from}: {len(ids)}")
 
-    created = skipped = 0
+    created = skipped = enriched = 0
     with Session(engine) as db:
         admin = db.query(Agent).filter(Agent.role == "admin").first() or db.query(Agent).first()
         for num in ids:
@@ -128,8 +176,19 @@ def run_import():
 
             msg_id = (msg.get("Message-ID") or "").strip()
             src_ref = f"mail:{msg_id}" if msg_id else None
-            if src_ref and db.query(Lead).filter(Lead.source_ref == src_ref).first():
-                skipped += 1
+            existing = (
+                db.query(Lead).filter(Lead.source_ref == src_ref).first()
+                if src_ref else None
+            )
+            if existing:
+                # лид уже есть; если содержимого заявки не было — дозаполняем
+                if not (existing.answers or "").strip():
+                    fields = parse_lead(_body_text(msg))
+                    if fields.get("answers"):
+                        existing.answers = fields["answers"]
+                        enriched += 1
+                else:
+                    skipped += 1
                 continue
 
             fields = parse_lead(_body_text(msg))
@@ -155,6 +214,7 @@ def run_import():
                 agent_id=agent_id,
                 name=name, phone=phone, email=email_addr,
                 source="site", status="new",
+                answers=fields.get("answers"),
                 source_ref=src_ref,
             )
             db.add(lead)
@@ -166,7 +226,10 @@ def run_import():
         srv.logout()
     except Exception:  # noqa: BLE001
         pass
-    print(f"✅ Заявки из почты: добавлено {created}, пропущено (уже были) {skipped}")
+    print(
+        f"✅ Заявки из почты: добавлено {created}, "
+        f"дозаполнено {enriched}, пропущено (уже были) {skipped}"
+    )
 
 
 if __name__ == "__main__":
