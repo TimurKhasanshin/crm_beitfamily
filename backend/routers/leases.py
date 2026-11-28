@@ -27,6 +27,9 @@ def _view(lease: Lease) -> LeaseView:
     return LeaseView(
         **base,
         property_address=lease.property.address_he if lease.property else None,
+        property_city=lease.property.city if lease.property else None,
+        property_city_ru=lease.property.city_ru if lease.property else None,
+        property_city_he=lease.property.city_he if lease.property else None,
         landlord_name=lease.landlord.name if lease.landlord else None,
         landlord_phone=lease.landlord.phone if lease.landlord else None,
         tenant_name=lease.tenant.name if lease.tenant else None,

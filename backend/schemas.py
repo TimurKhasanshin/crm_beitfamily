@@ -352,6 +352,9 @@ class LeaseOut(LeaseCreate):
 class LeaseView(LeaseOut):
     """LeaseOut + join-поля для отображения (адрес объекта, имена сторон)."""
     property_address: Optional[str] = None
+    property_city: Optional[str] = None
+    property_city_ru: Optional[str] = None
+    property_city_he: Optional[str] = None
     landlord_name: Optional[str] = None
     landlord_phone: Optional[str] = None
     tenant_name: Optional[str] = None
@@ -523,6 +526,7 @@ class LeadCreate(BaseModel):
     phone: Optional[str] = None
     email: Optional[str] = None
     source: Optional[str] = None
+    deal_kind: Optional[str] = None
     ad_campaign: Optional[str] = None
     status: str = "new"
     qualification: Optional[str] = None
@@ -538,6 +542,7 @@ class LeadUpdate(BaseModel):
     phone: Optional[str] = None
     email: Optional[str] = None
     source: Optional[str] = None
+    deal_kind: Optional[str] = None
     ad_campaign: Optional[str] = None
     status: Optional[str] = None
     outcome: Optional[str] = None
@@ -569,6 +574,7 @@ class LeadOut(BaseModel):
     phone: Optional[str] = None
     email: Optional[str] = None
     source: Optional[str] = None
+    deal_kind: Optional[str] = None
     ad_campaign: Optional[str] = None
     status: str
     outcome: Optional[str] = None

@@ -350,6 +350,7 @@ class Lead(Base):
     email: Mapped[str] = mapped_column(String, nullable=True)
 
     source: Mapped[str] = mapped_column(String, nullable=True)          # whatsapp|telegram|facebook|instagram|site|marketplace|yad2|call|referral|other
+    deal_kind: Mapped[str] = mapped_column(String, nullable=True)       # тип лида: rent_in (снять) | rent_out (сдать) | buy (купить) | sell (продать)
     ad_campaign: Mapped[str] = mapped_column(String, nullable=True)     # рекламная кампания/объявление (Meta)
     status: Mapped[str] = mapped_column(String, default="new")          # new|accepted|in_progress|waiting|closed
     outcome: Mapped[str] = mapped_column(String, nullable=True)         # deal|client_refused|not_suitable|duplicate|no_answer

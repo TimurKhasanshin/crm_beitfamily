@@ -710,6 +710,7 @@ select.form-control { cursor: pointer; }
       <table>
         <thead><tr>
           <th id="th-ld-name">Имя</th><th id="th-ld-contact">Контакт</th><th id="th-ld-source">Источник</th>
+          <th id="th-ld-kind">Тип</th>
           <th id="th-ld-status">Статус</th><th id="th-ld-qual">Квалификация</th>
           <th id="th-ld-agent">Ответственный</th><th id="th-ld-date">Создан</th><th></th>
         </tr></thead>
@@ -755,14 +756,43 @@ select.form-control { cursor: pointer; }
       <div class="card-header">
         <span class="card-title" id="leases-title">Договоры <span id="leases-count" style="color:var(--text-muted);font-weight:400"></span></span>
         <div class="card-tools">
-          <input class="search-input" id="leases-search" placeholder="Адрес, имя, телефон..." oninput="filterLeases()">
+          <input class="search-input" id="leases-search" placeholder="Адрес, имя, телефон..." oninput="applyLeaseFilters()">
         </div>
       </div>
       <div style="padding:12px 20px;border-bottom:1px solid var(--gray-border)">
         <div class="filters" id="leases-filters">
           <button class="chip active" id="lfilter-all" onclick="setLeaseFilter('',this)">Все</button>
           <button class="chip" id="lfilter-active" onclick="setLeaseFilter('active',this)">Активные</button>
+          <button class="chip" id="lfilter-expired" onclick="setLeaseFilter('expired',this)">Истёкшие</button>
           <button class="chip" id="lfilter-archived" onclick="setLeaseFilter('archived',this)">Архив</button>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:12px">
+          <div>
+            <label style="display:block;font-size:11px;color:var(--text-muted);margin-bottom:3px" id="lbl-lf-term">Срок окончания</label>
+            <select class="form-control" id="lf-term" style="min-width:150px" onchange="applyLeaseFilters()">
+              <option value="">— любой —</option>
+              <option value="soon">Истекает ≤ 30 дней</option>
+              <option value="overdue">Просрочен</option>
+            </select>
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;color:var(--text-muted);margin-bottom:3px" id="lbl-lf-agent">Агент</label>
+            <select class="form-control" id="lf-agent" style="min-width:150px" onchange="applyLeaseFilters()">
+              <option value="">— все —</option>
+            </select>
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;color:var(--text-muted);margin-bottom:3px" id="lbl-lf-city">Город</label>
+            <input class="form-control" id="lf-city" style="min-width:130px" placeholder="Город" oninput="applyLeaseFilters()">
+          </div>
+          <div>
+            <label style="display:block;font-size:11px;color:var(--text-muted);margin-bottom:3px" id="lbl-lf-price">Аренда ₪, от / до</label>
+            <div style="display:flex;gap:6px">
+              <input class="form-control" id="lf-price-min" type="number" min="0" style="width:90px" placeholder="от" oninput="applyLeaseFilters()">
+              <input class="form-control" id="lf-price-max" type="number" min="0" style="width:90px" placeholder="до" oninput="applyLeaseFilters()">
+            </div>
+          </div>
+          <button class="btn btn-outline btn-sm" id="lf-reset" onclick="resetLeaseFilters()" style="height:38px">Сбросить</button>
         </div>
       </div>
       <table>
@@ -1032,6 +1062,16 @@ select.form-control { cursor: pointer; }
         <div class="form-group">
           <label id="lbl-lead-source">Источник</label>
           <select class="form-control" id="lead-source"></select>
+        </div>
+        <div class="form-group">
+          <label id="lbl-lead-kind">Тип лида</label>
+          <select class="form-control" id="lead-kind">
+            <option value="">—</option>
+            <option value="rent_in">Снять в аренду</option>
+            <option value="rent_out">Сдать в аренду</option>
+            <option value="buy">Покупка</option>
+            <option value="sell">Продажа</option>
+          </select>
         </div>
         <div class="form-group">
           <label id="lbl-lead-status">Статус</label>
@@ -2671,7 +2711,7 @@ function applyAdminLang() {
   _at('th-l-status',      'col_status');
   _at('th-l-contract',    'col_l_contract');
   _atp('leases-search',   at('search_leases'));
-  if (document.getElementById('page-leases')?.classList.contains('active')) renderLeases(leases);
+  if (document.getElementById('page-leases')?.classList.contains('active')) applyLeaseFilters();
 
   // Settings page
   _at('nav-settings',           'nav_settings');
@@ -3427,11 +3467,22 @@ async function loadLeases() {
   const tb = document.getElementById('leases-tbody');
   if (tb) tb.innerHTML = '<tr><td colspan="7" class="empty">…</td></tr>';
   try {
+    if (!agents || !agents.length) { try { agents = await apiFetch('/agents-admin/'); } catch(e){} }
+    fillLeaseAgentFilter();
     const params = new URLSearchParams();
     if (leaseFilter) params.set('status', leaseFilter);
     leases = await apiFetch('/leases-admin/?' + params);
-    renderLeases(leases);
+    applyLeaseFilters();
   } catch(e) { toast(at('err_prefix') + e.message, true); }
+}
+
+function fillLeaseAgentFilter() {
+  const sel = document.getElementById('lf-agent');
+  if (!sel) return;
+  const cur = sel.value;
+  sel.innerHTML = `<option value="">— ${at('opt_not_set').replace(/—/g,'').trim() || 'все'} —</option>` +
+    (agents || []).map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+  sel.value = cur;
 }
 
 // ── LEADS ─────────────────────────────────────────────────────────────────────
@@ -3441,6 +3492,8 @@ let leadSpecial = null;
 let leadFiltersInit = false;
 const LEAD_SOURCES = ['whatsapp','telegram','facebook','instagram','site','marketplace','yad2','call','referral','other'];
 
+const LEAD_KIND_LABELS = { rent_in:'Снять в аренду', rent_out:'Сдать в аренду', buy:'Покупка', sell:'Продажа' };
+function leadKindLabel(k) { return k ? (LEAD_KIND_LABELS[k] || k) : '—'; }
 function leadSourceLabel(s) { return s ? at('lead_src_' + s) : '—'; }
 function leadStatusLabel(s) { return s ? at('lead_st_' + s) : '—'; }
 function leadQualLabel(q)   { return q ? at('lead_q_' + q) : '—'; }
@@ -3470,7 +3523,7 @@ function initLeadFilterSelects() {
 
 async function loadLeadsPage() {
   const tb = document.getElementById('leads-pg-tbody');
-  if (tb) tb.innerHTML = '<tr><td colspan="8" class="empty">…</td></tr>';
+  if (tb) tb.innerHTML = '<tr><td colspan="9" class="empty">…</td></tr>';
   try {
     if (!agents || !agents.length) agents = await apiFetch('/agents-admin/');
     initLeadFilterSelects();
@@ -3524,7 +3577,7 @@ function renderLeadsPage(list) {
   document.getElementById('leads-count').textContent = `(${list.length})`;
   const tb = document.getElementById('leads-pg-tbody');
   if (!list.length) {
-    tb.innerHTML = `<tr><td colspan="8" class="empty"><div class="empty-icon">✦</div>${at('empty_leads2')}</td></tr>`;
+    tb.innerHTML = `<tr><td colspan="9" class="empty"><div class="empty-icon">✦</div>${at('empty_leads2')}</td></tr>`;
     return;
   }
   tb.innerHTML = list.map(l => {
@@ -3533,6 +3586,7 @@ function renderLeadsPage(list) {
       <td><strong>${esc(l.client_name || l.name || '—')}</strong>${l.property_address ? `<br><span style="font-size:11px;color:var(--text-muted)">${esc(l.property_address)}</span>` : ''}</td>
       <td style="font-size:12px">${contact}</td>
       <td>${esc(leadSourceLabel(l.source))}</td>
+      <td style="font-size:12px">${esc(leadKindLabel(l.deal_kind))}</td>
       <td><span class="badge ${leadStatusBadgeCls(l.status)}">${esc(leadStatusLabel(l.status))}</span></td>
       <td>${l.qualification ? esc(leadQualLabel(l.qualification)) : '—'}</td>
       <td>${esc(l.agent_name || at('opt_not_set'))}</td>
@@ -3560,6 +3614,7 @@ async function openLeadModal(id) {
     document.getElementById('lead-modal-title').textContent = at('lead_new_title');
     ['lead-id','lead-name','lead-phone','lead-email','lead-campaign','lead-notes'].forEach(x => document.getElementById(x).value = '');
     document.getElementById('lead-source').value = '';
+    document.getElementById('lead-kind').value = '';
     document.getElementById('lead-status').value = 'new';
     document.getElementById('lead-qual').value = '';
     document.getElementById('lead-outcome').value = '';
@@ -3580,6 +3635,7 @@ async function openLeadModal(id) {
     document.getElementById('lead-campaign').value = l.ad_campaign || '';
     document.getElementById('lead-notes').value    = l.notes || '';
     document.getElementById('lead-source').value   = l.source || '';
+    document.getElementById('lead-kind').value     = l.deal_kind || '';
     document.getElementById('lead-status').value   = l.status || 'new';
     document.getElementById('lead-qual').value     = l.qualification || '';
     document.getElementById('lead-outcome').value  = l.outcome || '';
@@ -3617,6 +3673,7 @@ async function saveLead() {
     phone:         document.getElementById('lead-phone').value.trim() || null,
     email:         document.getElementById('lead-email').value.trim() || null,
     source:        document.getElementById('lead-source').value || null,
+    deal_kind:     document.getElementById('lead-kind').value || null,
     status:        document.getElementById('lead-status').value,
     qualification: document.getElementById('lead-qual').value || null,
     outcome:       document.getElementById('lead-outcome').value || null,
@@ -3754,16 +3811,59 @@ function leaseStatusBadge(s) {
   return `<span class="badge ${cls[s] || 'badge-off'}">${lbl[s] || s}</span>`;
 }
 
-function filterLeases() {
-  const q = document.getElementById('leases-search').value.toLowerCase();
-  const filtered = leases.filter(l =>
-    (l.property_address || '').toLowerCase().includes(q) ||
-    (l.tenant_name || '').toLowerCase().includes(q) ||
-    (l.landlord_name || '').toLowerCase().includes(q) ||
-    (l.tenant_phone || '').includes(q) ||
-    (l.landlord_phone || '').includes(q)
-  );
+function _leaseDaysToEnd(l) {
+  if (!l.end_date) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(l.end_date);
+  if (!m) return null;
+  const end = new Date(+m[1], +m[2]-1, +m[3]);
+  const today = new Date(); today.setHours(0,0,0,0);
+  return Math.round((end - today) / 86400000);
+}
+
+function applyLeaseFilters() {
+  const q = (document.getElementById('leases-search').value || '').toLowerCase();
+  const term  = document.getElementById('lf-term')?.value || '';
+  const agent = document.getElementById('lf-agent')?.value || '';
+  const city  = (document.getElementById('lf-city')?.value || '').toLowerCase().trim();
+  const pmin  = document.getElementById('lf-price-min')?.value;
+  const pmax  = document.getElementById('lf-price-max')?.value;
+
+  const filtered = (leases || []).filter(l => {
+    if (q) {
+      const hit =
+        (l.property_address || '').toLowerCase().includes(q) ||
+        (l.tenant_name || '').toLowerCase().includes(q) ||
+        (l.landlord_name || '').toLowerCase().includes(q) ||
+        (l.tenant_phone || '').includes(q) ||
+        (l.landlord_phone || '').includes(q);
+      if (!hit) return false;
+    }
+    if (agent && l.agent_id !== agent) return false;
+    if (city) {
+      const c = [l.property_city, l.property_city_ru, l.property_city_he, l.property_address]
+        .map(x => (x || '').toLowerCase()).join(' ');
+      if (!c.includes(city)) return false;
+    }
+    if (pmin !== '' && pmin != null && !(Number(l.rent_price) >= +pmin)) return false;
+    if (pmax !== '' && pmax != null && !(Number(l.rent_price) <= +pmax)) return false;
+    if (term) {
+      const d = _leaseDaysToEnd(l);
+      if (term === 'soon'    && !(d !== null && d >= 0 && d <= 30)) return false;
+      if (term === 'overdue' && !(d !== null && d < 0)) return false;
+    }
+    return true;
+  });
   renderLeases(filtered);
+}
+
+function resetLeaseFilters() {
+  ['leases-search','lf-city','lf-price-min','lf-price-max'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  ['lf-term','lf-agent'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  applyLeaseFilters();
 }
 
 function setLeaseFilter(val, el) {

@@ -24,6 +24,9 @@ MIGRATIONS = {
         "lead_id": "VARCHAR",
         "source_ref": "VARCHAR",
     },
+    "leads": {
+        "deal_kind": "VARCHAR",
+    },
     "properties": {
         "owner_id": "VARCHAR",
         "marketing_active": "BOOLEAN DEFAULT 1",

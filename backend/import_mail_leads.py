@@ -109,6 +109,14 @@ _DEAL_VALUES = {
     "sale": "Продажа", "sell": "Продажа",
     "rent": "Аренда", "rental": "Аренда", "lease": "Аренда",
 }
+# Код формы → тип лида (заявка с сайта = клиент хочет купить/снять).
+_DEAL_KIND = {
+    "buy": "buy", "purchase": "buy", "покупка": "buy",
+    "rent": "rent_in", "rental": "rent_in", "lease": "rent_in",
+    "аренда": "rent_in", "снять": "rent_in",
+    "sale": "sell", "sell": "sell", "продажа": "sell",
+    "сдать": "rent_out",
+}
 
 
 def _humanize_line(line: str) -> str:
@@ -138,6 +146,15 @@ def parse_lead(body: str) -> dict:
         m = re.search(label + r"\s*[:\-]\s*(.+)", body, re.I)
         if m:
             data[field] = m.group(1).strip().split("\n")[0].strip()
+
+    # 1a) тип лида из «Тип сделки: …»
+    for ln in body.splitlines():
+        md = _DEAL_LABEL_RE.match(ln.strip())
+        if md:
+            kind = _DEAL_KIND.get(md.group(2).strip().lower())
+            if kind:
+                data["deal_kind"] = kind
+            break
 
     # 2) всё остальное содержимое заявки → answers (ничего не теряем)
     detail_lines: list[str] = []
@@ -200,12 +217,20 @@ def run_import():
                 if src_ref else None
             )
             if existing:
-                # лид уже есть; если содержимого заявки не было — дозаполняем
-                if not (existing.answers or "").strip():
+                # лид уже есть; если содержимого заявки/типа не было — дозаполняем
+                if not (existing.answers or "").strip() or not existing.deal_kind:
                     fields = parse_lead(_body_text(msg))
-                    if fields.get("answers"):
+                    touched = False
+                    if fields.get("answers") and not (existing.answers or "").strip():
                         existing.answers = fields["answers"]
+                        touched = True
+                    if fields.get("deal_kind") and not existing.deal_kind:
+                        existing.deal_kind = fields["deal_kind"]
+                        touched = True
+                    if touched:
                         enriched += 1
+                    else:
+                        skipped += 1
                 else:
                     skipped += 1
                 continue
@@ -233,6 +258,7 @@ def run_import():
                 agent_id=agent_id,
                 name=name, phone=phone, email=email_addr,
                 source="site", status="new",
+                deal_kind=fields.get("deal_kind"),
                 answers=fields.get("answers"),
                 source_ref=src_ref,
             )
