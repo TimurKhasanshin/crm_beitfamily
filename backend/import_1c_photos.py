@@ -211,6 +211,37 @@ def probe():
         print("   либо добавить HTTP-сервис, отдающий файл по GUID (и задать C1_FILE_URL).")
 
 
+def stats():
+    print("📊 Статистика фото объектов в 1С (только метаданные, ничего не меняем)")
+    files = list_files()
+    total = len(files)
+    imgs = [f for f in files if _is_image(f.get("Расширение"))]
+    owners: dict[str, int] = {}
+    for f in imgs:
+        o = f.get("ВладелецФайла_Key") or f.get("ВладелецФайла")
+        if o:
+            owners[o] = owners.get(o, 0) + 1
+    print(f"   Присоединённых файлов всего: {total}")
+    print(f"   Из них картинок: {len(imgs)}")
+    print(f"   Объектов с хотя бы одной картинкой: {len(owners)}")
+    if owners:
+        cnts = sorted(owners.values())
+        avg = sum(cnts) / len(cnts)
+        print(f"   Фото на объект: мин {cnts[0]}, макс {cnts[-1]}, в среднем {avg:.1f}")
+    # сверка с нашей базой по guid_1c
+    with Session(engine) as db:
+        have = {g[0] for g in db.query(Property.guid_1c).filter(Property.guid_1c.isnot(None)).all()}
+    matched = [o for o in owners if o in have]
+    matched_photos = sum(owners[o] for o in matched)
+    print(f"   Из них есть в нашей базе (по guid_1c): {len(matched)} объектов, {matched_photos} фото")
+    print(f"   Нет соответствия в нашей базе: {len(owners) - len(matched)} объектов")
+    ext: dict[str, int] = {}
+    for f in files:
+        e = (f.get("Расширение") or "?").lower()
+        ext[e] = ext.get(e, 0) + 1
+    print("   Расширения:", ", ".join(f"{k}:{v}" for k, v in sorted(ext.items(), key=lambda x: -x[1])))
+
+
 def run_import(force: bool, limit: int | None):
     files = list_files()
     imgs = [f for f in files if _is_image(f.get("Расширение"))]
@@ -266,11 +297,14 @@ def main():
         raise SystemExit("Не заданы ODATA_USER / ODATA_PASS в backend/.env")
     ap = argparse.ArgumentParser()
     ap.add_argument("--probe", action="store_true", help="только диагностика")
+    ap.add_argument("--stats", action="store_true", help="статистика: сколько фото и у скольких объектов")
     ap.add_argument("--force", action="store_true", help="перезалить фото у объектов с импортом")
     ap.add_argument("--limit", type=int, default=None, help="ограничить число объектов")
     args = ap.parse_args()
     if args.probe:
         probe()
+    elif args.stats:
+        stats()
     else:
         run_import(args.force, args.limit)
 
