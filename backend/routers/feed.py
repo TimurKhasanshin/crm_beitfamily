@@ -84,6 +84,21 @@ def _strip_html(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
+def _ltr_nums(s: str) -> str:
+    """
+    Изолирует числовые группы как LTR, чтобы в RTL-тексте (иврит) цифры
+    не переворачивались (2 800 000 вместо 000 800 2). Оборачивает каждую
+    группу цифр в Unicode-изоляты LRI…PDI (U+2066…U+2069).
+    """
+    if not s:
+        return s
+    return re.sub(
+        r"\d[\d.,  ]*\d|\d",
+        lambda m: "⁦" + m.group(0) + "⁩",
+        s,
+    )
+
+
 def _price_ils(p: Property) -> int:
     """Цена в шекелях: site_price_ils, иначе основная цена (всегда трактуем как ₪)."""
     for v in (getattr(p, "site_price_ils", None), p.price):
@@ -98,14 +113,14 @@ def _price_ils(p: Property) -> int:
 
 def _title_he(p: Property) -> str:
     addr = ", ".join([x for x in [(p.address_he or p.address), (p.city_he or p.city)] if x])
-    return (getattr(p, "site_name_he", None) or p.title or addr or "נכס").strip()
+    return _ltr_nums((getattr(p, "site_name_he", None) or p.title or addr or "נכס").strip())
 
 
 def _desc_he(p: Property) -> str:
     """Публичное описание на иврите: site_desc_he, иначе из характеристик."""
     sd = getattr(p, "site_desc_he", None)
     if sd and _strip_html(sd):
-        return _strip_html(sd)
+        return _ltr_nums(_strip_html(sd))
     deal = "מכירה" if p.deal_type == "sale" else "השכרה"
     parts = [deal]
     if p.rooms is not None:
@@ -127,7 +142,7 @@ def _desc_he(p: Property) -> str:
     text = " · ".join(parts)
     if feats:
         text += ". " + ", ".join(feats)
-    return text
+    return _ltr_nums(text)
 
 
 def _availability(p: Property) -> str:
@@ -269,17 +284,17 @@ def public_listing(property_id: str, request: Request, db: Session = Depends(get
     photos = _photos(p)
     deal = "מכירה" if p.deal_type == "sale" else "השכרה"
     ils = _price_ils(p)
-    price = (f"{ils:,}".replace(",", " ") + " ₪") if ils else "—"
-    addr = ", ".join([x for x in [(p.address_he or p.address), (p.city_he or p.city)] if x])
+    price = _ltr_nums((f"{ils:,}".replace(",", " ") + " ₪") if ils else "—")
+    addr = _ltr_nums(", ".join([x for x in [(p.address_he or p.address), (p.city_he or p.city)] if x]))
     title = _title_he(p)
     desc = _desc_he(p)
     meta = []
     if p.rooms is not None:
-        meta.append(f"{p.rooms} חדרים")
+        meta.append(_ltr_nums(f"{p.rooms} חדרים"))
     if p.area_sqm:
-        meta.append(f'{p.area_sqm} מ"ר')
+        meta.append(_ltr_nums(f'{p.area_sqm} מ"ר'))
     if p.floor:
-        meta.append(f"קומה {p.floor}")
+        meta.append(_ltr_nums(f"קומה {p.floor}"))
     og_img = photos[0] if photos else ""
 
     def esc(s):
