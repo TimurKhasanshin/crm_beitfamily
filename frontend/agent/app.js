@@ -361,6 +361,7 @@ function renderLeases() {
 /* ── LEADS (лиды) ────────────────────────────────────────────────────────── */
 const LEAD_SOURCES_A = ['whatsapp','telegram','facebook','instagram','site','marketplace','yad2','call','referral','other'];
 function leadSrcLbl(s){ return s ? t('lead_src_'+s) : '—'; }
+function leadKindLbl(k){ return k ? t('lead_k_'+k) : '—'; }
 function leadStLbl(s){ return s ? t('lead_st_'+s) : '—'; }
 function leadQLbl(q){ return q ? t('lead_q_'+q) : '—'; }
 function leadStCls(s){ return { new:'ss-pending', accepted:'ss-confirmed', in_progress:'ss-confirmed', waiting:'ss-pending', closed:'ss-done' }[s] || 'ss-pending'; }
@@ -413,6 +414,7 @@ function renderLeadsAgent() {
       </div>
       <div class="lease-grid">
         <div><div class="lease-lbl">${t('lead_f_source')}</div><div class="lease-val">${esc(leadSrcLbl(l.source))}</div></div>
+        <div><div class="lease-lbl">${t('lead_f_kind')}</div><div class="lease-val">${l.deal_kind ? esc(leadKindLbl(l.deal_kind)) : '—'}</div></div>
         <div><div class="lease-lbl">${t('lead_f_qual')}</div><div class="lease-val">${l.qualification ? esc(leadQLbl(l.qualification)) : '—'}</div></div>
         <div style="grid-column:1 / -1"><div class="lease-lbl">${t('lead_f_contact')}</div><div class="lease-val">${contact || '—'}</div></div>
         ${l.property_address ? `<div style="grid-column:1 / -1"><div class="lease-lbl">${t('lead_f_object')}</div><div class="lease-val">${esc(l.property_address)}</div></div>` : ''}
@@ -436,7 +438,7 @@ async function openLeadCard(id) {
     App._editingLeadId = null;
     _setText('lead-a-title', t('lead_new'));
     ['lead-a-id','lead-a-name','lead-a-phone','lead-a-email','lead-a-campaign','lead-a-notes'].forEach(x => setV(x, ''));
-    setV('lead-a-source',''); setV('lead-a-status','new'); setV('lead-a-qual',''); setV('lead-a-outcome','');
+    setV('lead-a-source',''); setV('lead-a-kind',''); setV('lead-a-status','new'); setV('lead-a-qual',''); setV('lead-a-outcome','');
     if (cw) cw.style.display = 'none';
     if (del) del.style.display = 'none';
     openModal('modal-lead-a');
@@ -453,6 +455,7 @@ async function openLeadCard(id) {
     setV('lead-a-campaign', l.ad_campaign || '');
     setV('lead-a-notes', l.notes || '');
     setV('lead-a-source', l.source || '');
+    setV('lead-a-kind', l.deal_kind || '');
     setV('lead-a-status', l.status || 'new');
     setV('lead-a-qual', l.qualification || '');
     setV('lead-a-outcome', l.outcome || '');
@@ -481,6 +484,7 @@ async function saveLeadCard() {
     phone: val('lead-a-phone') || null,
     email: val('lead-a-email') || null,
     source: document.getElementById('lead-a-source').value || null,
+    deal_kind: document.getElementById('lead-a-kind').value || null,
     status: document.getElementById('lead-a-status').value,
     qualification: document.getElementById('lead-a-qual').value || null,
     outcome: document.getElementById('lead-a-outcome').value || null,

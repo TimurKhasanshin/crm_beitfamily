@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Beit CRM · Агент</title>
 <!-- PWA -->
-<link rel="manifest" href="manifest.json?v=27">
+<link rel="manifest" href="manifest.json?v=28">
 <meta name="theme-color" content="#1A2E4A">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
-<link rel="stylesheet" href="app.css?v=27">
+<link rel="stylesheet" href="app.css?v=28">
 <style>
 .lang-btn.active { background: var(--navy-pale) !important; border-color: var(--navy) !important; color: var(--navy) !important; }
 [dir="rtl"] .sidebar { left: auto; right: 0; }
@@ -785,6 +785,16 @@
           <select class="form-control" id="lead-a-source"></select>
         </div>
         <div class="form-group">
+          <label id="lbl-lead-a-kind" data-i18n="lead_f_kind">Тип лида</label>
+          <select class="form-control" id="lead-a-kind">
+            <option value="">—</option>
+            <option value="rent_in" data-i18n="lead_k_rent_in">Снять в аренду</option>
+            <option value="rent_out" data-i18n="lead_k_rent_out">Сдать в аренду</option>
+            <option value="buy" data-i18n="lead_k_buy">Покупка</option>
+            <option value="sell" data-i18n="lead_k_sell">Продажа</option>
+          </select>
+        </div>
+        <div class="form-group">
           <label id="lbl-lead-a-status" data-i18n="lead_f_status">Статус</label>
           <select class="form-control" id="lead-a-status">
             <option value="new" data-i18n="lead_st_new">Новый</option>
@@ -1409,8 +1419,8 @@
 <!-- TOAST -->
 <div class="toast" id="toast"><span id="toast-msg"></span></div>
 
-<script src="i18n.js?v=27"></script>
-<script src="app.js?v=27"></script>
+<script src="i18n.js?v=28"></script>
+<script src="app.js?v=28"></script>
 <script>
   // Регистрация service worker (нужно для установки PWA и сборки APK через PWABuilder)
   if ('serviceWorker' in navigator) {
