@@ -96,6 +96,8 @@ class PropertyCreate(BaseModel):
     city_ru: Optional[str] = None
     city_he: Optional[str] = None
     neighborhood: Optional[str] = None
+    house_number: Optional[str] = None       # номер дома (строка, бывает «12/3»)
+    apt_number: Optional[str] = None         # номер квартиры (строка, бывает «5/2»)
     latitude: Optional[float] = None
     longitude: Optional[float] = None
 
@@ -125,6 +127,7 @@ class PropertyCreate(BaseModel):
     has_garden: bool = False
     has_ac: bool = False
     has_solar_water: bool = False
+    has_shelter_building: bool = False     # миклат в здании
     has_pool: bool = False
     has_bars: bool = False
     accessible: bool = False
@@ -172,6 +175,8 @@ class PropertyUpdate(BaseModel):
     city_ru: Optional[str] = None
     city_he: Optional[str] = None
     neighborhood: Optional[str] = None
+    house_number: Optional[str] = None
+    apt_number: Optional[str] = None
     price: Optional[float] = None
     arnona: Optional[float] = None
     vaad_bayit: Optional[float] = None
@@ -193,6 +198,7 @@ class PropertyUpdate(BaseModel):
     has_garden: Optional[bool] = None
     has_ac: Optional[bool] = None
     has_solar_water: Optional[bool] = None
+    has_shelter_building: Optional[bool] = None
     has_pool: Optional[bool] = None
     accessible: Optional[bool] = None
     is_exclusive: Optional[bool] = None
@@ -364,27 +370,34 @@ class LeaseView(LeaseOut):
 # ─── Showing ─────────────────────────────────────────────────────────────────
 
 class ShowingCreate(BaseModel):
-    property_id: str
+    property_id: Optional[str] = None       # необязателен (показ объекта партнёра)
     client_id: str
     scheduled_at: datetime
     notes: Optional[str] = None
+    is_partner_object: bool = False
+    partner_object: Optional[str] = None
 
 
 class ShowingUpdate(BaseModel):
     status: Optional[str] = None     # pending | confirmed | done | cancelled
     scheduled_at: Optional[datetime] = None
     notes: Optional[str] = None
+    property_id: Optional[str] = None
+    is_partner_object: Optional[bool] = None
+    partner_object: Optional[str] = None
 
 
 class ShowingOut(BaseModel):
     id: str
     agent_id: str
-    property_id: str
+    property_id: Optional[str] = None
     client_id: str
     scheduled_at: datetime
     status: str
     notes: Optional[str]
     created_at: datetime
+    is_partner_object: bool = False
+    partner_object: Optional[str] = None
     # Property summary
     property_title: Optional[str] = None
     property_address: Optional[str] = None       # EN

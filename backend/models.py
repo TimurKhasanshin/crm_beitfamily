@@ -77,6 +77,8 @@ class Property(Base):
     city_ru: Mapped[str] = mapped_column(String, nullable=True)
     city_he: Mapped[str] = mapped_column(String, nullable=True)
     neighborhood: Mapped[str] = mapped_column(String, nullable=True)
+    house_number: Mapped[str] = mapped_column(String, nullable=True)   # номер дома (строка — бывает «12/3»), не выгружается
+    apt_number: Mapped[str] = mapped_column(String, nullable=True)     # номер квартиры (строка — бывает «5/2»), не выгружается
     latitude: Mapped[float] = mapped_column(Float, nullable=True)
     longitude: Mapped[float] = mapped_column(Float, nullable=True)
 
@@ -107,7 +109,8 @@ class Property(Base):
     has_balcony: Mapped[bool] = mapped_column(Boolean, default=False)
     has_garden: Mapped[bool] = mapped_column(Boolean, default=False)
     has_ac: Mapped[bool] = mapped_column(Boolean, default=False)
-    has_solar_water: Mapped[bool] = mapped_column(Boolean, default=False) # דוד שמש
+    has_solar_water: Mapped[bool] = mapped_column(Boolean, default=False) # דוד שמש (солнечный бойлер)
+    has_shelter_building: Mapped[bool] = mapped_column(Boolean, default=False)  # миклат в здании (מקלט)
     has_pool: Mapped[bool] = mapped_column(Boolean, default=False)
     has_bars: Mapped[bool] = mapped_column(Boolean, default=False)        # סורגים
     accessible: Mapped[bool] = mapped_column(Boolean, default=False)      # נגיש לנכים
@@ -219,12 +222,14 @@ class Showing(Base):
 
     id: Mapped[str] = mapped_column(String, primary_key=True, default=gen_uuid)
     agent_id: Mapped[str] = mapped_column(ForeignKey("agents.id"), nullable=False)
-    property_id: Mapped[str] = mapped_column(ForeignKey("properties.id"), nullable=False)
+    property_id: Mapped[str] = mapped_column(ForeignKey("properties.id"), nullable=True)   # необязателен (объект партнёра)
     client_id: Mapped[str] = mapped_column(ForeignKey("clients.id"), nullable=False)
 
     scheduled_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
     status: Mapped[str] = mapped_column(String, default="pending")  # pending | confirmed | done | cancelled
     notes: Mapped[str] = mapped_column(Text, nullable=True)
+    is_partner_object: Mapped[bool] = mapped_column(Boolean, default=False)   # показ объекта партнёра
+    partner_object: Mapped[str] = mapped_column(String, nullable=True)        # описание/адрес объекта партнёра
 
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 

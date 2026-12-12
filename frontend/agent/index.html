@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Beit CRM · Агент</title>
 <!-- PWA -->
-<link rel="manifest" href="manifest.json?v=29">
+<link rel="manifest" href="manifest.json?v=30">
 <meta name="theme-color" content="#1A2E4A">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
-<link rel="stylesheet" href="app.css?v=29">
+<link rel="stylesheet" href="app.css?v=30">
 <style>
 .lang-btn.active { background: var(--navy-pale) !important; border-color: var(--navy) !important; color: var(--navy) !important; }
 [dir="rtl"] .sidebar { left: auto; right: 0; }
@@ -361,6 +361,8 @@
           <button class="chip"        onclick="App.setClientTypeFilter('buyer',this)" data-i18n="filter_buyers">Покупатели</button>
           <button class="chip"        onclick="App.setClientTypeFilter('renter',this)" data-i18n="filter_renters">Арендаторы</button>
           <button class="chip"        onclick="App.setClientTypeFilter('seller',this)" data-i18n="filter_sellers">Продавцы</button>
+          <button class="chip"        onclick="App.setClientTypeFilter('landlord',this)" data-i18n="filter_landlords">Арендодатели</button>
+          <button class="chip"        onclick="App.setClientTypeFilter('realtor',this)" data-i18n="filter_realtors">Риелторы</button>
         </div>
         <div class="search-wrap">
           <i class="ti ti-search" style="color:var(--hint);font-size:15px"></i>
@@ -681,7 +683,7 @@
           <i class="ti ti-calendar-plus"></i> <span id="dp-btn-show">Назначить показ</span>
         </button>
         <button class="btn btn-gold"   id="dp-call-btn" title="Позвонить"><i class="ti ti-phone"></i></button>
-        <button class="btn btn-outline" title="WhatsApp"><i class="ti ti-brand-whatsapp"></i></button>
+        <button class="btn btn-outline" title="WhatsApp" style="color:#25D366"><i class="ti ti-brand-whatsapp"></i></button>
       </div>
 
       <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:4px">
@@ -710,7 +712,7 @@
           <div style="font-size:11px;color:var(--muted)" id="dp-agent-company">Beit CRM</div>
         </div>
         <button class="btn-icon" id="dp-agent-call"><i class="ti ti-phone"></i></button>
-        <button class="btn-icon" id="dp-agent-wa"><i class="ti ti-brand-whatsapp"></i></button>
+        <button class="btn-icon" id="dp-agent-wa" style="color:#25D366"><i class="ti ti-brand-whatsapp"></i></button>
       </div>
 
       <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:4px">
@@ -840,6 +842,22 @@
         </div>
       </div>
       <div class="form-group">
+        <label id="lbl-lead-a-client" data-i18n="lead_f_client">Клиент</label>
+        <div class="combo-wrap" id="combo-lead-client">
+          <input class="combo-input" id="combo-lead-client-input" placeholder="Имя или телефон..." autocomplete="off">
+          <button class="combo-clear" id="combo-lead-client-clear" onclick="clearCombo('lead-client')">✕</button>
+          <div class="combo-dropdown" id="combo-lead-client-dropdown"></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label id="lbl-lead-a-object" data-i18n="lead_f_object">Объект</label>
+        <div class="combo-wrap" id="combo-lead-prop">
+          <input class="combo-input" id="combo-lead-prop-input" placeholder="Адрес или город..." autocomplete="off">
+          <button class="combo-clear" id="combo-lead-prop-clear" onclick="clearCombo('lead-prop')">✕</button>
+          <div class="combo-dropdown" id="combo-lead-prop-dropdown"></div>
+        </div>
+      </div>
+      <div class="form-group">
         <label id="lbl-lead-a-notes" data-i18n="lead_f_notes">Заметки</label>
         <textarea class="form-control" id="lead-a-notes" rows="2"></textarea>
       </div>
@@ -958,6 +976,17 @@
           <input class="combo-input" id="combo-prop-input" placeholder="Введите адрес или город..." autocomplete="off">
           <button class="combo-clear" id="combo-prop-clear" onclick="clearCombo('prop')">✕</button>
           <div class="combo-dropdown" id="combo-prop-dropdown"></div>
+        </div>
+      </div>
+
+      <!-- Объект партнёра -->
+      <div style="margin:2px 0">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+          <input type="checkbox" id="ms-partner-cb" style="width:16px;height:16px" onchange="App.onShowingPartnerToggle(this.checked)">
+          <span id="ms-partner-lbl" data-i18n="showing_partner_lbl">Объект партнёра (без нашего объекта)</span>
+        </label>
+        <div id="ms-partner-wrap" style="display:none;margin-top:8px">
+          <input class="form-control" id="ms-partner-obj" data-i18n-ph="showing_partner_ph" placeholder="Адрес/описание объекта партнёра">
         </div>
       </div>
 
@@ -1334,6 +1363,10 @@
             style="flex:1 1 45%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;font-weight:500;cursor:pointer;font-family:inherit">
             <span id="lbl-ctype-landlord">Арендодатель</span>
           </button>
+          <button class="client-type-btn" data-ctype="realtor" onclick="App.setClientType('realtor',this)"
+            style="flex:1 1 45%;padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;font-weight:500;cursor:pointer;font-family:inherit">
+            <span id="lbl-ctype-realtor">Риелтор (партнёр)</span>
+          </button>
         </div>
       </div>
 
@@ -1429,8 +1462,8 @@
 <!-- TOAST -->
 <div class="toast" id="toast"><span id="toast-msg"></span></div>
 
-<script src="i18n.js?v=29"></script>
-<script src="app.js?v=29"></script>
+<script src="i18n.js?v=30"></script>
+<script src="app.js?v=30"></script>
 <script>
   // Регистрация service worker (нужно для установки PWA и сборки APK через PWABuilder)
   if ('serviceWorker' in navigator) {

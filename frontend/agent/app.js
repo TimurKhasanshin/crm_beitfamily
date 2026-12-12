@@ -343,14 +343,17 @@ function renderLeases() {
     const scan = l.contract_url
       ? `<a class="btn btn-outline btn-sm" href="${esc(l.contract_url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"><i class="ti ti-file-text"></i> ${t('lease_open_scan')}</a>`
       : '';
+    const _openBtn = (fn, id) => id
+      ? ` <button class="btn-icon" style="padding:0 5px" onclick="event.stopPropagation();App.${fn}('${id}')" title="↗"><i class="ti ti-external-link"></i></button>`
+      : '';
     return `<div class="card lease-card" style="cursor:pointer" onclick="App.openLeaseModal('${l.id}')">
       <div class="lease-head">
-        <div class="lease-addr"><i class="ti ti-map-pin"></i> ${esc(l.property_address || '—')}</div>
+        <div class="lease-addr"><i class="ti ti-map-pin"></i> ${esc(l.property_address || '—')}${_openBtn('openProperty', l.property_id)}</div>
         <span class="show-status ${sm.cls}">${sm.lbl}</span>
       </div>
       <div class="lease-grid">
-        <div><div class="lease-lbl">${t('lease_tenant')}</div><div class="lease-val">${esc(l.tenant_name || '—')}${l.tenant_phone ? ' · ' + esc(l.tenant_phone) : ''}</div></div>
-        <div><div class="lease-lbl">${t('lease_landlord')}</div><div class="lease-val">${esc(l.landlord_name || '—')}${l.landlord_phone ? ' · ' + esc(l.landlord_phone) : ''}</div></div>
+        <div><div class="lease-lbl">${t('lease_tenant')}</div><div class="lease-val">${esc(l.tenant_name || '—')}${l.tenant_phone ? ' · ' + esc(l.tenant_phone) : ''}${_openBtn('openClientModal', l.tenant_id)}</div></div>
+        <div><div class="lease-lbl">${t('lease_landlord')}</div><div class="lease-val">${esc(l.landlord_name || '—')}${l.landlord_phone ? ' · ' + esc(l.landlord_phone) : ''}${_openBtn('openClientModal', l.landlord_id)}</div></div>
         <div><div class="lease-lbl">${t('lease_period')}</div><div class="lease-val">${_leaseDate(l.move_in_date)} — ${_leaseDate(l.end_date)}</div></div>
         <div><div class="lease-lbl">${t('lease_rent')}</div><div class="lease-val">${price}</div></div>
       </div>
@@ -431,6 +434,26 @@ function _fillLeadSourceSelect() {
     LEAD_SOURCES_A.map(s => `<option value="${s}">${esc(leadSrcLbl(s))}</option>`).join('');
 }
 
+async function _initLeadCombos(preClient, preProp) {
+  if (!state.clients.length)    state.clients = await apiFetch('/clients/').catch(() => []);
+  if (!state.properties.length) state.properties = await apiFetch('/properties/?limit=200').catch(() => []);
+  const clientItems = state.clients.map(c => ({ id: c.id, main: c.name, sub: c.phone || '', tags: [c.email || ''] }));
+  initCombo('lead-client', clientItems, {
+    remoteSearch: async (q) => (await apiFetch('/clients/?q=' + encodeURIComponent(q)).catch(() => []))
+      .map(c => ({ id: c.id, main: c.name, sub: c.phone || '', tags: [] })),
+  });
+  resetCombo('lead-client');
+  const propToItem = p => ({ id: p.id, main: getAddr(p,'address') + ', ' + getAddr(p,'city'),
+    sub: [p.rooms ? p.rooms + ' ' + t('rooms') : null, p.price ? '₪' + fmtPrice(p.price) : null].filter(Boolean).join(' · '),
+    tags: [p.city || '', p.neighborhood || ''] });
+  initCombo('lead-prop', state.properties.map(propToItem), {
+    remoteSearch: async (q) => (await apiFetch('/properties/?limit=50&q=' + encodeURIComponent(q)).catch(() => [])).map(propToItem),
+  });
+  resetCombo('lead-prop');
+  if (preClient && preClient.id) selectComboItem('lead-client', preClient.id, preClient.name || '');
+  if (preProp && preProp.id)     selectComboItem('lead-prop', preProp.id, preProp.address || '');
+}
+
 async function openLeadCard(id) {
   _fillLeadSourceSelect();
   const setV = (el, v) => { const e = document.getElementById(el); if (e) e.value = v ?? ''; };
@@ -443,6 +466,7 @@ async function openLeadCard(id) {
     setV('lead-a-source',''); setV('lead-a-kind',''); setV('lead-a-status','new'); setV('lead-a-qual',''); setV('lead-a-outcome','');
     if (cw) cw.style.display = 'none';
     if (del) del.style.display = 'none';
+    _initLeadCombos(null, null);
     openModal('modal-lead-a');
     return;
   }
@@ -464,6 +488,10 @@ async function openLeadCard(id) {
     _renderLeadComments(l.comments || []);
     if (cw) cw.style.display = '';
     if (del) del.style.display = '';
+    _initLeadCombos(
+      l.client_id ? { id: l.client_id, name: l.client_name || l.name || '' } : null,
+      l.property_id ? { id: l.property_id, address: l.property_address || '' } : null,
+    );
     openModal('modal-lead-a');
   } catch(e) { toast(t('err_prefix') + e.message, true); }
 }
@@ -492,6 +520,8 @@ async function saveLeadCard() {
     outcome: document.getElementById('lead-a-outcome').value || null,
     ad_campaign: val('lead-a-campaign') || null,
     notes: val('lead-a-notes') || null,
+    client_id: getComboValue('lead-client') || null,
+    property_id: getComboValue('lead-prop') || null,
   };
   try {
     if (App._editingLeadId) await apiFetch('/leads/' + App._editingLeadId, { method:'PATCH', body: JSON.stringify(body) });
@@ -820,6 +850,17 @@ function renderProperties() {
   });
 }
 
+function _pubIcons(p) {
+  // Статус публикации: серый — выкл., зелёный — опубликован/в выгрузке, красный — вкл., но не выгружен на сайт.
+  const mk = p.marketing_active !== false;
+  const grey = '#9aa5b1', green = '#25D366', red = '#d9534f';
+  let siteColor = grey;
+  if (mk && p.publish_site !== false) siteColor = p.site_external_id ? green : red;
+  const waColor = (mk && p.publish_whatsapp !== false) ? green : grey;
+  const dot = (icon, color) => `<span style="width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.9);display:inline-flex;align-items:center;justify-content:center;color:${color};font-size:12px"><i class="ti ${icon}"></i></span>`;
+  return dot('ti-world', siteColor) + dot('ti-brand-whatsapp', waColor);
+}
+
 function buildPropCard(p) {
   const photos = p.photo_urls ? p.photo_urls.split(',').map(s => s.trim()).filter(Boolean) : [];
   const img = photos.length
@@ -831,10 +872,11 @@ function buildPropCard(p) {
   const dealLabel  = p.deal_type === 'rent' ? t('badge_rent') : t('badge_sale');
   const priceSuffix = p.deal_type === 'rent' ? ' ' + t('per_month') : '';
 
-  return `<div class="prop-card" onclick="App.openProperty('${p.id}')">
+  return `<div class="prop-card" onclick="App.openProperty('${p.id}')" style="position:relative">
     <div class="prop-img">
       ${img}
       <span class="${badgeClass}">${dealLabel}</span>
+      <span style="position:absolute;top:8px;right:8px;display:flex;gap:4px">${_pubIcons(p)}</span>
     </div>
     <div class="prop-body">
       <div class="prop-price">₪ ${fmtPrice(p.price)}${priceSuffix}</div>
@@ -893,7 +935,8 @@ function renderDetailPanel(p) {
   setHtml('dp-price',     `₪ ${fmtPrice(p.price)}${priceSuf}`);
   setHtml('dp-price-sub', p.price_per_sqm ? `₪${fmtPrice(p.price_per_sqm)}/м²` : '');
   setHtml('dp-deal-badge', dealLabel);
-  setHtml('dp-addr', `<i class="ti ti-map-pin" style="color:var(--gold);font-size:14px"></i>${esc(getAddr(p,'address'))}, ${esc(getAddr(p,'city'))}${p.neighborhood ? ', ' + esc(p.neighborhood) : ''}`);
+  const _houseApt = [p.house_number ? t('house_no_short') + ' ' + p.house_number : '', p.apt_number ? t('apt_no_short') + ' ' + p.apt_number : ''].filter(Boolean).join(', ');
+  setHtml('dp-addr', `<i class="ti ti-map-pin" style="color:var(--gold);font-size:14px"></i>${esc(getAddr(p,'address'))}, ${esc(getAddr(p,'city'))}${p.neighborhood ? ', ' + esc(p.neighborhood) : ''}${_houseApt ? ', ' + esc(_houseApt) : ''}`);
 
   // Feats
   setHtml('dp-feat-rooms',    p.rooms ?? '—');
@@ -907,9 +950,11 @@ function renderDetailPanel(p) {
   if (p.has_parking)  tagsList.push('🚗 ' + t('tag_parking'));
   if (p.has_storage)  tagsList.push('📦 ' + t('tag_storage'));
   if (p.has_mamad)    tagsList.push('🛡️ ' + t('tag_mamad'));
+  if (p.has_shelter_building) tagsList.push('🚪 ' + t('tag_shelter'));
   if (p.has_balcony)  tagsList.push('🌿 ' + t('tag_balcony'));
   if (p.has_garden)   tagsList.push('🌳 ' + t('tag_garden'));
   if (p.has_ac)       tagsList.push('❄️ ' + t('tag_ac'));
+  if (p.has_solar_water) tagsList.push('☀️ ' + t('tag_solar'));
   if (p.has_pool)     tagsList.push('🏊 ' + t('tag_pool'));
   if (p.is_exclusive) tagsList.push('⭐ ' + t('tag_exclusive'));
   setHtml('dp-tags', tagsList.map(t => `<span class="dp-tag">${t}</span>`).join(''));
@@ -917,7 +962,7 @@ function renderDetailPanel(p) {
   setHtml('dp-desc', esc(p.description || t('no_description')));
 
   // Info grid
-  setHtml('dp-info-arnona',    p.arnona    ? `₪${fmtPrice(p.arnona)}/мес`    : '—');
+  setHtml('dp-info-arnona',    p.arnona    ? `₪${fmtPrice(p.arnona)}/2${t('per_month').replace('/','')}` : '—');
   setHtml('dp-info-vaad',      p.vaad_bayit ? `₪${fmtPrice(p.vaad_bayit)}/мес` : '—');
   setHtml('dp-info-year',      p.year_built ?? '—');
   setHtml('dp-info-condition', conditionLabel(p.condition));
@@ -972,12 +1017,13 @@ function renderClients() {
     list.innerHTML = `<div class="empty-state">${t('no_clients')}</div>`;
     return;
   }
-  const typeColors = { buyer: '#EEF2F8', renter: '#FAF4E0', seller: '#EAF5EE', landlord: '#EEF2F8' };
+  const typeColors = { buyer: '#EEF2F8', renter: '#FAF4E0', seller: '#EAF5EE', landlord: '#EEF2F8', realtor: '#F3EEF8' };
   const roleMeta = {
     buyer:    [t('type_buyer'),    'type-buyer'],
     renter:   [t('type_renter'),   'type-renter'],
     seller:   [t('type_seller'),   'type-seller'],
     landlord: [t('type_landlord'), 'type-buyer'],
+    realtor:  [t('type_realtor'),  'type-renter'],
   };
   list.innerHTML = state.clients.map(c => {
     const roleList = (c.roles || c.client_type || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -1006,7 +1052,7 @@ function renderClients() {
         <button class="btn-icon" onclick="event.stopPropagation();App.openEventForClient('${c.id}')" title="${esc(t('event_new'))}"><i class="ti ti-calendar-plus"></i></button>
         <button class="btn-icon" onclick="App.openClientModal('${c.id}')" title="${esc(t('btn_edit'))}"><i class="ti ti-edit"></i></button>
         ${c.phone ? `<button class="btn-icon" onclick="window.location='tel:${esc(c.phone)}'" title="${esc(c.phone)}"><i class="ti ti-phone"></i></button>` : ''}
-        ${c.phone ? `<button class="btn-icon" onclick="window.open('https://wa.me/${c.phone.replace(/[^0-9]/g,'')}','_blank')" title="WhatsApp"><i class="ti ti-brand-whatsapp"></i></button>` : ''}
+        ${c.phone ? `<button class="btn-icon" onclick="window.open('https://wa.me/${c.phone.replace(/[^0-9]/g,'')}','_blank')" title="WhatsApp" style="color:#25D366"><i class="ti ti-brand-whatsapp"></i></button>` : ''}
       </div>
     </div>`;
   }).join('');
@@ -1382,7 +1428,11 @@ function openTaskDetail(taskId) {
   // Client
   const clientRow = document.getElementById('td-client-row');
   if (task.client_name) {
-    setHtml('td-client', esc(task.client_name));
+    if (task.client_id) {
+      setHtml('td-client', `<a href="#" onclick="App.closeModal('modal-task-detail');App.openClientModal('${task.client_id}');return false" style="color:var(--navy);font-weight:600;text-decoration:underline">${esc(task.client_name)}</a>`);
+    } else {
+      setHtml('td-client', esc(task.client_name));
+    }
     clientRow.style.display = 'block';
   } else {
     clientRow.style.display = 'none';
@@ -1674,6 +1724,7 @@ function openClientModal(id = null) {
   _setText('lbl-ctype-renter',   t('type_renter'));
   _setText('lbl-ctype-seller',   t('type_seller'));
   _setText('lbl-ctype-landlord', t('type_landlord'));
+  _setText('lbl-ctype-realtor',  t('type_realtor'));
   _setText('lbl-client-phone',   t('client_phone_lbl'));
   _setText('lbl-client-email',   t('client_email_lbl'));
   _setText('lbl-client-budget',  t('client_budget_lbl'));
@@ -2253,8 +2304,18 @@ function openShowingDetail(showingId) {
     cancelled: t('status_cancelled'),
   };
 
-  setHtml('sd-address',  esc(addr) + (city ? ', ' + esc(city) : ''));
-  setHtml('sd-client',   esc(s.client_name || '—'));
+  if (s.property_id) {
+    setHtml('sd-address', `<a href="#" onclick="App.closeModal('modal-showing-detail');App.openProperty('${s.property_id}');return false" style="color:var(--navy);font-weight:600;text-decoration:underline">${esc(addr)}${city ? ', ' + esc(city) : ''}</a>`);
+  } else if (s.is_partner_object || s.partner_object) {
+    setHtml('sd-address', `<span class="type-badge type-renter">${t('partner_object')}</span> ${esc(s.partner_object || '—')}`);
+  } else {
+    setHtml('sd-address', esc(addr) + (city ? ', ' + esc(city) : ''));
+  }
+  if (s.client_id) {
+    setHtml('sd-client', `<a href="#" onclick="App.closeModal('modal-showing-detail');App.openClientModal('${s.client_id}');return false" style="color:var(--navy);font-weight:600;text-decoration:underline">${esc(s.client_name || '—')}</a>`);
+  } else {
+    setHtml('sd-client', esc(s.client_name || '—'));
+  }
   setHtml('sd-phone',    s.client_phone ? `<a href="tel:${esc(s.client_phone)}" style="color:var(--navy)">${esc(s.client_phone)}</a>` : '—');
   setHtml('sd-time',     fmtTime(s.scheduled_at) + ' · ' + fmtDate(s.scheduled_at));
   setHtml('sd-meta',     [
@@ -2559,6 +2620,13 @@ async function openShowingModal() {
   document.getElementById('ms-date').value  = isoDate(new Date());
   document.getElementById('ms-time').value  = '11:00';
   document.getElementById('ms-notes').value = '';
+  // сброс блока «объект партнёра»
+  const pcb = document.getElementById('ms-partner-cb');
+  if (pcb) pcb.checked = false;
+  const pw = document.getElementById('ms-partner-wrap');
+  if (pw) pw.style.display = 'none';
+  const po = document.getElementById('ms-partner-obj');
+  if (po) po.value = '';
 
   openModal('modal-showing');
   // Translate showing modal labels directly
@@ -2576,37 +2644,62 @@ async function openShowingModal() {
   _setAttr('combo-client-input', 'placeholder', t('ms_client_ph2'));
 }
 
+function onShowingPartnerToggle(checked) {
+  const wrap = document.getElementById('ms-partner-wrap');
+  if (wrap) wrap.style.display = checked ? 'block' : 'none';
+  const summary   = document.getElementById('ms-prop-summary');
+  const comboWrap = document.getElementById('ms-prop-combo-wrap');
+  if (checked) {
+    if (summary)   summary.style.display   = 'none';
+    if (comboWrap) comboWrap.style.display = 'none';
+  } else if (_currentPropertyId) {
+    if (summary)   summary.style.display   = 'flex';
+    if (comboWrap) comboWrap.style.display = 'none';
+  } else {
+    if (comboWrap) comboWrap.style.display = 'block';
+  }
+}
+
 async function saveShowing() {
   // Get values from comboboxes
   const clientId = getComboValue('client');
   const date     = document.getElementById('ms-date').value;
   const time     = document.getElementById('ms-time').value;
   const notes    = document.getElementById('ms-notes').value.trim();
+  const partner    = !!document.getElementById('ms-partner-cb')?.checked;
+  const partnerObj = (document.getElementById('ms-partner-obj')?.value || '').trim();
 
   // Property: either from detail panel or from prop combobox
   if (!_currentPropertyId) _currentPropertyId = getComboValue('prop');
 
   if (!clientId)           { toast(t('toast_select_client'), true); return; }
   if (!date || !time)      { toast(t('toast_select_date'), true); return; }
-  if (!_currentPropertyId) { toast(t('err_no_property'), true); return; }
+  if (partner) {
+    if (!partnerObj)       { toast(t('showing_partner_ph'), true); return; }
+  } else if (!_currentPropertyId) {
+    toast(t('err_no_property'), true); return;
+  }
 
   const scheduledAt = date + 'T' + time + ':00';
+  const propId = partner ? null : _currentPropertyId;
 
   try {
     // 1. Create showing
     const showing = await apiFetch('/showings/', {
       method: 'POST',
       body: JSON.stringify({
-        property_id:  _currentPropertyId,
+        property_id:  propId,
         client_id:    clientId,
         scheduled_at: scheduledAt,
         notes:        notes || null,
+        is_partner_object: partner,
+        partner_object:    partner ? partnerObj : null,
       }),
     });
 
     // 2. Create task linked to showing + property + client
     const clientName = state.clients.find(c => c.id === clientId)?.name || '';
-    const propAddr   = showing.property_address || '';
+    const propAddr   = partner ? partnerObj : (showing.property_address || '');
     await apiFetch('/tasks/', {
       method: 'POST',
       body: JSON.stringify({
@@ -2614,7 +2707,7 @@ async function saveShowing() {
         priority:    'normal',
         due_date:    scheduledAt,
         client_id:   clientId,
-        property_id: _currentPropertyId,
+        property_id: propId,
         showing_id:  showing.id,
         notes:       notes || null,
       }),
@@ -2712,6 +2805,7 @@ const App = {
   openNewShowingModal,
   clearCombo,
   saveShowing,
+  onShowingPartnerToggle,
   setAddrLang,
   openTaskModal,
   setTaskPrio,

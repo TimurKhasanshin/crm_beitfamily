@@ -27,7 +27,14 @@ MIGRATIONS = {
     "leads": {
         "deal_kind": "VARCHAR",
     },
+    "showings": {
+        "is_partner_object": "BOOLEAN DEFAULT 0",
+        "partner_object": "VARCHAR",
+    },
     "properties": {
+        "house_number": "VARCHAR",
+        "apt_number": "VARCHAR",
+        "has_shelter_building": "BOOLEAN DEFAULT 0",
         "owner_id": "VARCHAR",
         "marketing_active": "BOOLEAN DEFAULT 1",
         "publish_site": "BOOLEAN DEFAULT 1",
@@ -73,9 +80,61 @@ def existing_columns(conn, table: str) -> set:
     return {r[1] for r in rows}
 
 
+def _showings_property_notnull(conn) -> bool:
+    """True, если showings.property_id ещё объявлен NOT NULL (старая схема)."""
+    rows = conn.execute(text("PRAGMA table_info(showings)")).fetchall()
+    for r in rows:  # (cid, name, type, notnull, dflt, pk)
+        if r[1] == "property_id":
+            return bool(r[3])
+    return False
+
+
+def _rebuild_showings_nullable(conn):
+    """
+    Пересобирает таблицу showings, делая property_id NULLABLE и добавляя
+    колонки объекта партнёра. Нужно, т.к. SQLite не умеет снимать NOT NULL
+    через ALTER. Данные сохраняются.
+    """
+    have = existing_columns(conn, "showings")
+    if not have:
+        return  # таблицы нет — create_all уже создал правильную
+    if not _showings_property_notnull(conn):
+        return  # уже nullable — ничего не делаем
+    print("♻️  Пересборка showings (property_id → nullable, +партнёр)…")
+    conn.execute(text("PRAGMA foreign_keys=OFF"))
+    conn.execute(text("DROP TABLE IF EXISTS showings__new"))
+    conn.execute(text("""
+        CREATE TABLE showings__new (
+            id VARCHAR PRIMARY KEY,
+            agent_id VARCHAR NOT NULL REFERENCES agents(id),
+            property_id VARCHAR REFERENCES properties(id),
+            client_id VARCHAR NOT NULL REFERENCES clients(id),
+            scheduled_at DATETIME NOT NULL,
+            status VARCHAR,
+            notes TEXT,
+            is_partner_object BOOLEAN DEFAULT 0,
+            partner_object VARCHAR,
+            created_at DATETIME
+        )
+    """))
+    conn.execute(text("""
+        INSERT INTO showings__new
+            (id, agent_id, property_id, client_id, scheduled_at, status, notes, created_at)
+        SELECT id, agent_id, property_id, client_id, scheduled_at, status, notes, created_at
+        FROM showings
+    """))
+    conn.execute(text("DROP TABLE showings"))
+    conn.execute(text("ALTER TABLE showings__new RENAME TO showings"))
+    conn.execute(text("PRAGMA foreign_keys=ON"))
+    print("   showings пересобрана.")
+
+
 def main():
     # На случай отсутствия новых таблиц (leases и т.п.)
     Base.metadata.create_all(bind=engine)
+
+    with engine.begin() as conn:
+        _rebuild_showings_nullable(conn)
 
     added = 0
     with engine.begin() as conn:

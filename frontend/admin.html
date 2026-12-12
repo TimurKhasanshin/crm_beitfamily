@@ -473,7 +473,7 @@ select.form-control { cursor: pointer; }
       <span class="nav-icon">◈</span> <span id="nav-dashboard">Дашборд</span>
     </div>
     <div class="nav-item" onclick="navigate('leads')">
-      <span class="nav-icon">✦</span> <span id="nav-leads">Лиды</span>
+      <span class="nav-icon">✦</span> <span id="nav-leads">Заявки</span>
     </div>
     <div class="nav-item" onclick="navigate('agents')">
       <span class="nav-icon">◎</span> <span id="nav-agents">Агенты</span>
@@ -655,10 +655,10 @@ select.form-control { cursor: pointer; }
       </div>
       <table>
         <thead><tr>
-          <th id="th-p-addr">Адрес</th><th id="th-p-city">Город</th><th id="th-p-agent">Агент</th><th id="th-p-deal">Сделка</th><th id="th-p-price">Цена ₪</th><th id="th-p-rooms">Комн.</th><th id="th-p-area">м²</th><th id="th-p-status">Статус</th><th></th>
+          <th id="th-p-addr">Адрес</th><th id="th-p-city">Город</th><th id="th-p-agent">Агент</th><th id="th-p-deal">Сделка</th><th id="th-p-price">Цена ₪</th><th id="th-p-rooms">Комн.</th><th id="th-p-area">м²</th><th id="th-p-pub">Публ.</th><th id="th-p-status">Статус</th><th></th>
         </tr></thead>
         <tbody id="props-tbody">
-          <tr><td colspan="9" class="empty">Загрузка...</td></tr>
+          <tr><td colspan="10" class="empty">Загрузка...</td></tr>
         </tbody>
       </table>
     </div>
@@ -687,10 +687,10 @@ select.form-control { cursor: pointer; }
     </div>
     <div class="card">
       <div class="card-header">
-        <span class="card-title" id="leads-title">Лиды <span id="leads-count" style="color:var(--text-muted);font-weight:400"></span></span>
+        <span class="card-title" id="leads-title">Заявки <span id="leads-count" style="color:var(--text-muted);font-weight:400"></span></span>
         <div class="card-tools">
           <input class="search-input" id="leads-pg-search" placeholder="Имя, телефон, email..." oninput="filterLeadsPage()">
-          <button class="btn btn-gold btn-sm" id="lead-add-btn" onclick="openLeadModal()">+ Лид</button>
+          <button class="btn btn-gold btn-sm" id="lead-add-btn" onclick="openLeadModal()">+ Заявка</button>
         </div>
       </div>
       <div style="padding:12px 20px;border-bottom:1px solid var(--gray-border);display:flex;flex-wrap:wrap;gap:16px;align-items:center">
@@ -746,6 +746,7 @@ select.form-control { cursor: pointer; }
           <button class="chip" id="cf-renter" onclick="setClientAdmFilter('renter',this)">Арендаторы</button>
           <button class="chip" id="cf-seller" onclick="setClientAdmFilter('seller',this)">Продавцы</button>
           <button class="chip" id="cf-landlord" onclick="setClientAdmFilter('landlord',this)">Арендодатели</button>
+          <button class="chip" id="cf-realtor" onclick="setClientAdmFilter('realtor',this)">Риелторы</button>
         </div>
       </div>
       <table>
@@ -1007,6 +1008,7 @@ select.form-control { cursor: pointer; }
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" class="cadm-role" value="seller" style="width:15px;height:15px"> <span data-role-lbl="seller">Продавец</span></label>
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" class="cadm-role" value="renter" style="width:15px;height:15px"> <span data-role-lbl="renter">Арендатор</span></label>
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" class="cadm-role" value="landlord" style="width:15px;height:15px"> <span data-role-lbl="landlord">Арендодатель</span></label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" class="cadm-role" value="realtor" style="width:15px;height:15px"> <span data-role-lbl="realtor">Риелтор (партнёр)</span></label>
           </div>
         </div>
         <div class="form-group">
@@ -1033,6 +1035,10 @@ select.form-control { cursor: pointer; }
           <label>Заметки</label>
           <textarea class="form-control" id="cadm-notes" rows="2"></textarea>
         </div>
+        <div class="form-group" id="cadm-objects-group" style="grid-column:1 / -1;display:none">
+          <label id="cadm-objects-lbl">Объекты клиента</label>
+          <div id="cadm-objects-list" style="display:flex;flex-direction:column;gap:6px"></div>
+        </div>
       </div>
     </div>
     <div class="modal-footer" style="display:flex;justify-content:space-between;align-items:center">
@@ -1049,7 +1055,7 @@ select.form-control { cursor: pointer; }
 <div class="overlay" id="modal-lead">
   <div class="modal" style="max-width:640px">
     <div class="modal-header">
-      <span class="modal-title" id="lead-modal-title">Лид</span>
+      <span class="modal-title" id="lead-modal-title">Заявка</span>
       <button class="modal-close" onclick="closeModal('modal-lead')">✕</button>
     </div>
     <div class="modal-body">
@@ -1118,6 +1124,20 @@ select.form-control { cursor: pointer; }
         <div class="form-group">
           <label id="lbl-lead-campaign">Рекл. кампания</label>
           <input class="form-control" id="lead-campaign" type="text">
+        </div>
+        <div class="form-group" style="position:relative">
+          <label id="lbl-lead-client-pick">Клиент</label>
+          <input class="form-control" id="lead-cl-input" autocomplete="off" placeholder="Имя или телефон…"
+            oninput="ownerSearch('lead-cl',this.value)" onblur="ownerBlur('lead-cl')">
+          <input type="hidden" id="lead-cl-id">
+          <div id="lead-cl-dd" style="display:none;position:absolute;z-index:30;left:0;right:0;background:#fff;border:1px solid var(--gray-border);border-radius:8px;max-height:220px;overflow:auto;box-shadow:0 6px 18px rgba(0,0,0,.12)"></div>
+        </div>
+        <div class="form-group" style="position:relative">
+          <label id="lbl-lead-object-pick">Объект</label>
+          <input class="form-control" id="lead-ob-input" autocomplete="off" placeholder="Адрес или город…"
+            oninput="leadObjSearch(this.value)" onblur="ownerBlur('lead-ob')">
+          <input type="hidden" id="lead-ob-id">
+          <div id="lead-ob-dd" style="display:none;position:absolute;z-index:30;left:0;right:0;background:#fff;border:1px solid var(--gray-border);border-radius:8px;max-height:220px;overflow:auto;box-shadow:0 6px 18px rgba(0,0,0,.12)"></div>
         </div>
         <div class="form-group" id="lead-answers-group" style="grid-column:1 / -1;display:none">
           <label id="lbl-lead-answers">Содержимое заявки</label>
@@ -1361,6 +1381,14 @@ select.form-control { cursor: pointer; }
           <label id="lbl-p-hood">Район</label>
           <input class="form-control" id="p-neighborhood" placeholder="Центр">
         </div>
+        <div class="form-group">
+          <label id="lbl-p-house-no">Дом №</label>
+          <input class="form-control" id="p-house-no" placeholder="12/3">
+        </div>
+        <div class="form-group">
+          <label id="lbl-p-apt-no">Квартира №</label>
+          <input class="form-control" id="p-apt-no" placeholder="5">
+        </div>
 
       </div><!-- /form-grid basic -->
       </div><!-- /panel basic -->
@@ -1377,7 +1405,7 @@ select.form-control { cursor: pointer; }
           <input class="form-control" id="p-entry-date" placeholder="flexible / немедленно / дата">
         </div>
         <div class="form-group">
-          <label id="lbl-p-arnona">Арнона (₪/мес)</label>
+          <label id="lbl-p-arnona">Арнона (₪/2мес)</label>
           <input class="form-control" id="p-arnona" type="number" placeholder="1350">
         </div>
         <div class="form-group">
@@ -1440,12 +1468,13 @@ select.form-control { cursor: pointer; }
         <div class="checkbox-group">
           <label class="checkbox-item" id="cb-elevator"><input type="checkbox" id="p-elevator"> 🛗 Лифт</label>
           <label class="checkbox-item" id="cb-parking"><input type="checkbox" id="p-parking"> 🚗 Парковка</label>
-          <label class="checkbox-item" id="cb-storage"><input type="checkbox" id="p-storage"> 📦 Махсан</label>
+          <label class="checkbox-item" id="cb-storage"><input type="checkbox" id="p-storage"> 📦 Кладовая (махсан)</label>
           <label class="checkbox-item" id="cb-mamad"><input type="checkbox" id="p-mamad"> 🛡️ Мамад</label>
+          <label class="checkbox-item" id="cb-shelter"><input type="checkbox" id="p-shelter"> 🚪 Миклат в здании</label>
           <label class="checkbox-item" id="cb-balcony"><input type="checkbox" id="p-balcony"> 🌿 Балкон</label>
           <label class="checkbox-item" id="cb-garden"><input type="checkbox" id="p-garden-cb"> 🌳 Сад</label>
           <label class="checkbox-item" id="cb-ac"><input type="checkbox" id="p-ac"> ❄️ Кондиционер</label>
-          <label class="checkbox-item" id="cb-solar"><input type="checkbox" id="p-solar"> ☀️ Дод Шемеш</label>
+          <label class="checkbox-item" id="cb-solar"><input type="checkbox" id="p-solar"> ☀️ Солнечный бойлер</label>
           <label class="checkbox-item" id="cb-pool"><input type="checkbox" id="p-pool"> 🏊 Бассейн</label>
           <label class="checkbox-item" id="cb-accessible"><input type="checkbox" id="p-accessible"> ♿ Доступность</label>
           <label class="checkbox-item" id="cb-exclusive"><input type="checkbox" id="p-exclusive"> ⭐ Эксклюзив</label>
@@ -1710,21 +1739,21 @@ const ADMIN_TRANSLATIONS = {
     err_fill:       'Заполните имя и email',
     err_session_expired: 'Сессия истекла — войдите снова',
     nav_leases:     'Договоры',
-    nav_leads:      'Лиды',
+    nav_leads:      'Заявки',
     nav_clients:    'Клиенты',
-    ctype_buyer:    'Покупатель', ctype_renter: 'Арендатор', ctype_seller: 'Продавец', ctype_landlord: 'Арендодатель',
+    ctype_buyer:    'Покупатель', ctype_renter: 'Арендатор', ctype_seller: 'Продавец', ctype_landlord: 'Арендодатель', ctype_realtor: 'Риелтор (партнёр)',
     lbl_cadm_roles: 'Роли (можно несколько) *', err_client_role: 'Выберите хотя бы одну роль',
-    cf_buyer: 'Покупатели', cf_renter: 'Арендаторы', cf_seller: 'Продавцы', cf_landlord: 'Арендодатели',
+    cf_buyer: 'Покупатели', cf_renter: 'Арендаторы', cf_seller: 'Продавцы', cf_landlord: 'Арендодатели', cf_realtor: 'Риелторы',
     opt_admin:      'Администратор', empty_clients: 'Клиентов нет',
     client_new:     'Новый клиент', client_saved: 'Клиент сохранён', client_deleted: 'Клиент удалён',
     client_del_confirm: 'Удалить клиента?', err_client_name: 'Укажите имя',
     btn_open:       'Открыть',
-    empty_leads2:   'Лидов пока нет',
-    lead_title:     'Лид',
-    lead_new_title: 'Новый лид',
-    lead_saved:     'Лид сохранён',
-    lead_deleted:   'Лид удалён',
-    lead_del_confirm: 'Удалить лид?',
+    empty_leads2:   'Заявок пока нет',
+    lead_title:     'Заявка',
+    lead_new_title: 'Новая заявка',
+    lead_saved:     'Заявка сохранена',
+    lead_deleted:   'Заявка удалена',
+    lead_del_confirm: 'Удалить заявку?',
     lead_no_comments: 'Комментариев пока нет',
     lead_all_sources: 'Все источники',
     lead_all_agents:  'Все ответственные',
@@ -1802,9 +1831,9 @@ const ADMIN_TRANSLATIONS = {
     footer:         'Beit CRM © 2026',
     years_suffix:   ' л.',
     cb_elevator:    '🛗 Лифт',        cb_parking:     '🚗 Парковка',
-    cb_storage:     '📦 Махсан',       cb_mamad:       '🛡️ Мамад',
+    cb_storage:     '📦 Кладовая (махсан)', cb_mamad:    '🛡️ Мамад',  cb_shelter: '🚪 Миклат в здании',
     cb_balcony:     '🌿 Балкон',       cb_garden:      '🌳 Сад',
-    cb_ac:          '❄️ Кондиционер', cb_solar:       '☀️ Дод Шемеш',
+    cb_ac:          '❄️ Кондиционер', cb_solar:       '☀️ Солнечный бойлер',
     cb_pool:        '🏊 Бассейн',      cb_accessible:  '♿ Доступность',
     cb_exclusive:   '⭐ Эксклюзив',
     opt_not_set:    '— не указано —',
@@ -1851,7 +1880,8 @@ const ADMIN_TRANSLATIONS = {
     lbl_addr_he:    'Адрес (HE)',      lbl_city_en:    'Город (EN) *',
     lbl_city_ru:    'Город (RU)',      lbl_city_he:    'Город (HE)',
     lbl_hood:       'Район',           lbl_price:      'Цена (₪) *',
-    lbl_entry:      'Дата въезда',     lbl_arnona:     'Арнона (₪/мес)',
+    lbl_house_no:   'Дом №',           lbl_apt_no:     'Квартира №',
+    lbl_entry:      'Дата въезда',     lbl_arnona:     'Арнона (₪/2мес)',
     lbl_vaad:       'Ваад Байт',       lbl_rooms:      'Комнат',
     lbl_baths:      'Ванных',          lbl_area:       'Площадь (м²)',
     lbl_garden:     'Площадь сада',    lbl_floor:      'Этаж',
@@ -1999,9 +2029,9 @@ const ADMIN_TRANSLATIONS = {
     nav_leases:     'Leases',
     nav_leads:      'Leads',
     nav_clients:    'Clients',
-    ctype_buyer:    'Buyer', ctype_renter: 'Tenant', ctype_seller: 'Seller', ctype_landlord: 'Landlord',
+    ctype_buyer:    'Buyer', ctype_renter: 'Tenant', ctype_seller: 'Seller', ctype_landlord: 'Landlord', ctype_realtor: 'Realtor (partner)',
     lbl_cadm_roles: 'Roles (one or more) *', err_client_role: 'Select at least one role',
-    cf_buyer: 'Buyers', cf_renter: 'Tenants', cf_seller: 'Sellers', cf_landlord: 'Landlords',
+    cf_buyer: 'Buyers', cf_renter: 'Tenants', cf_seller: 'Sellers', cf_landlord: 'Landlords', cf_realtor: 'Realtors',
     opt_admin:      'Administrator', empty_clients: 'No clients',
     client_new:     'New client', client_saved: 'Client saved', client_deleted: 'Client deleted',
     client_del_confirm: 'Delete client?', err_client_name: 'Enter a name',
@@ -2086,7 +2116,7 @@ const ADMIN_TRANSLATIONS = {
     footer:         'Beit CRM © 2026',
     years_suffix:   ' yr.',
     cb_elevator:    '🛗 Elevator',    cb_parking:     '🚗 Parking',
-    cb_storage:     '📦 Storage',     cb_mamad:       '🛡️ Safe Room',
+    cb_storage:     '📦 Storage',     cb_mamad:       '🛡️ Safe Room',  cb_shelter: '🚪 Shelter in building',
     cb_balcony:     '🌿 Balcony',     cb_garden:      '🌳 Garden',
     cb_ac:          '❄️ A/C',         cb_solar:       '☀️ Solar Heater',
     cb_pool:        '🏊 Pool',         cb_accessible:  '♿ Accessible',
@@ -2135,7 +2165,8 @@ const ADMIN_TRANSLATIONS = {
     lbl_addr_he:    'Address (HE)',    lbl_city_en:    'City (EN) *',
     lbl_city_ru:    'City (RU)',       lbl_city_he:    'City (HE)',
     lbl_hood:       'Neighborhood',    lbl_price:      'Price (₪) *',
-    lbl_entry:      'Entry Date',      lbl_arnona:     'Arnona (₪/mo)',
+    lbl_house_no:   'House No.',       lbl_apt_no:     'Apt No.',
+    lbl_entry:      'Entry Date',      lbl_arnona:     'Arnona (₪/2mo)',
     lbl_vaad:       'Va\'ad Bayit',   lbl_rooms:      'Rooms',
     lbl_baths:      'Bathrooms',       lbl_area:       'Area (m²)',
     lbl_garden:     'Garden Area',     lbl_floor:      'Floor',
@@ -2283,7 +2314,7 @@ const ADMIN_TRANSLATIONS = {
     nav_leases:     'חוזים',
     nav_leads:      'לידים',
     nav_clients:    'לקוחות',
-    ctype_buyer:    'קונה', ctype_renter: 'שוכר', ctype_seller: 'מוכר', ctype_landlord: 'משכיר',
+    ctype_buyer:    'קונה', ctype_renter: 'שוכר', ctype_seller: 'מוכר', ctype_landlord: 'משכיר', ctype_realtor: 'מתווך (שותף)',
     lbl_cadm_roles: 'תפקידים (אפשר כמה) *', err_client_role: 'בחרו לפחות תפקיד אחד',
     cf_buyer: 'קונים', cf_renter: 'שוכרים', cf_seller: 'מוכרים', cf_landlord: 'משכירים',
     opt_admin:      'מנהל', empty_clients: 'אין לקוחות',
@@ -2370,7 +2401,7 @@ const ADMIN_TRANSLATIONS = {
     footer:         'Beit CRM © 2026',
     years_suffix:   ' שנ׳',
     cb_elevator:    '🛗 מעלית',        cb_parking:     '🚗 חניה',
-    cb_storage:     '📦 מחסן',         cb_mamad:       '🛡️ ממ"ד',
+    cb_storage:     '📦 מחסן',         cb_mamad:       '🛡️ ממ"ד',  cb_shelter: '🚪 מקלט בבניין',
     cb_balcony:     '🌿 מרפסת',        cb_garden:      '🌳 גינה',
     cb_ac:          '❄️ מיזוג',        cb_solar:       '☀️ דוד שמש',
     cb_pool:        '🏊 בריכה',        cb_accessible:  '♿ נגישות',
@@ -2419,7 +2450,8 @@ const ADMIN_TRANSLATIONS = {
     lbl_addr_he:    'כתובת (HE)',     lbl_city_en:    'עיר (EN) *',
     lbl_city_ru:    'עיר (RU)',       lbl_city_he:    'עיר (HE)',
     lbl_hood:       'שכונה',           lbl_price:      'מחיר (₪) *',
-    lbl_entry:      'תאריך כניסה',    lbl_arnona:     'ארנונה (₪/חו׳)',
+    lbl_house_no:   'מס\' בית',         lbl_apt_no:     'מס\' דירה',
+    lbl_entry:      'תאריך כניסה',    lbl_arnona:     'ארנונה (₪/חודשיים)',
     lbl_vaad:       'ועד בית',         lbl_rooms:      'חדרים',
     lbl_baths:      'חדרי רחצה',      lbl_area:       'שטח (מ"ר)',
     lbl_garden:     'שטח גינה',        lbl_floor:      'קומה',
@@ -2594,7 +2626,7 @@ function fillAdminSelects() {
   // Amenity checkboxes
   const cbMap = {
     'cb-elevator': 'cb_elevator', 'cb-parking':    'cb_parking',
-    'cb-storage':  'cb_storage',  'cb-mamad':       'cb_mamad',
+    'cb-storage':  'cb_storage',  'cb-mamad':       'cb_mamad',  'cb-shelter': 'cb_shelter',
     'cb-balcony':  'cb_balcony',  'cb-garden':      'cb_garden',
     'cb-ac':       'cb_ac',       'cb-solar':       'cb_solar',
     'cb-pool':     'cb_pool',     'cb-accessible':  'cb_accessible',
@@ -2846,6 +2878,8 @@ function applyAdminLang() {
   _at('lbl-p-city-ru', 'lbl_city_ru');
   _at('lbl-p-city-he', 'lbl_city_he');
   _at('lbl-p-hood',    'lbl_hood');
+  _at('lbl-p-house-no','lbl_house_no');
+  _at('lbl-p-apt-no',  'lbl_apt_no');
   _at('lbl-p-price',   'lbl_price');
   _at('lbl-p-entry',   'lbl_entry');
   _at('lbl-p-arnona',  'lbl_arnona');
@@ -3236,6 +3270,7 @@ function openClientAdm(id) {
     ['cadm-id','cadm-name','cadm-phone','cadm-phones','cadm-email','cadm-budget','cadm-rooms','cadm-city','cadm-birth','cadm-notes'].forEach(x => V(x, ''));
     cadmSetRoles('buyer'); V('cadm-agent', '');
     del.style.display = 'none';
+    document.getElementById('cadm-objects-group').style.display = 'none';
     openModal('modal-client-adm');
     return;
   }
@@ -3248,6 +3283,45 @@ function openClientAdm(id) {
   V('cadm-city', c.city_preference || ''); V('cadm-birth', c.birth_date || ''); V('cadm-notes', c.notes || '');
   del.style.display = '';
   openModal('modal-client-adm');
+  loadClientObjectsAdm(c);
+}
+
+async function loadClientObjectsAdm(c) {
+  const group = document.getElementById('cadm-objects-group');
+  const box = document.getElementById('cadm-objects-list');
+  const roles = (c.roles || c.client_type || '').split(',').map(s => s.trim()).filter(Boolean);
+  const owns = roles.includes('seller') || roles.includes('landlord');
+  group.style.display = 'none';
+  box.innerHTML = '';
+  try {
+    if (owns) {
+      // Объекты, где клиент — владелец (продаёт/сдаёт)
+      const list = await apiFetch('/properties-admin/?' + new URLSearchParams({ q: '' }));
+      const mine = (list || []).filter(p => p.owner_id === c.id);
+      document.getElementById('cadm-objects-lbl').textContent =
+        roles.includes('seller') && !roles.includes('landlord') ? 'Продаёт' :
+        roles.includes('landlord') && !roles.includes('seller') ? 'Сдаёт' : 'Объекты клиента';
+      if (!mine.length) { box.innerHTML = `<div style="color:var(--text-muted);font-size:12px">Нет объектов</div>`; }
+      else box.innerHTML = mine.map(p => `
+        <div style="display:flex;justify-content:space-between;align-items:center;background:var(--gray-bg,#f6f6f4);border-radius:8px;padding:6px 10px">
+          <span style="font-size:13px">${esc(getAddrAdmin(p,'address') || p.title || '—')}${p.price ? ' · ₪' + fmtPrice(p.price) : ''}</span>
+          <button class="btn btn-outline btn-sm" onclick="openPropertyModal('${p.id}')">${at('btn_open') || 'Открыть'}</button>
+        </div>`).join('');
+      group.style.display = '';
+    } else {
+      // Покупатель/арендатор — интересы к объектам
+      const interests = await apiFetch('/interests/?client_id=' + c.id).catch(() => []);
+      document.getElementById('cadm-objects-lbl').textContent = 'Интересы к объектам';
+      if (interests && interests.length) {
+        box.innerHTML = interests.map(i => `
+          <div style="display:flex;justify-content:space-between;align-items:center;background:var(--gray-bg,#f6f6f4);border-radius:8px;padding:6px 10px">
+            <span style="font-size:13px">${esc(i.property_address || '—')}</span>
+            ${i.property_id ? `<button class="btn btn-outline btn-sm" onclick="openPropertyModal('${i.property_id}')">${at('btn_open') || 'Открыть'}</button>` : ''}
+          </div>`).join('');
+        group.style.display = '';
+      }
+    }
+  } catch(e) { /* тихо: блок просто не покажем */ }
 }
 
 async function saveClientAdm() {
@@ -3639,6 +3713,7 @@ async function openLeadModal(id) {
     document.getElementById('lead-outcome').value = '';
     document.getElementById('lead-agent').value = '';
     document.getElementById('lead-answers-group').style.display = 'none';
+    ownerSet('lead-cl', '', ''); ownerSet('lead-ob', '', '');
     commentsWrap.style.display = 'none';
     delBtn.style.display = 'none';
     openModal('modal-lead');
@@ -3666,6 +3741,8 @@ async function openLeadModal(id) {
     } else {
       ansGroup.style.display = 'none';
     }
+    ownerSet('lead-cl', l.client_id || '', l.client_id ? (l.client_name || l.name || '') : '');
+    ownerSet('lead-ob', l.property_id || '', l.property_id ? (l.property_address || '') : '');
     renderLeadComments(l.comments || []);
     commentsWrap.style.display = '';
     delBtn.style.display = '';
@@ -3699,6 +3776,8 @@ async function saveLead() {
     agent_id:      document.getElementById('lead-agent').value || null,
     ad_campaign:   document.getElementById('lead-campaign').value.trim() || null,
     notes:         document.getElementById('lead-notes').value.trim() || null,
+    client_id:     document.getElementById('lead-cl-id').value || null,
+    property_id:   document.getElementById('lead-ob-id').value || null,
   };
   try {
     if (id) await apiFetch('/leads/' + id, { method:'PATCH', body: JSON.stringify(body) });
@@ -4014,11 +4093,28 @@ function filterProps() {
   renderProperties(filtered);
 }
 
+function pubPills(p) {
+  // Цвет статуса публикации: серый — выключено, зелёный — опубликовано/уйдёт в выгрузку,
+  // красный — включено, но ещё не выгружено на сайт.
+  const mk = p.marketing_active !== false;
+  const pill = (label, color, title) =>
+    `<span title="${title}" style="display:inline-block;font-size:10px;font-weight:700;color:#fff;background:${color};border-radius:4px;padding:1px 5px;margin-inline-end:4px">${label}</span>`;
+  const grey = '#9aa5b1', green = '#2e9e44', red = '#d9534f';
+  let siteColor = grey, siteTitle = 'Сайт: выкл.';
+  if (mk && p.publish_site !== false) {
+    if (p.site_external_id) { siteColor = green; siteTitle = 'Сайт: опубликован'; }
+    else { siteColor = red; siteTitle = 'Сайт: не выгружен'; }
+  }
+  let waColor = grey, waTitle = 'WhatsApp: выкл.';
+  if (mk && p.publish_whatsapp !== false) { waColor = green; waTitle = 'WhatsApp: в каталоге'; }
+  return pill('web', siteColor, siteTitle) + pill('WA', waColor, waTitle);
+}
+
 function renderProperties(list) {
   document.getElementById('props-count').textContent = `(${list.length})`;
   const tb = document.getElementById('props-tbody');
   if (!list.length) {
-    tb.innerHTML = `<tr><td colspan="9" class="empty"><div class="empty-icon">▣</div>${at('empty_props')}</td></tr>`;
+    tb.innerHTML = `<tr><td colspan="10" class="empty"><div class="empty-icon">▣</div>${at('empty_props')}</td></tr>`;
     return;
   }
   tb.innerHTML = list.map(p => {
@@ -4036,6 +4132,7 @@ function renderProperties(list) {
       <td>₪${fmtPrice(p.price)}</td>
       <td>${p.rooms ?? '—'}</td>
       <td>${p.area_sqm ?? '—'}</td>
+      <td>${pubPills(p)}</td>
       <td><span class="badge ${statusBadge(p.status)}">${statusLabel(p.status)}</span></td>
       <td class="actions">
         <button class="btn btn-outline btn-sm" onclick="openPropertyModal('${p.id}')">${at('btn_edit')}</button>
@@ -4065,6 +4162,28 @@ function ownerSearch(prefix, q) {
       dd.innerHTML = list.slice(0, 30).map(c => {
         const label = esc(c.name) + (c.phone ? ' · ' + esc(c.phone) : '');
         return `<div data-id="${c.id}" data-label="${label}" onmousedown="ownerPick(this,'${prefix}')"
+          style="padding:8px 10px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--gray-border)"
+          onmouseover="this.style.background='var(--navy-pale)'" onmouseout="this.style.background='#fff'">${label}</div>`;
+      }).join('');
+      dd.style.display = 'block';
+    } catch(e) { /* тихо */ }
+  }, 250);
+}
+const _leadObjTimer = {};
+function leadObjSearch(q) {
+  clearTimeout(_leadObjTimer.t);
+  const dd = document.getElementById('lead-ob-dd');
+  document.getElementById('lead-ob-id').value = '';
+  const query = (q || '').trim();
+  if (query.length < 2) { if (dd) { dd.style.display = 'none'; dd.innerHTML = ''; } return; }
+  _leadObjTimer.t = setTimeout(async () => {
+    try {
+      const list = await apiFetch('/properties-admin/?q=' + encodeURIComponent(query));
+      if (!dd) return;
+      if (!list.length) { dd.innerHTML = `<div style="padding:8px 10px;color:var(--text-muted);font-size:13px">—</div>`; dd.style.display = 'block'; return; }
+      dd.innerHTML = list.slice(0, 30).map(p => {
+        const label = esc((getAddrAdmin(p,'address') || p.title || '—') + (getAddrAdmin(p,'city') ? ', ' + getAddrAdmin(p,'city') : ''));
+        return `<div data-id="${p.id}" data-label="${label}" onmousedown="ownerPick(this,'lead-ob')"
           style="padding:8px 10px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--gray-border)"
           onmouseover="this.style.background='var(--navy-pale)'" onmouseout="this.style.background='#fff'">${label}</div>`;
       }).join('');
@@ -4151,6 +4270,8 @@ function openPropertyModal(id = null) {
     setVal('p-address',       p.address);
     setVal('p-city',          p.city);
     setVal('p-neighborhood',  p.neighborhood || '');
+    setVal('p-house-no',      p.house_number || '');
+    setVal('p-apt-no',        p.apt_number   || '');
     setVal('p-address-ru',    p.address_ru   || '');
     setVal('p-address-he',    p.address_he   || '');
     setVal('p-city-ru',       p.city_ru      || '');
@@ -4193,11 +4314,12 @@ function openPropertyModal(id = null) {
     setCb('garden',    p.has_garden);
     setCb('ac',        p.has_ac);
     setCb('solar',     p.has_solar_water);
+    setCb('shelter',   p.has_shelter_building);
     setCb('pool',      p.has_pool);
     setCb('accessible',p.accessible);
     setCb('exclusive', p.is_exclusive);
   } else {
-    ['p-title','p-address','p-city','p-neighborhood','p-price','p-entry-date',
+    ['p-title','p-address','p-city','p-neighborhood','p-house-no','p-apt-no','p-price','p-entry-date',
      'p-arnona','p-vaad','p-rooms','p-bathrooms','p-area','p-garden',
      'p-floor','p-floors','p-year','p-desc','p-guid',
      'p-address-ru','p-address-he','p-city-ru','p-city-he',
@@ -4243,6 +4365,8 @@ async function saveProperty() {
     agent_id:      getVal('p-agent-id') || null,
     address, city,
     neighborhood:  getVal('p-neighborhood') || null,
+    house_number:  getVal('p-house-no') || null,
+    apt_number:    getVal('p-apt-no') || null,
     address_ru:    getVal('p-address-ru')    || null,
     address_he:    getVal('p-address-he')    || null,
     city_ru:       getVal('p-city-ru')       || null,
@@ -4279,6 +4403,7 @@ async function saveProperty() {
     has_garden:    getCb('garden'),
     has_ac:        getCb('ac'),
     has_solar_water: getCb('solar'),
+    has_shelter_building: getCb('shelter'),
     has_pool:      getCb('pool'),
     accessible:    getCb('accessible'),
     is_exclusive:  getCb('exclusive'),

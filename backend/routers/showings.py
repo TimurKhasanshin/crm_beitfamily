@@ -106,12 +106,16 @@ def create_showing(
     s = get_settings(db)
     is_privileged = agent.role in ("admin", "manager")
 
-    prop_q = db.query(Property).filter(Property.id == data.property_id)
-    if not s.shared_properties and not is_privileged:
-        prop_q = prop_q.filter(Property.agent_id == agent.id)
-    prop = prop_q.first()
-    if not prop:
-        raise HTTPException(status_code=404, detail="Property not found")
+    # Объект необязателен: показ может быть по объекту партнёра (без нашего объекта).
+    if data.property_id:
+        prop_q = db.query(Property).filter(Property.id == data.property_id)
+        if not s.shared_properties and not is_privileged:
+            prop_q = prop_q.filter(Property.agent_id == agent.id)
+        prop = prop_q.first()
+        if not prop:
+            raise HTTPException(status_code=404, detail="Property not found")
+    elif not (data.is_partner_object or (data.partner_object or "").strip()):
+        raise HTTPException(status_code=422, detail="Нужен объект или объект партнёра")
 
     client_q = db.query(Client).filter(Client.id == data.client_id)
     if not s.shared_clients and not is_privileged:
