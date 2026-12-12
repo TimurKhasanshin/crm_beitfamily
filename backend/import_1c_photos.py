@@ -69,10 +69,23 @@ def _auth():
     return {"Authorization": f"Basic {creds}"}
 
 
-def _get(url, params=None, raw=False):
-    r = requests.get(url, params=params or {},
-                     headers={**_auth(), **({} if raw else {"Accept": "application/json"})},
-                     verify=False, timeout=120)
+def _get(url, params=None, raw=False, retries=3):
+    last = None
+    for attempt in range(retries):
+        try:
+            r = requests.get(url, params=params or {},
+                             headers={**_auth(), **({} if raw else {"Accept": "application/json"})},
+                             verify=False, timeout=180)
+        except requests.exceptions.RequestException as e:  # noqa: BLE001
+            last = e
+            continue
+        # 504/502/503 — шлюз/сервер не успел, пробуем ещё раз
+        if r.status_code in (502, 503, 504):
+            last = requests.HTTPError(f"{r.status_code} {r.reason}")
+            continue
+        return r
+    if isinstance(last, Exception):
+        raise last
     return r
 
 
@@ -80,21 +93,35 @@ def _is_image(ext: str) -> bool:
     return (ext or "").lower().lstrip(".") in IMAGE_EXT
 
 
-def list_files() -> list[dict]:
-    """Все присоединённые файлы объектов (метаданные)."""
+# Только нужные поля — иначе 1С отдаёт тяжёлый ответ и уходит в таймаут
+_LIST_SELECT = "Ref_Key,Расширение,Размер,ВладелецФайла_Key,ИндексКартинки"
+_PAGE = 100
+
+
+def _list_page(skip: int, top: int, select: bool = True):
+    """Одна страница каталога; при ошибке $select повторяет без него."""
+    params = {"$format": "json", "$top": str(top), "$skip": str(skip),
+              "$orderby": "Ref_Key"}
+    if select:
+        params["$select"] = _LIST_SELECT
+    r = _get(f"{BASE}/{FILES_CATALOG}", params)
+    if r.status_code == 400 and select:  # неверное поле в $select — повторяем без него
+        return _list_page(skip, top, select=False)
+    r.raise_for_status()
+    return r.json().get("value", [])
+
+
+def list_files(page: int = _PAGE) -> list[dict]:
+    """Все присоединённые файлы объектов (метаданные), постранично."""
     out, skip = [], 0
     while True:
-        r = _get(f"{BASE}/{FILES_CATALOG}", {
-            "$format": "json", "$top": "1000", "$skip": str(skip),
-        })
-        r.raise_for_status()
-        rows = r.json().get("value", [])
+        rows = _list_page(skip, page)
         if not rows:
             break
         out.extend(rows)
-        if len(rows) < 1000:
+        if len(rows) < page:
             break
-        skip += 1000
+        skip += page
     return out
 
 
@@ -152,13 +179,24 @@ def probe():
     print("   OData:", BASE)
     print("   C1_BINREG:", C1_BINREG or "(не задан)")
     print("   C1_FILE_URL:", C1_FILE_URL or "(не задан)")
-    files = list_files()
-    print(f"   Присоединённых файлов всего: {len(files)}")
-    imgs = [f for f in files if _is_image(f.get("Расширение"))]
-    print(f"   Из них картинок: {len(imgs)}")
-    if not imgs:
+    # лёгкая проверка: берём несколько строк, а не весь каталог (он большой → 504)
+    sample = None
+    for skip in (0, 100, 200):
+        try:
+            rows = _list_page(skip, 50)
+        except Exception as e:  # noqa: BLE001
+            print("   ⚠ не удалось получить список:", str(e)[:120])
+            return
+        imgs = [f for f in rows if _is_image(f.get("Расширение"))]
+        print(f"   Страница skip={skip}: строк {len(rows)}, из них картинок {len(imgs)}")
+        if imgs:
+            sample = imgs[0]
+            break
+        if len(rows) < 50:
+            break
+    if not sample:
+        print("   Картинок не найдено в первых строках каталога.")
         return
-    sample = imgs[0]
     print("   Пробный файл:", sample.get("Ref_Key"), "·", sample.get("Расширение"),
           "·", sample.get("Размер"), "байт")
     print("   Поля файла:", ", ".join(sample.keys()))
