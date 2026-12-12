@@ -251,6 +251,8 @@ async function loadProperties() {
     if (state.propRoomsMin)    params.set('rooms_min', state.propRoomsMin);
     if (state.propPriceMin)    params.set('price_min', state.propPriceMin);
     if (state.propPriceMax)    params.set('price_max', state.propPriceMax);
+    if (state.propLeaseFrom)   params.set('lease_end_from', state.propLeaseFrom);
+    if (state.propLeaseTo)     params.set('lease_end_to', state.propLeaseTo);
     Object.entries(state.propFeatures).forEach(([k, v]) => { if (v) params.set(k, 'true'); });
     state.properties = await apiFetch('/properties/?' + params);
     renderProperties();
@@ -1139,6 +1141,11 @@ function togglePropFilters() {
 
 function onPropCity(val)  { state.propCity = val; loadProperties(); }
 function onPropType(val)  { state.propType = val; loadProperties(); }
+function onPropLeaseEnd(which, val) {
+  if (which === 'from') state.propLeaseFrom = val || '';
+  else state.propLeaseTo = val || '';
+  loadProperties();
+}
 
 function onPropNum(field, val) {
   state[field] = (val || '').trim();
@@ -1156,9 +1163,10 @@ function togglePropFeature(key, el) {
 function resetPropFilters() {
   state.propCity = ''; state.propType = '';
   state.propRoomsMin = ''; state.propPriceMin = ''; state.propPriceMax = '';
+  state.propLeaseFrom = ''; state.propLeaseTo = '';
   state.propFeatures = {};
   ['prop-f-city','prop-f-type'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-  ['prop-f-rooms','prop-f-price-min','prop-f-price-max'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  ['prop-f-rooms','prop-f-price-min','prop-f-price-max','prop-f-lease-from','prop-f-lease-to'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   document.querySelectorAll('#prop-feature-chips .chip').forEach(c => c.classList.remove('active'));
   loadProperties();
 }
@@ -2680,6 +2688,7 @@ const App = {
   onPropCity,
   onPropType,
   onPropNum,
+  onPropLeaseEnd,
   togglePropFeature,
   resetPropFilters,
   setClientTypeFilter,

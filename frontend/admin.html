@@ -634,6 +634,14 @@ select.form-control { cursor: pointer; }
             <label class="filter-lbl" id="lbl-adv-price-max">Цена до, ₪</label>
             <input id="adv-price-max" class="form-control" type="number" min="0" step="1000" placeholder="∞" oninput="onAdvNum('advPriceMax',this.value)">
           </div>
+          <div>
+            <label class="filter-lbl" id="lbl-adv-lease-from">Договор до: с</label>
+            <input id="adv-lease-from" class="form-control" type="date" onchange="onLeaseEnd('from',this.value)">
+          </div>
+          <div>
+            <label class="filter-lbl" id="lbl-adv-lease-to">Договор до: по</label>
+            <input id="adv-lease-to" class="form-control" type="date" onchange="onLeaseEnd('to',this.value)">
+          </div>
           <div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center">
             <div id="adv-feature-chips" style="display:flex;flex-wrap:wrap;gap:8px">
               <button class="chip" id="advf-exclusive" onclick="toggleAdvFeature('is_exclusive',this)">Эксклюзив</button>
@@ -2946,6 +2954,7 @@ let savingProperty    = false;   // флаг «идёт сохранение о�
 let dealFilter   = '';
 let statusFilter = '';
 let advCity = '', advType = '', advRoomsMin = '', advPriceMin = '', advPriceMax = '';
+let advLeaseFrom = '', advLeaseTo = '';
 let advFeatures = {};
 let leases       = [];
 let leaseFilter  = '';
@@ -3448,10 +3457,20 @@ async function toggleAgent(id, isActive) {
 }
 
 // ── PROPERTIES ───────────────────────────────────────────────────────────────
+function onLeaseEnd(which, val) {
+  if (which === 'from') advLeaseFrom = val || '';
+  else advLeaseTo = val || '';
+  loadProperties();
+}
+
 async function loadProperties() {
   try {
+    const params = new URLSearchParams();
+    if (advLeaseFrom) params.set('lease_end_from', advLeaseFrom);
+    if (advLeaseTo)   params.set('lease_end_to', advLeaseTo);
+    const qs = params.toString();
     const [props, ags] = await Promise.all([
-      apiFetch('/properties-admin/'),
+      apiFetch('/properties-admin/' + (qs ? '?' + qs : '')),
       apiFetch('/agents-admin/'),
     ]);
     properties = props;
@@ -3963,9 +3982,11 @@ function toggleAdvFeature(key, el) {
 }
 function resetAdvFilters() {
   advCity = ''; advType = ''; advRoomsMin = ''; advPriceMin = ''; advPriceMax = ''; advFeatures = {};
-  ['adv-city','adv-type','adv-rooms','adv-price-min','adv-price-max'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  const hadLease = advLeaseFrom || advLeaseTo;
+  advLeaseFrom = ''; advLeaseTo = '';
+  ['adv-city','adv-type','adv-rooms','adv-price-min','adv-price-max','adv-lease-from','adv-lease-to'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   document.querySelectorAll('#adv-feature-chips .chip').forEach(c => c.classList.remove('active'));
-  filterProps();
+  if (hadLease) loadProperties(); else filterProps();
 }
 
 function setDealFilter(val, el) {

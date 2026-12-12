@@ -52,6 +52,9 @@ def list_properties(
     is_exclusive: Optional[bool] = Query(None),
     # Sorting
     sort_by:  str = Query("created_at", description="created_at | price | price_asc | rooms | area_sqm | floor"),
+    # Фильтр по дате окончания договора аренды (ISO YYYY-MM-DD)
+    lease_end_from: Optional[str] = Query(None, description="Договор аренды заканчивается не раньше (YYYY-MM-DD)"),
+    lease_end_to:   Optional[str] = Query(None, description="Договор аренды заканчивается не позже (YYYY-MM-DD)"),
     # Pagination
     owner_id: Optional[str] = Query(None, description="Объекты конкретного владельца (клиента)"),
     limit:  int = Query(500, ge=1, le=2000),
@@ -121,6 +124,15 @@ def list_properties(
         query = query.filter(Property.has_garden == has_garden)
     if is_exclusive is not None:
         query = query.filter(Property.is_exclusive == is_exclusive)
+
+    # ── Фильтр по дате окончания договора аренды ───────────────────────────────
+    if lease_end_from or lease_end_to:
+        sub = db.query(Lease.property_id).filter(Lease.end_date.isnot(None))
+        if lease_end_from:
+            sub = sub.filter(Lease.end_date >= lease_end_from)
+        if lease_end_to:
+            sub = sub.filter(Lease.end_date <= lease_end_to)
+        query = query.filter(Property.id.in_(sub))
 
     # ── Sorting ───────────────────────────────────────────────────────────────
     sort_col = SORT_FIELDS.get(sort_by, Property.created_at)

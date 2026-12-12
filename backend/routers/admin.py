@@ -176,6 +176,8 @@ def list_all_properties(
     deal_type:     Optional[str]  = Query(None),
     status:        Optional[str]  = Query(None),
     agent_id:      Optional[str]  = Query(None),
+    lease_end_from: Optional[str] = Query(None, description="Договор аренды заканчивается не раньше (YYYY-MM-DD)"),
+    lease_end_to:   Optional[str] = Query(None, description="Договор аренды заканчивается не позже (YYYY-MM-DD)"),
     limit:  int = Query(1000, ge=1, le=5000),
     offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
@@ -194,6 +196,13 @@ def list_all_properties(
     if deal_type: query = query.filter(Property.deal_type == deal_type)
     if status:    query = query.filter(Property.status == status)
     if agent_id:  query = query.filter(Property.agent_id == agent_id)
+    if lease_end_from or lease_end_to:
+        sub = db.query(Lease.property_id).filter(Lease.end_date.isnot(None))
+        if lease_end_from:
+            sub = sub.filter(Lease.end_date >= lease_end_from)
+        if lease_end_to:
+            sub = sub.filter(Lease.end_date <= lease_end_to)
+        query = query.filter(Property.id.in_(sub))
     rows = query.order_by(Property.created_at.desc()).offset(offset).limit(limit).all()
     return [_prop_out(p) for p in rows]
 
