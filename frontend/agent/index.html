@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Beit CRM · Агент</title>
 <!-- PWA -->
-<link rel="manifest" href="manifest.json?v=30">
+<link rel="manifest" href="manifest.json?v=31">
 <meta name="theme-color" content="#1A2E4A">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
-<link rel="stylesheet" href="app.css?v=30">
+<link rel="stylesheet" href="app.css?v=31">
 <style>
 .lang-btn.active { background: var(--navy-pale) !important; border-color: var(--navy) !important; color: var(--navy) !important; }
 [dir="rtl"] .sidebar { left: auto; right: 0; }
@@ -468,9 +468,10 @@
   <div class="page" id="page-leases">
     <div class="page-body">
       <div class="filter-bar">
-        <div id="lease-chips" style="display:flex;gap:8px">
+        <div id="lease-chips" style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="chip active" onclick="App.setLeaseStatusFilter('',this)" data-i18n="filter_all">Все</button>
           <button class="chip"        onclick="App.setLeaseStatusFilter('active',this)" data-i18n="lease_filter_active">Активные</button>
+          <button class="chip"        onclick="App.setLeaseStatusFilter('expired',this)" data-i18n="lease_filter_expired">Истёкшие</button>
           <button class="chip"        onclick="App.setLeaseStatusFilter('archived',this)" data-i18n="lease_filter_archived">Архив</button>
         </div>
         <div class="search-wrap">
@@ -478,7 +479,33 @@
           <input type="text" id="lease-search-input" placeholder="Адрес, имя, телефон..."
             oninput="App.onLeaseSearch(this.value)">
         </div>
+        <button class="chip" id="lease-filters-toggle" onclick="App.toggleLeaseFilters()">⚙ <span data-i18n="filters_btn">Фильтры</span></button>
         <button class="btn btn-gold btn-sm" id="btn-add-lease" data-i18n="btn_add_lease" onclick="App.openLeaseModal()">+ Договор</button>
+      </div>
+      <div id="lease-filters-panel" style="display:none;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px;padding:14px;background:var(--surface);border:1px solid var(--border);border-radius:12px">
+        <div>
+          <label class="filter-lbl" data-i18n="lease_f_term">Срок окончания</label>
+          <select id="lf-a-term" class="form-control" onchange="App.onLeaseFilter()">
+            <option value="" data-i18n="lf_term_any">— любой —</option>
+            <option value="soon" data-i18n="lf_term_soon">Истекает ≤ 30 дней</option>
+            <option value="overdue" data-i18n="lf_term_overdue">Просрочен</option>
+          </select>
+        </div>
+        <div>
+          <label class="filter-lbl" data-i18n="lease_f_city">Город</label>
+          <input id="lf-a-city" class="form-control" placeholder="Город" oninput="App.onLeaseFilter()">
+        </div>
+        <div>
+          <label class="filter-lbl" data-i18n="lease_f_rent_min">Аренда от, ₪</label>
+          <input id="lf-a-price-min" class="form-control" type="number" min="0" placeholder="0" oninput="App.onLeaseFilter()">
+        </div>
+        <div>
+          <label class="filter-lbl" data-i18n="lease_f_rent_max">Аренда до, ₪</label>
+          <input id="lf-a-price-max" class="form-control" type="number" min="0" placeholder="∞" oninput="App.onLeaseFilter()">
+        </div>
+        <div style="display:flex;align-items:flex-end">
+          <button class="chip" onclick="App.resetLeaseFilters()" data-i18n="filter_reset">Сбросить</button>
+        </div>
       </div>
 
       <div id="leases-list" style="display:flex;flex-direction:column;gap:12px">
@@ -1462,8 +1489,8 @@
 <!-- TOAST -->
 <div class="toast" id="toast"><span id="toast-msg"></span></div>
 
-<script src="i18n.js?v=30"></script>
-<script src="app.js?v=30"></script>
+<script src="i18n.js?v=31"></script>
+<script src="app.js?v=31"></script>
 <script>
   // Регистрация service worker (нужно для установки PWA и сборки APK через PWABuilder)
   if ('serviceWorker' in navigator) {

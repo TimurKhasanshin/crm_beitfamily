@@ -314,6 +314,26 @@ function onLeaseSearch(val) {
   renderLeases();
 }
 
+function _leaseDaysToEnd(l) {
+  if (!l.end_date) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(l.end_date);
+  if (!m) return null;
+  const end = new Date(+m[1], +m[2]-1, +m[3]);
+  const today = new Date(); today.setHours(0,0,0,0);
+  return Math.round((end - today) / 86400000);
+}
+
+function toggleLeaseFilters() {
+  const p = document.getElementById('lease-filters-panel');
+  if (p) p.style.display = (p.style.display === 'none' || !p.style.display) ? 'grid' : 'none';
+}
+function onLeaseFilter() { renderLeases(); }
+function resetLeaseFilters() {
+  ['lf-a-city','lf-a-price-min','lf-a-price-max'].forEach(id => { const e = document.getElementById(id); if (e) e.value=''; });
+  const term = document.getElementById('lf-a-term'); if (term) term.value='';
+  renderLeases();
+}
+
 function renderLeases() {
   const box = document.getElementById('leases-list');
   if (!box) return;
@@ -327,6 +347,27 @@ function renderLeases() {
       (l.tenant_phone || '').includes(q) ||
       (l.landlord_phone || '').includes(q)
     );
+  }
+  const term = document.getElementById('lf-a-term')?.value || '';
+  const city = (document.getElementById('lf-a-city')?.value || '').toLowerCase().trim();
+  const pmin = document.getElementById('lf-a-price-min')?.value;
+  const pmax = document.getElementById('lf-a-price-max')?.value;
+  if (term || city || pmin || pmax) {
+    list = list.filter(l => {
+      if (city) {
+        const c = [l.property_city, l.property_city_ru, l.property_city_he, l.property_address]
+          .map(x => (x||'').toLowerCase()).join(' ');
+        if (!c.includes(city)) return false;
+      }
+      if (pmin !== '' && pmin != null && !(Number(l.rent_price) >= +pmin)) return false;
+      if (pmax !== '' && pmax != null && !(Number(l.rent_price) <= +pmax)) return false;
+      if (term) {
+        const d = _leaseDaysToEnd(l);
+        if (term === 'soon'    && !(d !== null && d >= 0 && d <= 30)) return false;
+        if (term === 'overdue' && !(d !== null && d < 0)) return false;
+      }
+      return true;
+    });
   }
   if (!list.length) {
     box.innerHTML = `<div class="empty-state">${t('no_leases')}</div>`;
@@ -2788,6 +2829,9 @@ const App = {
   onClientSearch,
   setLeaseStatusFilter,
   onLeaseSearch,
+  toggleLeaseFilters,
+  onLeaseFilter,
+  resetLeaseFilters,
   setLeadStatusFilter,
   onLeadSearch,
   openLeadCard,
