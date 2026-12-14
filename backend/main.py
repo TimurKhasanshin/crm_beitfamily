@@ -9,6 +9,7 @@ from routers import auth, clients, leases, properties, settings as settings_rout
 from routers import admin as admin_router
 from routers import leads as leads_router
 from routers import feed as feed_router
+from routers import whatsapp as whatsapp_router
 
 # Create tables on startup (use Alembic in production)
 Base.metadata.create_all(bind=engine)
@@ -52,6 +53,7 @@ app.include_router(admin_router.router)
 app.include_router(leads_router.router)
 app.include_router(leads_router.interests_router)
 app.include_router(feed_router.router)
+app.include_router(whatsapp_router.router)
 
 @app.get("/health", tags=["health"])
 def health():

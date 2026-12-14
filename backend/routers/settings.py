@@ -1,10 +1,13 @@
 """
 Системные настройки — доступны только пользователю с ролью admin.
 """
+import re
+
 from fastapi import APIRouter, Depends, HTTPException
 
 from sqlalchemy.orm import Session
 
+import green_api
 from app_settings import get_settings
 from auth import get_current_agent
 from database import get_db
@@ -16,6 +19,9 @@ from schemas import (
     SmtpSettingsOut,
     SmtpSettingsUpdate,
     SmtpTestRequest,
+    WhatsAppSettingsOut,
+    WhatsAppSettingsUpdate,
+    WhatsAppTestOut,
 )
 
 router = APIRouter(tags=["settings"])
@@ -115,3 +121,64 @@ def test_smtp_settings(
     if not ok:
         raise HTTPException(status_code=400, detail=f"Send failed: {error}")
     return {"detail": "Test email sent"}
+
+
+# ── WhatsApp / Green API settings ─────────────────────────────────────────────
+
+def _wa_out(db: Session) -> WhatsAppSettingsOut:
+    s = get_settings(db)
+    return WhatsAppSettingsOut(
+        green_api_url=s.green_api_url or "",
+        green_api_id_instance=s.green_api_id_instance or "",
+        wa_default_country_code=s.wa_default_country_code or "972",
+        green_api_token_set=bool(s.green_api_token),
+        configured=green_api.resolve_config(db).configured,
+    )
+
+
+@router.get("/whatsapp-settings/", response_model=WhatsAppSettingsOut)
+def read_whatsapp_settings(db: Session = Depends(get_db), _: Agent = Depends(require_admin_only)):
+    return _wa_out(db)
+
+
+@router.patch("/whatsapp-settings/", response_model=WhatsAppSettingsOut)
+def update_whatsapp_settings(
+    data: WhatsAppSettingsUpdate,
+    db: Session = Depends(get_db),
+    _: Agent = Depends(require_admin_only),
+):
+    s = get_settings(db)
+    payload = data.model_dump(exclude_unset=True)
+
+    token = (payload.pop("green_api_token", None) or "").strip()
+    if token:
+        s.green_api_token = token
+
+    if "green_api_url" in payload:
+        url = (payload["green_api_url"] or "").strip().rstrip("/")
+        if url and not url.startswith("https://"):
+            raise HTTPException(status_code=400, detail="Адрес Green API должен начинаться с https://")
+        s.green_api_url = url
+    if "green_api_id_instance" in payload:
+        inst = (payload["green_api_id_instance"] or "").strip()
+        if inst and not inst.isdigit():
+            raise HTTPException(status_code=400, detail="idInstance состоит только из цифр")
+        s.green_api_id_instance = inst
+    if "wa_default_country_code" in payload:
+        code = re.sub(r"\D", "", payload["wa_default_country_code"] or "")
+        if not 1 <= len(code) <= 4:
+            raise HTTPException(status_code=400, detail="Код страны — от 1 до 4 цифр")
+        s.wa_default_country_code = code
+
+    db.commit()
+    return _wa_out(db)
+
+
+@router.post("/whatsapp-settings/test", response_model=WhatsAppTestOut)
+def test_whatsapp_settings(db: Session = Depends(get_db), _: Agent = Depends(require_admin_only)):
+    """Проверка подключения сохранёнными настройками: состояние инстанса Green API."""
+    try:
+        state = green_api.instance_state(green_api.resolve_config(db))
+    except green_api.GreenApiError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
+    return WhatsAppTestOut(state=state, authorized=state == "authorized")

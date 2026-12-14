@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Beit CRM · Агент</title>
 <!-- PWA -->
-<link rel="manifest" href="manifest.json?v=31">
+<link rel="manifest" href="manifest.json?v=32">
 <meta name="theme-color" content="#1A2E4A">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
-<link rel="stylesheet" href="app.css?v=31">
+<link rel="stylesheet" href="app.css?v=32">
 <style>
 .lang-btn.active { background: var(--navy-pale) !important; border-color: var(--navy) !important; color: var(--navy) !important; }
 [dir="rtl"] .sidebar { left: auto; right: 0; }
@@ -370,6 +370,7 @@
             oninput="App.onClientSearch(this.value)">
         </div>
         <button class="btn btn-outline btn-sm" id="btn-import-contacts" style="display:none" onclick="App.importFromContacts()"><i class="ti ti-address-book"></i> <span data-i18n="btn_import_contacts">Из контактов</span></button>
+        <button class="btn btn-outline btn-sm" id="btn-wa-broadcast" onclick="App.openBroadcast()" style="color:#25D366"><i class="ti ti-brand-whatsapp"></i> <span data-i18n="wa_broadcast">Рассылка</span></button>
         <button class="btn btn-gold btn-sm" id="btn-add-client" data-i18n="btn_add_client" onclick="App.openClientModal()">+ Клиент</button>
       </div>
 
@@ -750,6 +751,32 @@
   </div>
 </div>
 
+
+<!-- MODAL: РАССЫЛКА WHATSAPP -->
+<div class="overlay" id="modal-broadcast">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-head">
+      <span class="modal-title" data-i18n="wa_broadcast">Рассылка WhatsApp</span>
+      <button class="modal-close" onclick="App.closeModal('modal-broadcast')">✕</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:12px">
+      <div id="bc-recipients" style="font-size:13px;color:var(--muted)"></div>
+      <div class="form-group">
+        <label data-i18n="bc_text">Текст (можно подставить {имя})</label>
+        <textarea class="form-control" id="bc-text" rows="4" placeholder="Здравствуйте, {имя}!"></textarea>
+      </div>
+      <div class="form-group">
+        <label data-i18n="bc_file">Картинка/файл (необязательно)</label>
+        <input class="form-control" id="bc-file" type="file" accept="image/*,.pdf">
+      </div>
+      <div id="bc-result" style="font-size:13px"></div>
+    </div>
+    <div class="modal-foot" style="display:flex;justify-content:flex-end;gap:10px">
+      <button class="btn btn-outline" data-i18n="btn_cancel" onclick="App.closeModal('modal-broadcast')">Отмена</button>
+      <button class="btn btn-gold" id="bc-send" data-i18n="bc_send_btn" onclick="App.sendBroadcast()">Отправить</button>
+    </div>
+  </div>
+</div>
 
 <!-- MODAL: ДЕТАЛИ ЗАДАЧИ -->
 <div class="overlay" id="modal-task-detail">
@@ -1489,8 +1516,8 @@
 <!-- TOAST -->
 <div class="toast" id="toast"><span id="toast-msg"></span></div>
 
-<script src="i18n.js?v=31"></script>
-<script src="app.js?v=31"></script>
+<script src="i18n.js?v=32"></script>
+<script src="app.js?v=32"></script>
 <script>
   // Регистрация service worker (нужно для установки PWA и сборки APK через PWABuilder)
   if ('serviceWorker' in navigator) {

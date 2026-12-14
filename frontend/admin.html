@@ -736,6 +736,7 @@ select.form-control { cursor: pointer; }
         <span class="card-title" id="clients-title">Клиенты <span id="clients-count" style="color:var(--text-muted);font-weight:400"></span></span>
         <div class="card-tools">
           <input class="search-input" id="clients-search" placeholder="Имя, телефон, email..." oninput="filterClientsAdm()">
+          <button class="btn btn-outline btn-sm" id="btn-wa-broadcast" onclick="openBroadcast()" style="color:#25D366;border-color:#25D366"><span id="lbl-wa-broadcast">Рассылка WhatsApp</span></button>
           <button class="btn btn-gold btn-sm" onclick="openClientAdm()">+ Клиент</button>
         </div>
       </div>
@@ -971,6 +972,46 @@ select.form-control { cursor: pointer; }
         <button class="btn btn-gold" id="smtp-save" onclick="saveSmtp()">Сохранить SMTP</button>
       </div>
     </div>
+
+    <!-- ── WhatsApp (Green API) ──────────────────────────────────────────────── -->
+    <div class="card" style="max-width:680px;margin-top:22px">
+      <div class="card-header">
+        <span class="card-title" id="wa-title">WhatsApp (Green API)</span>
+      </div>
+      <div style="padding:16px 22px">
+        <div class="set-desc" id="wa-desc" style="margin-bottom:16px">
+          Интеграция с WhatsApp через Green API: обновление ФИО/фото клиента и рассылки.
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+          <div class="form-group" style="grid-column:1 / -1">
+            <label id="lbl-wa-url">Адрес API (apiUrl)</label>
+            <input class="form-control" id="wa-url" type="text" dir="ltr" placeholder="https://api.green-api.com" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label id="lbl-wa-inst">idInstance</label>
+            <input class="form-control" id="wa-inst" type="text" dir="ltr" placeholder="1101000001" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label id="lbl-wa-token">Токен (apiTokenInstance)</label>
+            <input class="form-control" id="wa-token" type="password" dir="ltr" placeholder="••••••••" autocomplete="new-password">
+          </div>
+          <div class="form-group">
+            <label id="lbl-wa-cc">Код страны по умолчанию</label>
+            <input class="form-control" id="wa-cc" type="text" dir="ltr" placeholder="972" autocomplete="off">
+          </div>
+        </div>
+        <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--gray-border)">
+          <label id="lbl-wa-test">Проверка подключения</label>
+          <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;align-items:center">
+            <button class="btn btn-outline" id="wa-test-btn" onclick="testWhatsapp()">Проверить подключение</button>
+            <span id="wa-test-result" style="font-size:13px;color:var(--text-muted)"></span>
+          </div>
+        </div>
+      </div>
+      <div style="padding:16px 22px;border-top:1px solid var(--gray-border);display:flex;justify-content:flex-end">
+        <button class="btn btn-gold" id="wa-save" onclick="saveWhatsapp()">Сохранить WhatsApp</button>
+      </div>
+    </div>
   </div>
 </div><!-- /.main -->
 
@@ -1047,6 +1088,32 @@ select.form-control { cursor: pointer; }
         <button class="btn btn-outline" onclick="closeModal('modal-client-adm')">Отмена</button>
         <button class="btn btn-gold" onclick="saveClientAdm()">Сохранить</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: WHATSAPP BROADCAST -->
+<div class="overlay" id="modal-broadcast">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header">
+      <span class="modal-title" id="bc-title">Рассылка WhatsApp</span>
+      <button class="modal-close" onclick="closeModal('modal-broadcast')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="set-desc" id="bc-recipients" style="margin-bottom:12px"></div>
+      <div class="form-group">
+        <label id="lbl-bc-text">Текст (можно подставить {имя})</label>
+        <textarea class="form-control" id="bc-text" rows="4" placeholder="Здравствуйте, {имя}!"></textarea>
+      </div>
+      <div class="form-group">
+        <label id="lbl-bc-file">Картинка/файл (необязательно)</label>
+        <input class="form-control" id="bc-file" type="file" accept="image/*,.pdf">
+      </div>
+      <div id="bc-result" style="margin-top:12px;font-size:13px"></div>
+    </div>
+    <div class="modal-footer" style="display:flex;justify-content:flex-end;gap:10px">
+      <button class="btn btn-outline" onclick="closeModal('modal-broadcast')" id="bc-cancel">Отмена</button>
+      <button class="btn btn-gold" id="bc-send" onclick="sendBroadcast()">Отправить</button>
     </div>
   </div>
 </div>
@@ -1813,6 +1880,11 @@ const ADMIN_TRANSLATIONS = {
     smtp_test:        'Проверка — отправить тестовое письмо',
     smtp_test_btn:    'Отправить тест',
     smtp_save:        'Сохранить SMTP',
+    wa_title: 'WhatsApp (Green API)', wa_desc: 'Интеграция с WhatsApp через Green API: обновление ФИО/фото клиента и рассылки.',
+    wa_url: 'Адрес API (apiUrl)', wa_inst: 'idInstance', wa_token: 'Токен (apiTokenInstance)', wa_cc: 'Код страны по умолчанию',
+    wa_test: 'Проверка подключения', wa_test_btn: 'Проверить подключение', wa_save: 'Сохранить WhatsApp', wa_state: 'Состояние',
+    wa_broadcast: 'Рассылка WhatsApp', bc_text: 'Текст (можно подставить {имя})', bc_file: 'Картинка/файл (необязательно)', bc_send_btn: 'Отправить',
+    bc_recipients: 'Получателей (с телефоном):', bc_no_recipients: 'Нет получателей с телефоном', bc_empty: 'Пустое сообщение', bc_sending: 'Отправка…', bc_done: 'Готово', bc_failed: 'ошибок', bc_skipped: 'пропущено',
     smtp_test_ok:     'Тестовое письмо отправлено ✓',
     smtp_test_bad:    'Введите корректный email для теста',
     err_fill_prop:  'Заполните заголовок, адрес, город и цену',
@@ -2101,6 +2173,11 @@ const ADMIN_TRANSLATIONS = {
     smtp_test:        'Test — send a test email',
     smtp_test_btn:    'Send test',
     smtp_save:        'Save SMTP',
+    wa_title: 'WhatsApp (Green API)', wa_desc: 'WhatsApp integration via Green API: refresh client name/photo and broadcasts.',
+    wa_url: 'API URL (apiUrl)', wa_inst: 'idInstance', wa_token: 'Token (apiTokenInstance)', wa_cc: 'Default country code',
+    wa_test: 'Connection check', wa_test_btn: 'Check connection', wa_save: 'Save WhatsApp', wa_state: 'State',
+    wa_broadcast: 'WhatsApp broadcast', bc_text: 'Text (use {имя} for name)', bc_file: 'Image/file (optional)', bc_send_btn: 'Send',
+    bc_recipients: 'Recipients (with phone):', bc_no_recipients: 'No recipients with phone', bc_empty: 'Empty message', bc_sending: 'Sending…', bc_done: 'Done', bc_failed: 'failed', bc_skipped: 'skipped',
     smtp_test_ok:     'Test email sent ✓',
     smtp_test_bad:    'Enter a valid email for the test',
     err_fill_prop:  'Fill in title, address, city and price',
@@ -2386,6 +2463,11 @@ const ADMIN_TRANSLATIONS = {
     smtp_test:        'בדיקה — שלח דוא״ל ניסיון',
     smtp_test_btn:    'שלח בדיקה',
     smtp_save:        'שמור SMTP',
+    wa_title: 'WhatsApp (Green API)', wa_desc: 'אינטגרציה עם WhatsApp דרך Green API: עדכון שם/תמונה של לקוח ודיוור.',
+    wa_url: 'כתובת API (apiUrl)', wa_inst: 'idInstance', wa_token: 'טוקן (apiTokenInstance)', wa_cc: 'קידומת מדינה ברירת מחדל',
+    wa_test: 'בדיקת חיבור', wa_test_btn: 'בדוק חיבור', wa_save: 'שמור WhatsApp', wa_state: 'מצב',
+    wa_broadcast: 'דיוור WhatsApp', bc_text: 'טקסט (ניתן {имя} לשם)', bc_file: 'תמונה/קובץ (לא חובה)', bc_send_btn: 'שלח',
+    bc_recipients: 'נמענים (עם טלפון):', bc_no_recipients: 'אין נמענים עם טלפון', bc_empty: 'הודעה ריקה', bc_sending: 'שולח…', bc_done: 'הושלם', bc_failed: 'שגיאות', bc_skipped: 'דולג',
     smtp_test_ok:     'דוא״ל בדיקה נשלח ✓',
     smtp_test_bad:    'הזן כתובת דוא״ל תקינה לבדיקה',
     err_fill_prop:  'מלא כותרת, כתובת, עיר ומחיר',
@@ -2779,6 +2861,21 @@ function applyAdminLang() {
   _at('lbl-smtp-test',   'smtp_test');
   _at('smtp-test-btn',   'smtp_test_btn');
   _at('smtp-save',       'smtp_save');
+  _at('wa-title',        'wa_title');
+  _at('wa-desc',         'wa_desc');
+  _at('lbl-wa-url',      'wa_url');
+  _at('lbl-wa-inst',     'wa_inst');
+  _at('lbl-wa-token',    'wa_token');
+  _at('lbl-wa-cc',       'wa_cc');
+  _at('lbl-wa-test',     'wa_test');
+  _at('wa-test-btn',     'wa_test_btn');
+  _at('wa-save',         'wa_save');
+  _at('lbl-wa-broadcast','wa_broadcast');
+  _at('bc-title',        'wa_broadcast');
+  _at('lbl-bc-text',     'bc_text');
+  _at('lbl-bc-file',     'bc_file');
+  _at('bc-cancel',       'btn_cancel');
+  _at('bc-send',         'bc_send_btn');
 
   // Modal buttons
   _at('agent-btn-cancel', 'btn_cancel');
@@ -3149,6 +3246,18 @@ async function apiFetch(path, opts = {}) {
   return res.json();
 }
 
+async function apiFetchForm(path, formData) {
+  // multipart: НЕ выставляем Content-Type — браузер сам поставит boundary
+  const res = await fetch(API + path, {
+    method: 'POST',
+    headers: { ...(TOKEN ? { Authorization: 'Bearer ' + TOKEN } : {}) },
+    body: formData,
+  });
+  if (res.status === 401) { localStorage.removeItem('bf_token'); TOKEN=''; showLogin(); throw new Error(at('err_session_expired')); }
+  if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.detail || `HTTP ${res.status}`); }
+  return res.json();
+}
+
 // ── NAVIGATION ──────────────────────────────────────────────────────────────
 const titles = { dashboard: () => at('nav_dashboard'), leads: () => at('nav_leads'), clients: () => at('nav_clients'), agents: () => at('nav_agents'), properties: () => at('nav_properties'), leases: () => at('nav_leases'), settings: () => at('nav_settings') };
 
@@ -3240,7 +3349,43 @@ function filterClientsAdm() {
   ));
 }
 
+let clientsAdmFiltered = [];
+let _bcIds = [];
+function openBroadcast() {
+  _bcIds = (clientsAdmFiltered || []).filter(c => c.phone).map(c => c.id);
+  document.getElementById('bc-recipients').textContent =
+    (at('bc_recipients') || 'Получателей (с телефоном):') + ' ' + _bcIds.length;
+  document.getElementById('bc-text').value = '';
+  document.getElementById('bc-file').value = '';
+  document.getElementById('bc-result').innerHTML = '';
+  openModal('modal-broadcast');
+}
+
+async function sendBroadcast() {
+  if (!_bcIds.length) { toast(at('bc_no_recipients') || 'Нет получателей с телефоном', true); return; }
+  const text = document.getElementById('bc-text').value.trim();
+  const file = document.getElementById('bc-file').files[0];
+  if (!text && !file) { toast(at('bc_empty') || 'Пустое сообщение', true); return; }
+  const btn = document.getElementById('bc-send');
+  btn.disabled = true;
+  document.getElementById('bc-result').innerHTML = '⏳ ' + (at('bc_sending') || 'Отправка…');
+  try {
+    const fd = new FormData();
+    fd.append('text', text);
+    fd.append('client_ids', _bcIds.join(','));
+    if (file) fd.append('file', file);
+    const r = await apiFetchForm('/whatsapp/broadcast', fd);
+    document.getElementById('bc-result').innerHTML =
+      `✅ ${at('bc_done') || 'Готово'}: ${r.sent}/${r.total}` +
+      (r.failed ? ` · ${at('bc_failed') || 'ошибок'}: ${r.failed}` : '') +
+      (r.skipped ? ` · ${at('bc_skipped') || 'пропущено'}: ${r.skipped}` : '');
+  } catch(e) {
+    document.getElementById('bc-result').innerHTML = '❌ ' + e.message;
+  } finally { btn.disabled = false; }
+}
+
 function renderClientsAdm(list) {
+  clientsAdmFiltered = list;
   document.getElementById('clients-count').textContent = `(${list.length})`;
   const tb = document.getElementById('clients-adm-tbody');
   if (!list.length) { tb.innerHTML = `<tr><td colspan="6" class="empty">${at('empty_clients') || 'Клиентов нет'}</td></tr>`; return; }
@@ -3826,6 +3971,47 @@ async function loadSettings() {
     document.getElementById('set-event-rem').value        = settings.event_reminder_days ?? 1;
   } catch(e) { toast(at('err_prefix') + e.message, true); }
   loadSmtp();
+  loadWhatsapp();
+}
+
+async function loadWhatsapp() {
+  try {
+    const s = await apiFetch('/whatsapp-settings/');
+    document.getElementById('wa-url').value  = s.green_api_url || '';
+    document.getElementById('wa-inst').value = s.green_api_id_instance || '';
+    document.getElementById('wa-cc').value   = s.wa_default_country_code || '972';
+    const tok = document.getElementById('wa-token');
+    tok.value = '';
+    tok.placeholder = s.green_api_token_set ? at('smtp_pass_saved') : '••••••••';
+  } catch(e) { /* не админ — просто не показываем */ }
+}
+
+async function saveWhatsapp() {
+  const body = {
+    green_api_url:           document.getElementById('wa-url').value.trim(),
+    green_api_id_instance:   document.getElementById('wa-inst').value.trim(),
+    wa_default_country_code: document.getElementById('wa-cc').value.trim() || '972',
+  };
+  const tok = document.getElementById('wa-token').value;
+  if (tok) body.green_api_token = tok;
+  try {
+    await apiFetch('/whatsapp-settings/', { method: 'PATCH', body: JSON.stringify(body) });
+    toast(at('settings_saved'));
+    loadWhatsapp();
+  } catch(e) { toast(at('err_prefix') + e.message, true); }
+}
+
+async function testWhatsapp() {
+  const out = document.getElementById('wa-test-result');
+  out.textContent = '…';
+  try {
+    const r = await apiFetch('/whatsapp-settings/test', { method: 'POST' });
+    out.style.color = r.authorized ? '#2e9e44' : '#d9534f';
+    out.textContent = (r.authorized ? '✅ ' : '⚠ ') + (at('wa_state') || 'Состояние') + ': ' + r.state;
+  } catch(e) {
+    out.style.color = '#d9534f';
+    out.textContent = '❌ ' + e.message;
+  }
 }
 
 async function loadSmtp() {

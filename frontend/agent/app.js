@@ -148,6 +148,52 @@ async function apiFetch(path, opts = {}) {
   return res.json();
 }
 
+async function apiFetchForm(path, formData) {
+  const res = await fetch(API + path, {
+    method: 'POST',
+    headers: { ...(state.token ? { Authorization: 'Bearer ' + state.token } : {}) },
+    body: formData,
+  });
+  if (res.status === 401) { state.token=''; localStorage.removeItem('bf_token'); showLogin(); throw new Error('Unauthorized'); }
+  if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.detail || `HTTP ${res.status}`); }
+  return res.json();
+}
+
+/* ── WHATSAPP BROADCAST ──────────────────────────────────────────────────── */
+function openBroadcast() {
+  const ids = (state.clients || []).filter(c => c.phone).map(c => c.id);
+  App._bcIds = ids;
+  document.getElementById('bc-recipients').textContent = t('bc_recipients') + ' ' + ids.length;
+  document.getElementById('bc-text').value = '';
+  document.getElementById('bc-file').value = '';
+  document.getElementById('bc-result').innerHTML = '';
+  openModal('modal-broadcast');
+}
+
+async function sendBroadcast() {
+  const ids = App._bcIds || [];
+  if (!ids.length) { toast(t('bc_no_recipients'), true); return; }
+  const text = document.getElementById('bc-text').value.trim();
+  const file = document.getElementById('bc-file').files[0];
+  if (!text && !file) { toast(t('bc_empty'), true); return; }
+  const btn = document.getElementById('bc-send');
+  btn.disabled = true;
+  document.getElementById('bc-result').innerHTML = '⏳ ' + t('bc_sending');
+  try {
+    const fd = new FormData();
+    fd.append('text', text);
+    fd.append('client_ids', ids.join(','));
+    if (file) fd.append('file', file);
+    const r = await apiFetchForm('/whatsapp/broadcast', fd);
+    document.getElementById('bc-result').innerHTML =
+      `✅ ${t('bc_done')}: ${r.sent}/${r.total}` +
+      (r.failed ? ` · ${t('bc_failed')}: ${r.failed}` : '') +
+      (r.skipped ? ` · ${t('bc_skipped')}: ${r.skipped}` : '');
+  } catch(e) {
+    document.getElementById('bc-result').innerHTML = '❌ ' + e.message;
+  } finally { btn.disabled = false; }
+}
+
 /* ── AUTH ────────────────────────────────────────────────────────────────── */
 async function login(email, password) {
   const form = new URLSearchParams({ username: email, password });
@@ -1092,11 +1138,35 @@ function renderClients() {
       <div class="client-acts">
         <button class="btn-icon" onclick="event.stopPropagation();App.openEventForClient('${c.id}')" title="${esc(t('event_new'))}"><i class="ti ti-calendar-plus"></i></button>
         <button class="btn-icon" onclick="App.openClientModal('${c.id}')" title="${esc(t('btn_edit'))}"><i class="ti ti-edit"></i></button>
+        ${c.phone ? `<button class="btn-icon" id="wa-refresh-${c.id}" onclick="event.stopPropagation();App.refreshFromWhatsApp('${c.id}')" title="${esc(t('wa_refresh'))}"><i class="ti ti-refresh"></i></button>` : ''}
         ${c.phone ? `<button class="btn-icon" onclick="window.location='tel:${esc(c.phone)}'" title="${esc(c.phone)}"><i class="ti ti-phone"></i></button>` : ''}
         ${c.phone ? `<button class="btn-icon" onclick="window.open('https://wa.me/${c.phone.replace(/[^0-9]/g,'')}','_blank')" title="WhatsApp" style="color:#25D366"><i class="ti ti-brand-whatsapp"></i></button>` : ''}
       </div>
     </div>`;
   }).join('');
+}
+
+/* ── Обновление клиента из WhatsApp (Green API) ──────────────────────────── */
+async function refreshFromWhatsApp(clientId) {
+  const btn = document.getElementById('wa-refresh-' + clientId);
+  if (btn) { btn.disabled = true; btn.classList.add('spinning'); }
+  try {
+    const r = await apiFetch('/clients/' + clientId + '/refresh-from-whatsapp?overwrite_name=true', { method: 'POST' });
+    const i = state.clients.findIndex(c => c.id === clientId);
+    if (i !== -1) state.clients[i] = r.client;
+    renderClients();
+    if (!r.exists) { toast(t('wa_not_found'), true); return; }
+    const got = [];
+    if (r.name_updated)   got.push(t('wa_got_name') + ': ' + r.client.name);
+    if (r.avatar_updated) got.push(t('wa_got_photo'));
+    if (got.length) { toast(t('wa_updated') + ' · ' + got.join(' · ')); return; }
+    if (r.wa_name && r.wa_name !== r.client.name) { toast(t('wa_name_is') + ': ' + r.wa_name); return; }
+    toast(r.avatar_hidden ? t('wa_hidden') : t('wa_nothing'));
+  } catch (e) {
+    toast(e.message, true);
+    const b = document.getElementById('wa-refresh-' + clientId);
+    if (b) { b.disabled = false; b.classList.remove('spinning'); }
+  }
 }
 
 function renderCalendar() {
@@ -2867,6 +2937,7 @@ const App = {
   changeInterestStatus,
   removeInterest,
   openEventForClient,
+  refreshFromWhatsApp,
   _editingClientId: null,
   _dpPropId: null,
   _eventClientId: null,
@@ -2895,6 +2966,8 @@ const App = {
   closeSidebar,
   forceUpdate,
   importFromContacts,
+  openBroadcast,
+  sendBroadcast,
   openShowingDetail,
   changeShowingStatus,
   _currentPhotos: [],

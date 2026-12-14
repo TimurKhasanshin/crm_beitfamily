@@ -28,6 +28,13 @@ class Settings(BaseSettings):
     smtp_use_tls: bool = True          # STARTTLS (порт 587)
     smtp_use_ssl: bool = False         # SSL/TLS (порт 465)
 
+    # ── WhatsApp через Green API (обогащение контактов, рассылки) ─────────────
+    # Параметры задаёт администратор в «Настройках»; пустые — берутся отсюда/.env.
+    green_api_url: str = "https://api.green-api.com"   # apiUrl из личного кабинета
+    green_api_id_instance: str = ""
+    green_api_token: str = ""
+    default_phone_country_code: str = "972"            # для номеров вида 050-…
+
     # ── Импорт из 1С EvErp (OData) — используется скриптом import_1c.py ───────
     # Логин и пароль НЕ хранить в коде — задавать в .env (ODATA_USER/ODATA_PASS).
     odata_url: str = "https://98.71.199.223/unf/odata/standard.odata"

@@ -307,9 +307,60 @@ class ClientOut(ClientCreate):
     id: str
     agent_id: str
     agent_name: Optional[str] = None       # владелец-агент (для отображения/фильтра админом)
+    avatar_url: Optional[str] = None       # фото из WhatsApp (/media/avatars/…)
+    wa_name: Optional[str] = None          # имя, найденное в WhatsApp
+    wa_checked_at: Optional[datetime] = None
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+# ─── WhatsApp (Green API) ─────────────────────────────────────────────────────
+
+class WhatsAppSettingsOut(BaseModel):
+    green_api_url: str
+    green_api_id_instance: str
+    wa_default_country_code: str
+    green_api_token_set: bool = False      # токен не возвращается, только факт наличия
+    configured: bool = False
+
+
+class WhatsAppSettingsUpdate(BaseModel):
+    green_api_url: Optional[str] = None
+    green_api_id_instance: Optional[str] = None
+    green_api_token: Optional[str] = None   # пусто/None — токен не меняется
+    wa_default_country_code: Optional[str] = None
+
+
+class WhatsAppTestOut(BaseModel):
+    state: str
+    authorized: bool
+
+
+class WhatsAppRefreshOut(BaseModel):
+    """Результат кнопки «Обновить из WhatsApp»."""
+    exists: bool
+    wa_name: Optional[str] = None
+    name_updated: bool = False
+    avatar_updated: bool = False
+    avatar_hidden: bool = False
+    client: ClientOut
+
+
+class BroadcastResultItem(BaseModel):
+    client_id: str
+    name: str
+    phone: Optional[str] = None
+    ok: bool
+    error: Optional[str] = None
+
+
+class BroadcastOut(BaseModel):
+    total: int
+    sent: int
+    failed: int
+    skipped: int
+    results: list[BroadcastResultItem]
 
 
 # ─── Lease (договор аренды) ───────────────────────────────────────────────────

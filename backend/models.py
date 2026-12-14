@@ -209,6 +209,11 @@ class Client(Base):
     birth_date: Mapped[str] = mapped_column(String, nullable=True)     # ISO YYYY-MM-DD
     notes: Mapped[str] = mapped_column(Text, nullable=True)
 
+    # ── WhatsApp (Green API) ──────────────────────────────────────────────────
+    avatar_url: Mapped[str] = mapped_column(String, nullable=True)      # фото из WhatsApp (/media/avatars/…)
+    wa_name: Mapped[str] = mapped_column(String, nullable=True)         # имя профиля в WhatsApp
+    wa_checked_at: Mapped[datetime] = mapped_column(DateTime, nullable=True)
+
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
     agent: Mapped["Agent"] = relationship("Agent", foreign_keys=[agent_id])
@@ -326,6 +331,12 @@ class Setting(Base):
     smtp_from_name: Mapped[str] = mapped_column(String, default="Beit CRM")
     smtp_use_tls: Mapped[bool] = mapped_column(Boolean, default=True)    # STARTTLS (порт 587)
     smtp_use_ssl: Mapped[bool] = mapped_column(Boolean, default=False)   # SSL/TLS (порт 465)
+
+    # ── WhatsApp через Green API ──────────────────────────────────────────────
+    green_api_url: Mapped[str] = mapped_column(String, default="")
+    green_api_id_instance: Mapped[str] = mapped_column(String, default="")
+    green_api_token: Mapped[str] = mapped_column(String, default="")     # секрет, наружу не отдаётся
+    wa_default_country_code: Mapped[str] = mapped_column(String, default="972")
 
     # ── Пороги авто-задач по лидам ────────────────────────────────────────────
     lead_unaccepted_hours: Mapped[int] = mapped_column(Integer, default=3)    # непринятый лид — через, ч
