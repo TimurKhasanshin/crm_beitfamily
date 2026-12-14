@@ -1127,8 +1127,11 @@ function renderClients() {
       c.city_preference || null,
       c.birth_date ? '🎂 ' + _leaseDate(c.birth_date) : null,
     ].filter(Boolean).join(' · ');
+    const avImg = c.avatar_url
+      ? `<img src="${esc(API + c.avatar_url)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span style="display:none;width:100%;height:100%;align-items:center;justify-content:center">${initials(c.name)}</span>`
+      : initials(c.name);
     return `<div class="client-row">
-      <div class="client-av" style="background:${bg}">${initials(c.name)}</div>
+      <div class="client-av" style="background:${bg};overflow:hidden">${avImg}</div>
       <div>
         <div class="client-name">${esc(c.name)}</div>
         <div class="client-sub">${esc(sub)}</div>
