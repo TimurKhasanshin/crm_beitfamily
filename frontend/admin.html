@@ -1229,6 +1229,7 @@ select.form-control { cursor: pointer; }
     <div class="modal-footer" style="display:flex;justify-content:space-between;align-items:center">
       <button class="btn btn-outline btn-sm" id="lead-delete-btn" onclick="deleteLead()" style="color:var(--danger,#c0392b)">Удалить</button>
       <div style="display:flex;gap:10px">
+        <button class="btn btn-outline" id="lead-mkclient-btn" onclick="createClientFromLead()" style="display:none">Создать клиента</button>
         <button class="btn btn-outline" onclick="closeModal('modal-lead')" id="lead-cancel-btn">Отмена</button>
         <button class="btn btn-gold" onclick="saveLead()" id="lead-save-btn">Сохранить</button>
       </div>
@@ -3859,6 +3860,7 @@ async function openLeadModal(id) {
     document.getElementById('lead-agent').value = '';
     document.getElementById('lead-answers-group').style.display = 'none';
     ownerSet('lead-cl', '', ''); ownerSet('lead-ob', '', '');
+    document.getElementById('lead-mkclient-btn').style.display = 'none';
     commentsWrap.style.display = 'none';
     delBtn.style.display = 'none';
     openModal('modal-lead');
@@ -3888,6 +3890,7 @@ async function openLeadModal(id) {
     }
     ownerSet('lead-cl', l.client_id || '', l.client_id ? (l.client_name || l.name || '') : '');
     ownerSet('lead-ob', l.property_id || '', l.property_id ? (l.property_address || '') : '');
+    document.getElementById('lead-mkclient-btn').style.display = l.client_id ? 'none' : '';
     renderLeadComments(l.comments || []);
     commentsWrap.style.display = '';
     delBtn.style.display = '';
@@ -3905,6 +3908,21 @@ function renderLeadComments(list) {
       </div>
       <div style="font-size:13px;white-space:pre-wrap">${esc(c.text)}</div>
     </div>`).join('');
+}
+
+async function createClientFromLead() {
+  const id = document.getElementById('lead-id').value;
+  if (!id) return;
+  const btn = document.getElementById('lead-mkclient-btn');
+  btn.disabled = true;
+  try {
+    const c = await apiFetch('/leads/' + id + '/create-client', { method: 'POST' });
+    toast((at('lead_client_created') || 'Клиент создан') + (c && c.name ? ': ' + c.name : ''));
+    ownerSet('lead-cl', c.id, c.name || '');
+    btn.style.display = 'none';
+    loadLeadsPage();
+  } catch(e) { toast(at('err_prefix') + e.message, true); }
+  finally { btn.disabled = false; }
 }
 
 async function saveLead() {

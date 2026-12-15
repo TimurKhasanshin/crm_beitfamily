@@ -17,10 +17,20 @@ from auth import get_current_agent
 from database import get_db
 from models import Agent, Client, Interest, Lead, LeadComment, Property
 from schemas import (
+    ClientOut,
     InterestCreate, InterestOut, InterestUpdate,
     LeadCommentCreate, LeadCommentOut, LeadCreate, LeadDetail,
     LeadOut, LeadSummary, LeadUpdate,
 )
+
+import re as _re
+
+# Тип заявки → роль клиента
+_KIND_TO_ROLE = {"buy": "buyer", "rent_in": "renter", "rent_out": "landlord", "sell": "seller"}
+
+
+def _digits(s: str) -> str:
+    return _re.sub(r"\D", "", s or "")
 
 router = APIRouter(prefix="/leads", tags=["leads"])
 interests_router = APIRouter(prefix="/interests", tags=["interests"])
@@ -187,6 +197,61 @@ def update_lead(
     db.refresh(lead)
     agent_names = {a.id: a.name for a in db.query(Agent).all()}
     return _lead_out(lead, agent_names)
+
+
+@router.post("/{lead_id}/create-client", response_model=ClientOut, status_code=201)
+def create_client_from_lead(
+    lead_id: str,
+    db: Session = Depends(get_db),
+    agent: Agent = Depends(get_current_agent),
+):
+    """
+    Создаёт клиента на основе заявки (имя, телефон, email, роль из типа заявки)
+    и привязывает заявку к нему. Если заявка уже привязана — возвращает клиента.
+    Дедуп: если клиент с таким телефоном уже есть (видимый агенту) — привязываем к нему.
+    """
+    lead = _get_lead(db, agent, lead_id)
+
+    # уже привязан
+    if lead.client_id:
+        existing = db.query(Client).filter(Client.id == lead.client_id).first()
+        if existing:
+            return existing
+
+    shared = get_settings(db).shared_clients
+    privileged = _is_privileged(agent)
+
+    # дедуп по телефону
+    client = None
+    np = _digits(lead.phone)
+    if np:
+        q = db.query(Client).filter(Client.phone.isnot(None))
+        if not shared and not privileged:
+            q = q.filter(Client.agent_id == agent.id)
+        for c in q.all():
+            if _digits(c.phone) == np:
+                client = c
+                break
+
+    if client is None:
+        role = _KIND_TO_ROLE.get(lead.deal_kind or "", "buyer")
+        name = (lead.name or "").strip() or "Клиент с заявки"
+        client = Client(
+            name=name,
+            phone=lead.phone or None,
+            email=lead.email or None,
+            client_type=role,
+            roles=role,
+            agent_id=lead.agent_id or agent.id,
+        )
+        db.add(client)
+        db.flush()
+
+    lead.client_id = client.id
+    lead.last_activity_at = datetime.utcnow()
+    db.commit()
+    db.refresh(client)
+    return client
 
 
 @router.delete("/{lead_id}", status_code=204)

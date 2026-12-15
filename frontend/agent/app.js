@@ -524,6 +524,24 @@ function _fillLeadSourceSelect() {
     LEAD_SOURCES_A.map(s => `<option value="${s}">${esc(leadSrcLbl(s))}</option>`).join('');
 }
 
+async function createClientFromLead() {
+  const id = App._editingLeadId;
+  if (!id) return;
+  const btn = document.getElementById('lead-a-mkclient');
+  if (btn) btn.disabled = true;
+  try {
+    const c = await apiFetch('/leads/' + id + '/create-client', { method: 'POST' });
+    toast(t('lead_client_created') + (c && c.name ? ': ' + c.name : ''));
+    App._editingLeadClientId = c.id;
+    if (btn) btn.style.display = 'none';
+    // привязать в комбобоксе и обновить список заявок
+    try { selectComboItem('lead-client', c.id, c.name || ''); } catch(e){}
+    if (document.getElementById('page-leads')?.classList.contains('active')) loadLeadsAgent();
+  } catch(e) {
+    toast(e.message, true);
+  } finally { if (btn) btn.disabled = false; }
+}
+
 function openLeadLinked(which) {
   const id = getComboValue(which);
   if (!id) { toast(t('lead_link_empty') || 'Не выбрано', true); return; }
@@ -564,6 +582,7 @@ async function openLeadCard(id) {
     setV('lead-a-source',''); setV('lead-a-kind',''); setV('lead-a-status','new'); setV('lead-a-qual',''); setV('lead-a-outcome','');
     if (cw) cw.style.display = 'none';
     if (del) del.style.display = 'none';
+    const mk0 = document.getElementById('lead-a-mkclient'); if (mk0) mk0.style.display = 'none';
     _initLeadCombos(null, null);
     openModal('modal-lead-a');
     return;
@@ -586,6 +605,9 @@ async function openLeadCard(id) {
     _renderLeadComments(l.comments || []);
     if (cw) cw.style.display = '';
     if (del) del.style.display = '';
+    App._editingLeadClientId = l.client_id || null;
+    const mk = document.getElementById('lead-a-mkclient');
+    if (mk) mk.style.display = l.client_id ? 'none' : '';
     _initLeadCombos(
       l.client_id ? { id: l.client_id, name: l.client_name || l.name || '' } : null,
       l.property_id ? { id: l.property_id, address: l.property_address || '' } : null,
@@ -2983,6 +3005,7 @@ const App = {
   openBroadcast,
   sendBroadcast,
   openLeadLinked,
+  createClientFromLead,
   openShowingDetail,
   changeShowingStatus,
   _currentPhotos: [],
