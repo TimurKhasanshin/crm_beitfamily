@@ -499,9 +499,12 @@ function renderLeadsAgent() {
   box.innerHTML = list.map(l => {
     const contact = [l.phone, l.email].filter(Boolean).map(esc).join(' · ');
     const name = esc(l.client_name || l.name || '—');
+    const openClientBtn = l.client_id
+      ? ` <button class="btn-icon" style="padding:0 5px" onclick="event.stopPropagation();App.openClientModal('${l.client_id}')" title="${esc(t('open_client') || 'Открыть клиента')}"><i class="ti ti-external-link"></i></button>`
+      : '';
     return `<div class="card lease-card" style="cursor:pointer" onclick="App.openLeadCard('${l.id}')">
       <div class="lease-head">
-        <div class="lease-addr"><i class="ti ti-flame"></i> ${name}</div>
+        <div class="lease-addr"><i class="ti ti-flame"></i> ${name}${openClientBtn}</div>
         <span class="show-status ${leadStCls(l.status)}">${esc(leadStLbl(l.status))}</span>
       </div>
       <div class="lease-grid">
@@ -509,7 +512,7 @@ function renderLeadsAgent() {
         <div><div class="lease-lbl">${t('lead_f_kind')}</div><div class="lease-val">${l.deal_kind ? esc(leadKindLbl(l.deal_kind)) : '—'}</div></div>
         <div><div class="lease-lbl">${t('lead_f_qual')}</div><div class="lease-val">${l.qualification ? esc(leadQLbl(l.qualification)) : '—'}</div></div>
         <div style="grid-column:1 / -1"><div class="lease-lbl">${t('lead_f_contact')}</div><div class="lease-val">${contact || '—'}</div></div>
-        ${l.property_address ? `<div style="grid-column:1 / -1"><div class="lease-lbl">${t('lead_f_object')}</div><div class="lease-val">${esc(l.property_address)}</div></div>` : ''}
+        ${l.property_address ? `<div style="grid-column:1 / -1"><div class="lease-lbl">${t('lead_f_object')}</div><div class="lease-val">${esc(l.property_address)}${l.property_id ? ` <button class="btn-icon" style="padding:0 5px" onclick="event.stopPropagation();App.openProperty('${l.property_id}')" title="${esc(t('open_object') || 'Открыть объект')}"><i class="ti ti-external-link"></i></button>` : ''}</div></div>` : ''}
       </div>
     </div>`;
   }).join('');
@@ -519,6 +522,14 @@ function _fillLeadSourceSelect() {
   const sel = document.getElementById('lead-a-source');
   if (sel) sel.innerHTML = `<option value="">—</option>` +
     LEAD_SOURCES_A.map(s => `<option value="${s}">${esc(leadSrcLbl(s))}</option>`).join('');
+}
+
+function openLeadLinked(which) {
+  const id = getComboValue(which);
+  if (!id) { toast(t('lead_link_empty') || 'Не выбрано', true); return; }
+  closeModal('modal-lead-a');
+  if (which === 'lead-client') openClientModal(id);
+  else openProperty(id);
 }
 
 async function _initLeadCombos(preClient, preProp) {
@@ -2971,6 +2982,7 @@ const App = {
   importFromContacts,
   openBroadcast,
   sendBroadcast,
+  openLeadLinked,
   openShowingDetail,
   changeShowingStatus,
   _currentPhotos: [],

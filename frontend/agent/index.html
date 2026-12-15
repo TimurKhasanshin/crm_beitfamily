@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Beit CRM · Агент</title>
 <!-- PWA -->
-<link rel="manifest" href="manifest.json?v=33">
+<link rel="manifest" href="manifest.json?v=34">
 <meta name="theme-color" content="#1A2E4A">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
-<link rel="stylesheet" href="app.css?v=33">
+<link rel="stylesheet" href="app.css?v=34">
 <style>
 .lang-btn.active { background: var(--navy-pale) !important; border-color: var(--navy) !important; color: var(--navy) !important; }
 [dir="rtl"] .sidebar { left: auto; right: 0; }
@@ -896,7 +896,7 @@
         </div>
       </div>
       <div class="form-group">
-        <label id="lbl-lead-a-client" data-i18n="lead_f_client">Клиент</label>
+        <label id="lbl-lead-a-client" data-i18n="lead_f_client">Клиент <button type="button" class="btn-icon" style="padding:0 4px" onclick="App.openLeadLinked('lead-client')" title="↗"><i class="ti ti-external-link"></i></button></label>
         <div class="combo-wrap" id="combo-lead-client">
           <input class="combo-input" id="combo-lead-client-input" placeholder="Имя или телефон..." autocomplete="off">
           <button class="combo-clear" id="combo-lead-client-clear" onclick="clearCombo('lead-client')">✕</button>
@@ -904,7 +904,7 @@
         </div>
       </div>
       <div class="form-group">
-        <label id="lbl-lead-a-object" data-i18n="lead_f_object">Объект</label>
+        <label id="lbl-lead-a-object" data-i18n="lead_f_object">Объект <button type="button" class="btn-icon" style="padding:0 4px" onclick="App.openLeadLinked('lead-prop')" title="↗"><i class="ti ti-external-link"></i></button></label>
         <div class="combo-wrap" id="combo-lead-prop">
           <input class="combo-input" id="combo-lead-prop-input" placeholder="Адрес или город..." autocomplete="off">
           <button class="combo-clear" id="combo-lead-prop-clear" onclick="clearCombo('lead-prop')">✕</button>
@@ -1516,8 +1516,8 @@
 <!-- TOAST -->
 <div class="toast" id="toast"><span id="toast-msg"></span></div>
 
-<script src="i18n.js?v=33"></script>
-<script src="app.js?v=33"></script>
+<script src="i18n.js?v=34"></script>
+<script src="app.js?v=34"></script>
 <script>
   // Регистрация service worker (нужно для установки PWA и сборки APK через PWABuilder)
   if ('serviceWorker' in navigator) {
