@@ -572,6 +572,8 @@ async function _initLeadCombos(preClient, preProp) {
 
 async function openLeadCard(id) {
   _fillLeadSourceSelect();
+  const _cb = document.getElementById('lead-a-contacts');
+  if (_cb) _cb.style.display = _contactsSupported() ? '' : 'none';
   const setV = (el, v) => { const e = document.getElementById(el); if (e) e.value = v ?? ''; };
   const cw = document.getElementById('lead-a-comments-wrap');
   const del = document.getElementById('lead-a-delete');
@@ -1805,6 +1807,19 @@ function _normPhone(v) {
   const digits = s.replace(/\D/g, '');
   return digits ? ((s.startsWith('+') ? '+' : '') + digits) : '';
 }
+async function pickContactForLead() {
+  if (!_contactsSupported()) { toast(t('contacts_unsupported'), true); return; }
+  let picked;
+  try { picked = await navigator.contacts.select(['name','tel'], { multiple: false }); }
+  catch (e) { return; }
+  if (!picked || !picked.length) return;
+  const c = picked[0];
+  const name = (c.name && c.name[0] || '').trim();
+  const phone = _normPhone(c.tel && c.tel[0]);
+  if (name) document.getElementById('lead-a-name').value = name;
+  if (phone) document.getElementById('lead-a-phone').value = phone;
+}
+
 async function importFromContacts() {
   if (!_contactsSupported()) { toast(t('contacts_unsupported'), true); return; }
   let picked;
@@ -3020,6 +3035,7 @@ const App = {
   sendBroadcast,
   openLeadLinked,
   createClientFromLead,
+  pickContactForLead,
   openShowingDetail,
   changeShowingStatus,
   _currentPhotos: [],
