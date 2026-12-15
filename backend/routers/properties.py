@@ -80,13 +80,17 @@ def list_properties(
     if city:
         query = query.filter(Property.city.ilike(f"%{city}%"))
 
-    # ── Full-text search (city + address + neighborhood) ──────────────────────
+    # ── Full-text search (адрес/город/район на всех языках) ───────────────────
     if q:
         like = f"%{q}%"
         query = query.filter(
             or_(
                 Property.city.ilike(like),
+                Property.city_ru.ilike(like),
+                Property.city_he.ilike(like),
                 Property.address.ilike(like),
+                Property.address_ru.ilike(like),
+                Property.address_he.ilike(like),
                 Property.neighborhood.ilike(like),
             )
         )

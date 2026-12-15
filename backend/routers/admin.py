@@ -189,7 +189,11 @@ def list_all_properties(
         query = query.filter(
             or_(
                 Property.address.ilike(like),
+                Property.address_ru.ilike(like),
+                Property.address_he.ilike(like),
                 Property.city.ilike(like),
+                Property.city_ru.ilike(like),
+                Property.city_he.ilike(like),
                 Property.neighborhood.ilike(like),
             )
         )
