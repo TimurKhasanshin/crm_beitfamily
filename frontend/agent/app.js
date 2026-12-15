@@ -1818,6 +1818,26 @@ async function pickContactForLead() {
   const phone = _normPhone(c.tel && c.tel[0]);
   if (name) document.getElementById('lead-a-name').value = name;
   if (phone) document.getElementById('lead-a-phone').value = phone;
+  if (phone) await _linkLeadClientByPhone(phone);
+}
+
+// Ищем клиента по номеру телефона и, если нашли, подставляем его в заявку
+async function _linkLeadClientByPhone(phone) {
+  const digits = (phone || '').replace(/\D/g, '');
+  if (!digits) return;
+  try {
+    const list = await apiFetch('/clients/?q=' + encodeURIComponent(digits));
+    const match = (list || []).find(c => {
+      const nums = [c.phone, ...String(c.phones_extra || '').split(',')]
+        .map(p => (p || '').replace(/\D/g, ''));
+      return nums.some(n => n && (n === digits || n.endsWith(digits) || digits.endsWith(n)));
+    });
+    if (match) {
+      selectComboItem('lead-client', match.id, match.name || '');
+      // имя заявки оставляем из контакта; клиент привязан
+      toast(t('lead_client_found') + ': ' + (match.name || match.phone || ''));
+    }
+  } catch(e) { /* тихо */ }
 }
 
 async function importFromContacts() {
@@ -2192,6 +2212,14 @@ async function saveClient() {
     } else {
       await apiFetch('/clients/', { method: 'POST', body: JSON.stringify(body) });
       toast(t('toast_client_ok'));
+      // сбрасываем фильтр/поиск, чтобы новый клиент точно был виден в списке
+      state.clientTypeFilter = '';
+      state.clientSearchText = '';
+      const si = document.getElementById('client-search-input') || document.querySelector('#page-crm .search-wrap input');
+      if (si) si.value = '';
+      document.querySelectorAll('#client-chips .chip').forEach(ch => ch.classList.remove('active'));
+      const allChip = document.querySelector('#client-chips .chip');
+      if (allChip) allChip.classList.add('active');
     }
     _refreshClientsAfterSave();
   } catch(e) { toast(t('err_prefix') + e.message, true); }

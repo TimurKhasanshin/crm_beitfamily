@@ -2,7 +2,7 @@
    Важное: НИЧЕГО не кэшируем из API — только статические файлы приложения
    в области /app/agent/, и то по принципу "сеть сначала" (чтобы всегда
    подтягивалась свежая версия, а кэш — только запасной вариант оффлайн). */
-const CACHE = 'beit-agent-shell-v12';
+const CACHE = 'beit-agent-shell-v13';
 const SCOPE_PATH = '/app/agent/';
 
 self.addEventListener('install', (e) => { self.skipWaiting(); });
