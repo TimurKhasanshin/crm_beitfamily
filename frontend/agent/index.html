@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Beit CRM · Агент</title>
 <!-- PWA -->
-<link rel="manifest" href="manifest.json?v=35">
+<link rel="manifest" href="manifest.json?v=36">
 <meta name="theme-color" content="#1A2E4A">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
-<link rel="stylesheet" href="app.css?v=35">
+<link rel="stylesheet" href="app.css?v=36">
 <style>
 .lang-btn.active { background: var(--navy-pale) !important; border-color: var(--navy) !important; color: var(--navy) !important; }
 [dir="rtl"] .sidebar { left: auto; right: 0; }
@@ -694,6 +694,7 @@
       </div>
 
       <div class="dp-tags" id="dp-tags"></div>
+      <div class="dp-tags" id="dp-pub-status" style="margin-top:6px"></div>
       <div class="dp-desc" id="dp-desc"></div>
 
       <div class="dp-info-grid">
@@ -1517,8 +1518,8 @@
 <!-- TOAST -->
 <div class="toast" id="toast"><span id="toast-msg"></span></div>
 
-<script src="i18n.js?v=35"></script>
-<script src="app.js?v=35"></script>
+<script src="i18n.js?v=36"></script>
+<script src="app.js?v=36"></script>
 <script>
   // Регистрация service worker (нужно для установки PWA и сборки APK через PWABuilder)
   if ('serviceWorker' in navigator) {

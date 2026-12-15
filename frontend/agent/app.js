@@ -1079,6 +1079,20 @@ function renderDetailPanel(p) {
   if (p.is_exclusive) tagsList.push('⭐ ' + t('tag_exclusive'));
   setHtml('dp-tags', tagsList.map(t => `<span class="dp-tag">${t}</span>`).join(''));
 
+  // Статус публикации (сайт / WhatsApp)
+  const mk = p.marketing_active !== false;
+  const pubTag = (label, color, text) =>
+    `<span class="dp-tag" style="border-color:${color};color:${color}">${label}: ${text}</span>`;
+  const green='#25D366', red='#d9534f', grey='#9aa5b1';
+  let siteTxt, siteCol;
+  if (!mk || p.publish_site === false) { siteTxt = t('pub_off'); siteCol = grey; }
+  else if (p.site_external_id)         { siteTxt = t('pub_published'); siteCol = green; }
+  else                                 { siteTxt = t('pub_not_yet'); siteCol = red; }
+  const waOn = mk && p.publish_whatsapp !== false;
+  setHtml('dp-pub-status',
+    pubTag(t('pub_site'), siteCol, siteTxt) +
+    pubTag('WhatsApp', waOn ? green : grey, waOn ? t('pub_in_catalog') : t('pub_off')));
+
   setHtml('dp-desc', esc(p.description || t('no_description')));
 
   // Info grid

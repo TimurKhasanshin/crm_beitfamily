@@ -1590,6 +1590,8 @@ select.form-control { cursor: pointer; }
             </label>
           </div>
 
+          <div id="pub-status-box" style="margin-top:12px;display:flex;gap:16px;flex-wrap:wrap;font-size:13px"></div>
+
           <div id="site-publish-box" style="margin-top:14px;padding:12px;background:var(--gray-bg);border-radius:8px">
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
               <button type="button" class="btn btn-gold btn-sm" id="btn-publish-site" onclick="publishToSite()">🚀 <span id="lbl-publish-btn">Опубликовать на сайте</span></button>
@@ -2001,6 +2003,7 @@ const ADMIN_TRANSLATIONS = {
     publish_need_save: 'Сначала сохраните объект.',
     site_photos_note: 'Выбор фото для сайта и главного — на вкладке «Описание и фото» (значки 🌐 и ★ у каждого фото).',
     pub_photos: 'фото', pub_running: 'Публикуем…', pub_created: '✅ Создано на сайте', pub_updated: '✅ Обновлено на сайте', pub_error: 'Ошибка публикации',
+    pub_site: 'Сайт', pub_off: 'Выключено', pub_published: 'Опубликован', pub_not_yet: 'Не выгружен', pub_in_catalog: 'В каталоге',
     feed_step_1: 'Откройте business.facebook.com/commerce и создайте каталог типа «Properties / Home Listings» (для недвижимости).',
     feed_step_2: 'В каталоге: Data sources → Add items → Data feed → Use a URL (Scheduled feed).',
     feed_step_3: 'Нажмите «Копировать» у Facebook-ссылки выше и вставьте её в поле URL фида.',
@@ -2291,6 +2294,7 @@ const ADMIN_TRANSLATIONS = {
     publish_need_save: 'Save the property first.',
     site_photos_note: 'Choose website photos and the cover on the “Description & photos” tab (🌐 and ★ on each photo).',
     pub_photos: 'photos', pub_running: 'Publishing…', pub_created: '✅ Created on website', pub_updated: '✅ Updated on website', pub_error: 'Publish error',
+    pub_site: 'Website', pub_off: 'Off', pub_published: 'Published', pub_not_yet: 'Not pushed', pub_in_catalog: 'In catalog',
     feed_step_1: 'Open business.facebook.com/commerce and create a catalog of type “Properties / Home Listings”.',
     feed_step_2: 'In the catalog: Data sources → Add items → Data feed → Use a URL (Scheduled feed).',
     feed_step_3: 'Click “Copy” on the Facebook link above and paste it into the feed URL field.',
@@ -2581,6 +2585,7 @@ const ADMIN_TRANSLATIONS = {
     publish_need_save: 'קודם שמרו את הנכס.',
     site_photos_note: 'בחירת תמונות לאתר והראשית — בלשונית «תיאור ותמונות» (סמלי 🌐 ו-★ ליד כל תמונה).',
     pub_photos: 'תמונות', pub_running: 'מפרסם…', pub_created: '✅ נוצר באתר', pub_updated: '✅ עודכן באתר', pub_error: 'שגיאת פרסום',
+    pub_site: 'אתר', pub_off: 'כבוי', pub_published: 'פורסם', pub_not_yet: 'לא הועלה', pub_in_catalog: 'בקטלוג',
     feed_step_1: 'פתחו את business.facebook.com/commerce וצרו קטלוג מסוג “Properties / Home Listings”.',
     feed_step_2: 'בקטלוג: Data sources → Add items → Data feed → Use a URL (Scheduled feed).',
     feed_step_3: 'לחצו “העתק” על קישור הפייסבוק למעלה והדביקו בשדה כתובת הפיד.',
@@ -3201,6 +3206,27 @@ function setupPublishBox(p) {
   if (!isNew && p && p.site_external_id) {
     showSiteLink(SITE_PUBLIC_BASE + '/realty/' + p.site_external_id + '/');
   }
+  renderPubStatus(p);
+}
+
+function renderPubStatus(p) {
+  const el = document.getElementById('pub-status-box');
+  if (!el) return;
+  if (!p || !editingPropertyId) { el.innerHTML = ''; return; }
+  const mk = p.marketing_active !== false;
+  const chip = (label, color, text) =>
+    `<span><b>${label}:</b> <span style="color:${color};font-weight:600">${text}</span></span>`;
+  const green = '#2e9e44', red = '#d9534f', grey = '#9aa5b1';
+  // Сайт
+  let site;
+  if (!mk || p.publish_site === false) site = chip(at('pub_site') || 'Сайт', grey, at('pub_off') || 'Выключено');
+  else if (p.site_external_id)         site = chip(at('pub_site') || 'Сайт', green, at('pub_published') || 'Опубликован');
+  else                                 site = chip(at('pub_site') || 'Сайт', red, at('pub_not_yet') || 'Не выгружен');
+  // WhatsApp
+  const wa = (mk && p.publish_whatsapp !== false)
+    ? chip('WhatsApp', green, at('pub_in_catalog') || 'В каталоге')
+    : chip('WhatsApp', grey, at('pub_off') || 'Выключено');
+  el.innerHTML = site + wa;
 }
 
 async function publishToSite() {
